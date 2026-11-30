@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.ConvocatoriaMapper;
@@ -77,7 +78,7 @@ public class ConvocatoriaPrecargaServiceImpl implements ConvocatoriaPrecargaServ
         convocatoria.setFechaInicio(dto.fechaInicio());
         convocatoria.setFechaFin(dto.fechaFin());
         convocatoria.setEsIntersemestral(dto.esIntersemestral() != null ? dto.esIntersemestral() : "0");
-        convocatoria.setEstado("1");
+        convocatoria.setEstado(normalizeEstado(dto.estado()));
         convocatoria.setFechaCambio(new Date());
         convocatoria.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
 
@@ -101,7 +102,7 @@ public class ConvocatoriaPrecargaServiceImpl implements ConvocatoriaPrecargaServ
         convocatoria.setFechaFin(dto.fechaFin());
         convocatoria.setEsIntersemestral(dto.esIntersemestral() != null ? dto.esIntersemestral() : "0");
         if (dto.estado() != null) {
-            convocatoria.setEstado(dto.estado());
+            convocatoria.setEstado(normalizeEstado(dto.estado()));
         }
         convocatoria.setFechaCambio(new Date());
         convocatoria.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
@@ -123,11 +124,19 @@ public class ConvocatoriaPrecargaServiceImpl implements ConvocatoriaPrecargaServ
             TipoVinculacionConvocatoriaEntity entity = new TipoVinculacionConvocatoriaEntity();
             entity.setIdConvocatoria(convId);
             entity.setIdTipoVinculacion(v.idTipoVinculacion());
-            entity.setEstado(v.estado() != null ? v.estado() : "ACTIVO");
+            entity.setEstado(normalizeEstado(v.estado()));
             entity.setFechaCambio(new Date());
             entity.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
             tipoVinculacionConvocatoriaRepository.save(entity);
         }
+    }
+
+    private String normalizeEstado(String estado) {
+        if (!StringUtils.hasText(estado)) {
+            return "1";
+        }
+        String normalized = estado.trim().toUpperCase();
+        return "0".equals(normalized) || "INACTIVO".equals(normalized) || "I".equals(normalized) ? "0" : "1";
     }
 
     private void guardarPeriodosExtension(Long convId, List<PeriodoExtensionDTO> periodosExtension) {

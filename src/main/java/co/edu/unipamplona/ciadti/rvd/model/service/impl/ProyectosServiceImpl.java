@@ -141,13 +141,11 @@ public class ProyectosServiceImpl implements ProyectosService {
     @Transactional(readOnly = true)
     public List<CoordinacionSupervisionDTO> listSupervisionCoordinations() {
         Long idPersona = SecurityUtils.currentIdPersona().orElse(null);
-        List<CoordinacionSupervisionProjection> rows = Collections.emptyList();
-        if (idPersona != null) {
-            rows = coordinacionRepository.findSupervisionCoordinationsByPersona(idPersona);
+        if (idPersona == null) {
+            return Collections.emptyList();
         }
-        if (rows == null || rows.isEmpty()) {
-            rows = coordinacionRepository.findTopLevelSupervisionCoordinations();
-        }
+        List<CoordinacionSupervisionProjection> rows =
+                coordinacionRepository.findSupervisionCoordinationsByPersona(idPersona);
         if (rows == null || rows.isEmpty()) {
             return Collections.emptyList();
         }
