@@ -6,6 +6,8 @@
  * Fecha de creación: 25/11/2026
  * Modificaciones:
  * 25/11/2026 - Juan Diego Florez Vera - Creación inicial para administración de tablas básicas
+ * 30/11/2026 - Juan Diego Florez Vera - El catálogo de actividades pasa a exponer el
+ *              árbol completo (idPadre) para el selector jerárquico del frontend
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -17,6 +19,7 @@ import org.springframework.data.repository.query.Param;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.VinculacionActividadesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.IdNombreGrupoProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadVinculacionArbolProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.VinculacionActividadProjection;
 
 public interface VinculacionActividadRepository
@@ -118,26 +121,61 @@ public interface VinculacionActividadRepository
     List<IdNombreGrupoProjection> findTiposVinculacion();
 
     /**
-     * Actividades seleccionables: activas y sin hijas, agrupadas por su padre.
+     * Árbol completo de actividades (RVDIES.TIPOACTIVIDADES) para el selector
+     * jerárquico del formulario de vinculación de actividades.
+     *
+     * <p>Se incluyen todos los nodos activos y, además, sus ancestros aunque
+     * estén inactivos: un padre inactivo se muestra deshabilitado para que la
+     * rama activa que cuelga de él siga siendo legible dentro del árbol. Sólo
+     * son seleccionables los nodos activos.</p>
+     *
+     * <p>También se incluyen las actividades ya referenciadas por una
+     * vinculación (y sus ancestros) para que, al editar ese registro, el
+     * selector muestre el valor vigente en vez de quedar en blanco.</p>
      */
     @Query(value = """
             SELECT
-                TIAC.TIAC_ID AS id,
-                TIAC.TIAC_NOMBRE AS nombre,
-                PADRE.TIAC_NOMBRE AS grupo
-            FROM RVDIES.TIPOACTIVIDADES TIAC
-            LEFT JOIN RVDIES.TIPOACTIVIDADES PADRE
-                ON PADRE.TIAC_ID = TIAC.TIAC_IDPADRE
-            WHERE TIAC.TIAC_ESTADO = '1'
-                AND NOT EXISTS (
-                    SELECT 1
-                    FROM RVDIES.TIPOACTIVIDADES HIJO
-                    WHERE HIJO.TIAC_IDPADRE = TIAC.TIAC_ID
+                ARBOL.TIAC_ID AS id,
+                ARBOL.TIAC_IDPADRE AS idPadre,
+                ARBOL.TIAC_NOMBRE AS nombre,
+                ARBOL.TIAC_ORDEN AS orden,
+                ARBOL.TIAC_ESTADO AS estado
+            FROM (
+                SELECT
+                    TIAC.TIAC_ID,
+                    TIAC.TIAC_IDPADRE,
+                    TIAC.TIAC_NOMBRE,
+                    TIAC.TIAC_ORDEN,
+                    TIAC.TIAC_ESTADO,
+                    SYS_CONNECT_BY_PATH(
+                        LPAD(NVL(TIAC.TIAC_ORDEN, '999999'), 6, '0')
+                            || '/' || LPAD(TIAC.TIAC_ID, 12, '0'),
+                        '>'
+                    ) AS RUTA
+                FROM RVDIES.TIPOACTIVIDADES TIAC
+                START WITH TIAC.TIAC_IDPADRE IS NULL
+                CONNECT BY PRIOR TIAC.TIAC_ID = TIAC.TIAC_IDPADRE
+            ) ARBOL
+            WHERE ARBOL.TIAC_ID IN (
+                SELECT ACTIVO.TIAC_ID
+                FROM RVDIES.TIPOACTIVIDADES ACTIVO
+                WHERE ACTIVO.TIAC_ESTADO = '1'
+                UNION
+                SELECT ANCESTRO.TIAC_ID
+                FROM RVDIES.TIPOACTIVIDADES ANCESTRO
+                START WITH ANCESTRO.TIAC_ESTADO = '1'
+                CONNECT BY PRIOR ANCESTRO.TIAC_IDPADRE = ANCESTRO.TIAC_ID
+                UNION
+                SELECT REFERENCIADA.TIAC_ID
+                FROM RVDIES.TIPOACTIVIDADES REFERENCIADA
+                START WITH REFERENCIADA.TIAC_ID IN (
+                    SELECT VIAC.TIAC_ID
+                    FROM RVDIES.VINCULACIONACTIVIDADES VIAC
                 )
-            ORDER BY
-                NVL(PADRE.TIAC_NOMBRE, TIAC.TIAC_NOMBRE),
-                TIAC.TIAC_ORDEN,
-                TIAC.TIAC_NOMBRE
+                CONNECT BY PRIOR REFERENCIADA.TIAC_IDPADRE = REFERENCIADA.TIAC_ID
+            )
+            ORDER BY ARBOL.RUTA
             """, nativeQuery = true)
-    List<IdNombreGrupoProjection> findTiposActividadSeleccionables();
+    List<TipoActividadVinculacionArbolProjection>
+            findArbolTiposActividad();
 }

@@ -7,6 +7,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 
@@ -21,6 +25,7 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoSiguienteFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoSiguienteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoSiguienteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadosRepository;
@@ -45,10 +50,99 @@ public class EstadosServiceImpl implements EstadosService {
     @Transactional(readOnly = true)
     public List<EstadoDTO> listStates() {
 
-        return estadosRepository.findAll(
-                Sort.by(Sort.Direction.ASC, "id")
-        ).stream()
-                .map(this::mapToDTO)
+        List<EstadosEntity> estados =
+                estadosRepository.findAll(
+                        Sort.by(Sort.Direction.ASC, "id")
+                );
+
+        if (estados.isEmpty()) {
+
+            return List.of();
+        }
+
+        Map<Long, EstadosEntity> estadosPorId =
+                estados.stream()
+                        .collect(
+                                Collectors.toMap(
+                                        EstadosEntity::getId,
+                                        Function.identity()
+                                )
+                        );
+
+        List<EstadoSiguienteEntity> relaciones =
+                estadoSiguienteRepository.findAllByOrderByIdAsc();
+
+        Map<Long, List<EstadoSiguienteDTO>> estadosSiguientesPorOrigen =
+                new HashMap<>();
+
+        Map<Long, Set<Long>> destinosPorOrigen =
+                new HashMap<>();
+
+        for (EstadoSiguienteEntity relacion : relaciones) {
+
+            Long idOrigen = relacion.getIdEstadoOrigen();
+
+            Long idDestino = relacion.getIdEstadoDestino();
+
+            if (!estadosPorId.containsKey(idOrigen)) {
+
+                continue;
+            }
+
+            EstadosEntity destino =
+                    estadosPorId.get(idDestino);
+
+            if (destino == null) {
+
+                continue;
+            }
+
+            Set<Long> destinosRegistrados =
+                    destinosPorOrigen.computeIfAbsent(
+                            idOrigen,
+                            key -> new HashSet<>()
+                    );
+
+            if (!destinosRegistrados.add(idDestino)) {
+
+                continue;
+            }
+
+            EstadoSiguienteDTO estadoSiguiente =
+                    new EstadoSiguienteDTO(
+                            destino.getId(),
+                            destino.getNombre()
+                    );
+
+            estadosSiguientesPorOrigen
+                    .computeIfAbsent(
+                            idOrigen,
+                            key -> new ArrayList<>()
+                    )
+                    .add(estadoSiguiente);
+        }
+
+        return estados.stream()
+
+                .map(estado -> new EstadoDTO(
+
+                        estado.getId(),
+
+                        estado.getNombre(),
+
+                        estado.getDescripcion(),
+
+                        estado.getTipo(),
+
+                        estado.getOrden(),
+
+                        estadosSiguientesPorOrigen.getOrDefault(
+                                estado.getId(),
+                                List.of()
+                        )
+
+                ))
+
                 .toList();
     }
 

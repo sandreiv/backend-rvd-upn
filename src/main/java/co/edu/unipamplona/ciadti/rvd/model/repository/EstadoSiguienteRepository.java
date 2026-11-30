@@ -13,4 +13,6 @@ public interface EstadoSiguienteRepository
             Long idEstadoOrigen
     );
 
+    List<EstadoSiguienteEntity> findAllByOrderByIdAsc();
+
 }

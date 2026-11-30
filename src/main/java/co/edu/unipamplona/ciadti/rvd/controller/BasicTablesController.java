@@ -6,6 +6,7 @@
  * Fecha de creación: 24/11/2026
  * Modificaciones:
  * 24/11/2026 - Creación inicial para administración de tablas básicas (NOVEDADES)
+ * 30/11/2026 - Juan Diego Florez Vera - Catálogo de actividades como árbol jerárquico
  * 26/11/2026 - Se agrega VINCULACIONACTIVIDADES al mismo controlador: el mapping de
  *              clase baja a /basic-tables y cada tabla queda como subruta
  */
@@ -27,6 +28,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.EliminacionMasivaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.NovedadFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.NovedadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionAgrupadaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionArbolDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.VinculacionActividadFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.VinculacionActividadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.NovedadAdministracionService;
@@ -145,14 +147,14 @@ public class BasicTablesController {
     }
 
     @Operation(
-            summary = "Catálogo de actividades",
-            description = "Actividades activas seleccionables, agrupadas por actividad padre"
+            summary = "Árbol de actividades",
+            description = "Actividades con su jerarquía completa (idPadre) para el selector jerárquico"
     )
-    @GetMapping("/vinculacion-actividades/catalogs/tipos-actividad")
-    public ResponseEntity<List<OpcionAgrupadaDTO>> listTiposActividad() {
+    @GetMapping("/vinculacion-actividades/catalogs/arbol-actividades")
+    public ResponseEntity<List<OpcionArbolDTO>> listArbolTiposActividad() {
         return ResponseEntity.ok(
                 vinculacionActividadAdministracionService
-                        .listTiposActividad()
+                        .listArbolTiposActividad()
         );
     }
 

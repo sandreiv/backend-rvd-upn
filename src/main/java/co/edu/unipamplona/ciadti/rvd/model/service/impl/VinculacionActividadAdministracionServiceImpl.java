@@ -6,6 +6,8 @@
  * Fecha de creación: 25/11/2026
  * Modificaciones:
  * 25/11/2026 - Juan Diego Florez Vera - Creación inicial para administración de tablas básicas
+ * 30/11/2026 - Juan Diego Florez Vera - El catálogo de actividades pasa a exponer el árbol
+ *              completo (padres e hijos) para el selector jerárquico del frontend
  * 25/11/2026 - Borrado directo: RVDIES no tiene procedimiento PR_RVD_D_* para
  *              VINCULACIONACTIVIDADES, y ninguna tabla referencia VIAC_ID
  */
@@ -24,6 +26,7 @@ import org.springframework.util.StringUtils;
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.VinculacionActividadMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionAgrupadaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionArbolDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.VinculacionActividadFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.VinculacionActividadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.VinculacionActividadesEntity;
@@ -87,16 +90,16 @@ public class VinculacionActividadAdministracionServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public List<OpcionAgrupadaDTO> listTiposActividad() {
+    public List<OpcionArbolDTO> listArbolTiposActividad() {
 
-        List<OpcionAgrupadaDTO> result =
-                vinculacionActividadMapper.toOpcionDTOList(
+        List<OpcionArbolDTO> result =
+                vinculacionActividadMapper.toOpcionArbolDTOList(
                         vinculacionActividadRepository
-                                .findTiposActividadSeleccionables()
+                                .findArbolTiposActividad()
                 );
 
         log.info(
-                "listTiposActividad ===> Actividades seleccionables. total={}",
+                "listArbolTiposActividad ===> Árbol de actividades. total={}",
                 result.size()
         );
 
