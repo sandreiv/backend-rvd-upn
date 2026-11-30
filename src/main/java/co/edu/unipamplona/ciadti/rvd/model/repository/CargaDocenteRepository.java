@@ -90,14 +90,21 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                         )
                         THEN 1
                         ELSE 0
-                    END AS tieneActividades
+                    END AS tieneActividades,
+                    (
+                        SELECT LISTAGG(DISTINCT TO_CHAR(DECD.COOR_ID), ',') WITHIN GROUP (ORDER BY TO_CHAR(DECD.COOR_ID))
+                        FROM RVDIES.DETALLECARGADOCENTE DECD
+                        WHERE DECD.CADO_ID = CADO.CADO_ID
+                    ) AS idsCoordinacionesDetalle
                 FROM RVDIES.CARGADOCENTE CADO
                 LEFT JOIN GENERAL.PERSONAGENERAL PEGE
                     ON PEGE.PEGE_ID = CADO.PEGE_ID
                 LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                     ON PENG.PEGE_ID = PEGE.PEGE_ID
                 LEFT JOIN RVDIES.ESTADOS ESTA
-                    ON ESTA.ESTA_ID = CADO.ESTA_ID
+                    ON (TO_CHAR(ESTA.ESTA_ID) = CADO.CADO_ESTADO
+                        OR ESTA.ESTA_ORDEN = CADO.CADO_ESTADO
+                        OR (CADO.CADO_ESTADO = '0' AND ESTA.ESTA_ORDEN = '1'))
                 WHERE CADO.TIVC_ID = :idTipoVinculacionConvocatoria
                 ORDER BY
                     CASE

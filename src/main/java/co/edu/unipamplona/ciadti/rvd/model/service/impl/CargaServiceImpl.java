@@ -632,12 +632,92 @@ public class CargaServiceImpl implements CargaService {
         }
         CargaDocenteEntity carga = cargaDocenteRepository.findById(dto.idCargaDocente())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
+
+        validarTopeHoras(carga, dto.idCargaDocente(), dto.detalles());
+
         Long idConvocatoria = convocatoriaDeCarga(carga);
         Map<Long, Long> cargaTitularPorGrupo = cargaTitularPorGrupo(dto.detalles(), idConvocatoria);
         for (DetalleCargaDocenteFormularioDTO detalle : dto.detalles()) {
             boolean titular = esTitular(detalle, dto.idCargaDocente(), cargaTitularPorGrupo);
             detalleCargaDocenteRepository.save(nuevoDetalle(dto.idCargaDocente(), detalle, titular));
         }
+    }
+
+    private void validarTopeHoras(CargaDocenteEntity carga, Long idCargaDocente, List<DetalleCargaDocenteFormularioDTO> nuevosDetalles) {
+        BigDecimal maxHoras = resolverMaximoHorasCarga(carga);
+        if (maxHoras == null || maxHoras.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+
+        BigDecimal horasActuales = calcularHorasRegistradas(idCargaDocente);
+        BigDecimal horasNuevas = BigDecimal.ZERO;
+        for (DetalleCargaDocenteFormularioDTO det : nuevosDetalles) {
+            if (det != null && det.horas() != null) {
+                horasNuevas = horasNuevas.add(det.horas());
+            }
+        }
+
+        if (horasActuales.add(horasNuevas).compareTo(maxHoras) > 0) {
+            BigDecimal disponibles = maxHoras.subtract(horasActuales);
+            if (disponibles.compareTo(BigDecimal.ZERO) < 0) {
+                disponibles = BigDecimal.ZERO;
+            }
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    String.format(
+                            "La asignación supera el tope máximo de horas del docente. "
+                                    + "Tope máximo: %s h, Horas ya asignadas: %s h, Horas disponibles: %s h, Horas que intenta asignar: %s h.",
+                            maxHoras.stripTrailingZeros().toPlainString(),
+                            horasActuales.stripTrailingZeros().toPlainString(),
+                            disponibles.stripTrailingZeros().toPlainString(),
+                            horasNuevas.stripTrailingZeros().toPlainString()
+                    )
+            );
+        }
+    }
+
+    private BigDecimal resolverMaximoHorasCarga(CargaDocenteEntity carga) {
+        if (carga == null) {
+            return null;
+        }
+        if (carga.getHoras() != null && !carga.getHoras().isBlank()) {
+            try {
+                return new BigDecimal(carga.getHoras().trim());
+            } catch (NumberFormatException ignored) {}
+        }
+        if (carga.getIdTipoVinculacionConvocatoria() != null) {
+            TipoVinculacionConvocatoriaEntity vinculacion = tipoVinculacionConvocatoriaRepository
+                    .findById(carga.getIdTipoVinculacionConvocatoria()).orElse(null);
+            if (vinculacion != null && vinculacion.getIdTipoVinculacion() != null) {
+                TipoVinculacionEntity tipo = tipoVinculacionRepository
+                        .findById(vinculacion.getIdTipoVinculacion()).orElse(null);
+                if (tipo != null && tipo.getMaximo() != null && !tipo.getMaximo().isBlank()) {
+                    try {
+                        return new BigDecimal(tipo.getMaximo().trim());
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        return null;
+    }
+
+    private BigDecimal calcularHorasRegistradas(Long idCargaDocente) {
+        if (idCargaDocente == null) {
+            return BigDecimal.ZERO;
+        }
+        List<DetalleCargaDocenteCargaProjection> detalles = detalleCargaDocenteRepository.findDetalleByIdCargaDocente(idCargaDocente);
+        if (detalles == null || detalles.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (DetalleCargaDocenteCargaProjection d : detalles) {
+            if (d.getHoras() != null && !d.getHoras().isBlank()) {
+                try {
+                    total = total.add(new BigDecimal(d.getHoras().trim()));
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        return total;
     }
 
     @Override
@@ -777,6 +857,13 @@ public class CargaServiceImpl implements CargaService {
         if (idDetalleCargaDocente == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El detalle de carga docente es obligatorio.");
         }
+        DetalleCargaDocenteEntity detalle = detalleCargaDocenteRepository.findById(idDetalleCargaDocente)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe el detalle de carga docente con id " + idDetalleCargaDocente));
+
+        validarPermisoCoordinacionDetalle(detalle.getIdCoordinacion());
+
         int eliminados = detalleCargaDocenteRepository.deleteByIdDetalle(idDetalleCargaDocente);
         if (eliminados == 0) {
             throw new ApiException(
@@ -798,15 +885,35 @@ public class CargaServiceImpl implements CargaService {
         }
         List<Long> unicos = ids.stream().distinct().toList();
         for (Long id : unicos) {
-            if (!detalleCargaDocenteRepository.existsById(id)) {
-                throw new ApiException(
-                        HttpStatus.NOT_FOUND,
-                        "No existe el detalle de carga docente con id " + id);
-            }
+            DetalleCargaDocenteEntity detalle = detalleCargaDocenteRepository.findById(id)
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.NOT_FOUND,
+                            "No existe el detalle de carga docente con id " + id));
+            validarPermisoCoordinacionDetalle(detalle.getIdCoordinacion());
         }
         log.info("deleteDetailProfessorLoadBulk ===> Eliminando detalles. total={}", unicos.size());
         for (Long id : unicos) {
             deleteDetailProfessorLoad(id);
+        }
+    }
+
+    private void validarPermisoCoordinacionDetalle(Long idCoordinacionDetalle) {
+        if (idCoordinacionDetalle == null) {
+            return;
+        }
+        Long idPersona = SecurityUtils.currentIdPersona().orElse(null);
+        if (idPersona == null) {
+            return;
+        }
+        boolean hasAnyCoordination = personaCoordinacionRepository.existsActiveByPersona(idPersona);
+        if (hasAnyCoordination) {
+            boolean esGestionable = personaCoordinacionRepository.existsActiveByCoordinacionAndPersona(
+                    idCoordinacionDetalle, idPersona);
+            if (!esGestionable) {
+                throw new ApiException(
+                        HttpStatus.FORBIDDEN,
+                        "No tiene permisos para modificar o eliminar actividades registradas por otra coordinación.");
+            }
         }
     }
 
@@ -878,6 +985,7 @@ public class CargaServiceImpl implements CargaService {
         if (!coordinacionRepository.existsById(detalle.idCoordinacion())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación.");
         }
+        validarPermisoCoordinacionDetalle(detalle.idCoordinacion());
         if (detalle.idPrograma() != null && !programaRepository.existsById(detalle.idPrograma())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe el programa.");
         }

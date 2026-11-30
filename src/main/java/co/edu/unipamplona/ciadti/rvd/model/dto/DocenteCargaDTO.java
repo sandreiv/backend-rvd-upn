@@ -33,5 +33,6 @@ public record DocenteCargaDTO(
         BigDecimal valorPunto,
         String semanas,
         String onceMeses,
-        Integer tieneActividades
+        Integer tieneActividades,
+        String idsCoordinacionesDetalle
 ) {}

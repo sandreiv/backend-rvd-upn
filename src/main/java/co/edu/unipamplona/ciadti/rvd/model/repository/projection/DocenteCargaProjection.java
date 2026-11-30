@@ -62,4 +62,6 @@ public interface DocenteCargaProjection {
     String getOnceMeses();
 
     Integer getTieneActividades();
+
+    String getIdsCoordinacionesDetalle();
 }
