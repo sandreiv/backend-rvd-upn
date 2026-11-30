@@ -437,6 +437,36 @@ public class LoadController {
     }
 
     @Operation(
+        summary = "Elimina una carga docente",
+        description = """
+            Elimina el registro de RVDIES.CARGADOCENTE y todos sus detalles asociados en RVDIES.DETALLECARGADOCENTE.
+            Si el docente tiene actividades asignadas por otra coordinación, rechaza la eliminación con conflicto (409).
+            """
+    )
+    @DeleteMapping("/delete-professor-load")
+    public ResponseEntity<Void> deleteProfessorLoad(
+            @RequestParam Long idCargaDocente,
+            @RequestParam(required = false) Long idCoordinacion) {
+        cargaService.deleteProfessorLoad(idCargaDocente, idCoordinacion);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Desvincula un docente compartido eliminando las actividades de la coordinación",
+        description = """
+            Elimina todos los detalles de RVDIES.DETALLECARGADOCENTE de la carga docente indicada
+            que pertenezcan a la coordinación especificada. El registro de RVDIES.CARGADOCENTE permanece intacto.
+            """
+    )
+    @DeleteMapping("/unlink-shared-professor")
+    public ResponseEntity<Void> unlinkSharedProfessor(
+            @RequestParam Long idCargaDocente,
+            @RequestParam Long idCoordinacion) {
+        cargaService.unlinkSharedProfessor(idCargaDocente, idCoordinacion);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
         summary = "Lista el detalle de carga de un docente",
         description = """
             Lista los detalles de RVDIES.DETALLECARGADOCENTE de la carga indicada.

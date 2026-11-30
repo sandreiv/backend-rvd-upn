@@ -430,6 +430,21 @@ public interface DetalleCargaDocenteRepository
     @Query("DELETE FROM DetalleCargaDocenteEntity detalle WHERE detalle.id = :idDetalleCargaDocente")
     int deleteByIdDetalle(@Param("idDetalleCargaDocente") Long idDetalleCargaDocente);
 
+    @Modifying(clearAutomatically = true)
+    @Query("DELETE FROM DetalleCargaDocenteEntity detalle WHERE detalle.idCargaDocente = :idCargaDocente")
+    int deleteByIdCargaDocente(@Param("idCargaDocente") Long idCargaDocente);
+
+    @Modifying(clearAutomatically = true)
+    @Query("DELETE FROM DetalleCargaDocenteEntity detalle WHERE detalle.idCargaDocente = :idCargaDocente AND detalle.idCoordinacion = :idCoordinacion")
+    int deleteByIdCargaDocenteAndIdCoordinacion(
+            @Param("idCargaDocente") Long idCargaDocente,
+            @Param("idCoordinacion") Long idCoordinacion);
+
+    @Query("SELECT COUNT(d) > 0 FROM DetalleCargaDocenteEntity d WHERE d.idCargaDocente = :idCargaDocente AND d.idCoordinacion <> :idCoordinacion")
+    boolean existsOtherCoordinationDetails(
+            @Param("idCargaDocente") Long idCargaDocente,
+            @Param("idCoordinacion") Long idCoordinacion);
+
     @Query(value = """
             SELECT COUNT(1)
             FROM RVD.DETALLECARGADOCENTE DECD

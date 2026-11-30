@@ -33,6 +33,7 @@ public interface DocenteCargaMapper {
     default DocenteCargaDTO toDto(DocenteCargaProjection projection) {
         return new DocenteCargaDTO(
                 projection.getIdPersonaGeneral(),
+                projection.getDocumentoIdentidad(),
                 projection.getNombreCompleto(),
                 projection.getIdCargaDocente(),
                 projection.getIdTipoVinculacionConvocatoria(),

@@ -56,6 +56,7 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
     @Query(value = """
                 SELECT
                     PEGE.PEGE_ID AS idPersonaGeneral,
+                    PEGE.PEGE_DOCUMENTOIDENTIDAD AS documentoIdentidad,
                     TRIM(
                         TRIM(PENG.PENG_PRIMERNOMBRE || ' ' || PENG.PENG_SEGUNDONOMBRE)
                         || ' ' ||
@@ -102,9 +103,7 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                 LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                     ON PENG.PEGE_ID = PEGE.PEGE_ID
                 LEFT JOIN RVDIES.ESTADOS ESTA
-                    ON (TO_CHAR(ESTA.ESTA_ID) = CADO.CADO_ESTADO
-                        OR ESTA.ESTA_ORDEN = CADO.CADO_ESTADO
-                        OR (CADO.CADO_ESTADO = '0' AND ESTA.ESTA_ORDEN = '1'))
+                    ON ESTA.ESTA_ID = CADO.ESTA_ID
                 WHERE CADO.TIVC_ID = :idTipoVinculacionConvocatoria
                 ORDER BY
                     CASE
@@ -268,6 +267,10 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
     BigDecimal deleteByProcedure(
             @Param("P_CADO_ID") Long id,
             @Param("P_CADO_REGISTRADOPOR") String registradoPor);
+
+    @Modifying(clearAutomatically = true)
+    @Query("DELETE FROM CargaDocenteEntity cado WHERE cado.id = :idCargaDocente")
+    int deleteByIdCargaDocente(@Param("idCargaDocente") Long idCargaDocente);
 
     @Query(value = """
             SELECT CADO.*

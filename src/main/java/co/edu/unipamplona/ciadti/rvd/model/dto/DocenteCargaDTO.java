@@ -15,6 +15,7 @@ import java.time.LocalDate;
 
 public record DocenteCargaDTO(
         Long idPersonaGeneral,
+        String documentoIdentidad,
         String nombreCompleto,
         Long idCargaDocente,
         Long idTipoVinculacionConvocatoria,

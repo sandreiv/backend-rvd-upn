@@ -897,6 +897,54 @@ public class CargaServiceImpl implements CargaService {
         }
     }
 
+    @Override
+    @Transactional
+    public void deleteProfessorLoad(Long idCargaDocente, Long idCoordinacion) {
+        if (idCargaDocente == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de la carga docente es obligatorio.");
+        }
+        CargaDocenteEntity carga = cargaDocenteRepository.findById(idCargaDocente)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe la carga docente con id " + idCargaDocente));
+
+        if (idCoordinacion != null && carga.getIdCoordinacion() != null
+                && !carga.getIdCoordinacion().equals(idCoordinacion)) {
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "No tiene permisos para eliminar la carga docente de otra coordinación.");
+        }
+
+        if (carga.getIdCoordinacion() != null
+                && detalleCargaDocenteRepository.existsOtherCoordinationDetails(idCargaDocente, carga.getIdCoordinacion())) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "No es posible eliminar el docente porque tiene actividades asignadas por otra coordinación.");
+        }
+
+        detalleCargaDocenteRepository.deleteByIdCargaDocente(idCargaDocente);
+        cargaDocenteRepository.deleteByIdCargaDocente(idCargaDocente);
+        log.info("deleteProfessorLoad ===> Carga docente eliminada exitosamente. idCargaDocente={}", idCargaDocente);
+    }
+
+    @Override
+    @Transactional
+    public void unlinkSharedProfessor(Long idCargaDocente, Long idCoordinacion) {
+        if (idCargaDocente == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de la carga docente es obligatorio.");
+        }
+        if (idCoordinacion == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de la coordinación es obligatorio.");
+        }
+
+        validarPermisoCoordinacionDetalle(idCoordinacion);
+
+        int eliminados = detalleCargaDocenteRepository.deleteByIdCargaDocenteAndIdCoordinacion(
+                idCargaDocente, idCoordinacion);
+        log.info("unlinkSharedProfessor ===> Actividades desvinculadas. idCargaDocente={}, idCoordinacion={}, total={}",
+                idCargaDocente, idCoordinacion, eliminados);
+    }
+
     private void validarPermisoCoordinacionDetalle(Long idCoordinacionDetalle) {
         if (idCoordinacionDetalle == null) {
             return;

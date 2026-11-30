@@ -99,6 +99,10 @@ public interface CargaService {
 
     void deleteDetailProfessorLoadBulk(List<Long> ids);
 
+    void deleteProfessorLoad(Long idCargaDocente, Long idCoordinacion);
+
+    void unlinkSharedProfessor(Long idCargaDocente, Long idCoordinacion);
+
     void addProfessor(CargaDocenteFormularioDTO dto);
 
     TotalCargaDTO getCoordinationLoadTotal(Long idCoordinacion, Long idConvocatoria);

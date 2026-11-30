@@ -17,6 +17,8 @@ public interface DocenteCargaProjection {
 
     Long getIdPersonaGeneral();
 
+    String getDocumentoIdentidad();
+
     String getNombreCompleto();
 
     Long getIdCargaDocente();
