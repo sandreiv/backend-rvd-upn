@@ -16,5 +16,7 @@ import java.util.List;
 public record DetalleCargaDocenteDTO(
     Long idDetalleCargaDocente,
     Long idCargaDocente,
+    Long idCoordinacion,
+    String nombreCoordinacion,
     List<DetalleCargaDocenteActividadDTO> detalles
 ){}

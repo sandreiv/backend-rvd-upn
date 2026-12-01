@@ -833,6 +833,7 @@ public class CargaServiceImpl implements CargaService {
         CargaDocenteEntity carga = cargaDocenteRepository.findById(dto.idCargaDocente())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
 
+        validarCargaEditable(carga);
         validarTopeHoras(carga, dto.idCargaDocente(), dto.detalles());
 
         Long idConvocatoria = convocatoriaDeCarga(carga);
@@ -1055,6 +1056,10 @@ public class CargaServiceImpl implements CargaService {
                         HttpStatus.NOT_FOUND,
                         "No existe el detalle de carga docente con id " + idDetalleCargaDocente));
 
+        if (detalle.getIdCargaDocente() != null) {
+            cargaDocenteRepository.findById(detalle.getIdCargaDocente())
+                    .ifPresent(this::validarCargaEditable);
+        }
         validarPermisoCoordinacionDetalle(detalle.getIdCoordinacion());
 
         int eliminados = detalleCargaDocenteRepository.deleteByIdDetalle(idDetalleCargaDocente);
@@ -1098,6 +1103,8 @@ public class CargaServiceImpl implements CargaService {
                         HttpStatus.NOT_FOUND,
                         "No existe la carga docente con id " + idCargaDocente));
 
+        validarCargaEditable(carga);
+
         if (idCoordinacion != null && carga.getIdCoordinacion() != null
                 && !carga.getIdCoordinacion().equals(idCoordinacion)) {
             throw new ApiException(
@@ -1127,12 +1134,33 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de la coordinación es obligatorio.");
         }
 
+        CargaDocenteEntity carga = cargaDocenteRepository.findById(idCargaDocente)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe la carga docente con id " + idCargaDocente));
+
+        validarCargaEditable(carga);
         validarPermisoCoordinacionDetalle(idCoordinacion);
 
         int eliminados = detalleCargaDocenteRepository.deleteByIdCargaDocenteAndIdCoordinacion(
                 idCargaDocente, idCoordinacion);
         log.info("unlinkSharedProfessor ===> Actividades desvinculadas. idCargaDocente={}, idCoordinacion={}, total={}",
                 idCargaDocente, idCoordinacion, eliminados);
+    }
+
+    private void validarCargaEditable(CargaDocenteEntity carga) {
+        if (carga == null || carga.getIdEstado() == null) {
+            return;
+        }
+        EstadosEntity estado = estadosRepository.findById(carga.getIdEstado()).orElse(null);
+        if (estado != null) {
+            String orden = estado.getOrden() == null ? "" : estado.getOrden().trim();
+            if (!ORDEN_ESTADO_INICIAL.equals(orden)) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "No es posible modificar o eliminar una carga docente que ya no se encuentra en estado Registrado.");
+            }
+        }
     }
 
     private void validarPermisoCoordinacionDetalle(Long idCoordinacionDetalle) {

@@ -18,6 +18,10 @@ public interface DetalleCargaDocenteCargaProjection {
 
     Long getIdDetalleCargaDocente();
 
+    Long getIdCoordinacion();
+
+    String getNombreCoordinacion();
+
     String getHoras();
 
     String getExtras();

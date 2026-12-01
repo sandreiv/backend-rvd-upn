@@ -130,6 +130,8 @@ public interface DetalleCargaDocenteRepository
             SELECT
                 cado.CADO_ID AS idCargaDocente,
                 decd.DECD_ID AS idDetalleCargaDocente,
+                decd.COOR_ID AS idCoordinacion,
+                unid_coor.UNID_NOMBRE AS nombreCoordinacion,
                 decd.DECD_HORAS AS horas,
                 decd.DECD_EXTRAS AS extras,
                 decd.DECD_DESCRIPCION AS descripcion,
@@ -220,6 +222,10 @@ public interface DetalleCargaDocenteRepository
                 ON proy.PROY_ID = pepr.PROY_ID
             LEFT JOIN RVDIES.PROYECTOS proy_padre
                 ON proy.PROY_IDPROYECTO = proy_padre.PROY_ID
+            LEFT JOIN RVDIES.COORDINACIONES coor
+                ON coor.COOR_ID = decd.COOR_ID
+            LEFT JOIN ACADEMICO.UNIDAD unid_coor
+                ON unid_coor.UNID_ID = coor.UNID_IDAREA
             WHERE cado.CADO_ID = :idCargaDocente
             ORDER BY decd.DECD_ID
             """, nativeQuery = true)

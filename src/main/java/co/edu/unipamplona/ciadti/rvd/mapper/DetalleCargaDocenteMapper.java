@@ -90,6 +90,8 @@ public interface DetalleCargaDocenteMapper {
         return new DetalleCargaDocenteDTO(
                 projection.getIdDetalleCargaDocente(),
                 projection.getIdCargaDocente(),
+                projection.getIdCoordinacion(),
+                projection.getNombreCoordinacion(),
                 List.of(toActividad(projection, clasesSemanales)));
     }
 
