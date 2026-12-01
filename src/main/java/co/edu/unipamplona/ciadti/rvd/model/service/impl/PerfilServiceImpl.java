@@ -10,6 +10,8 @@ import java.util.Set;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.Map;
+import java.util.HashMap;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.ParameterMode;
@@ -29,12 +31,17 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PermisoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEstadoEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilPersonaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PersonaGeneralEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PersonaNaturalGeneralEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PermisoEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoSiguienteEntity;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PermisoRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoSiguienteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadosRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilEstadoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilRepository;
@@ -55,6 +62,10 @@ public class PerfilServiceImpl implements PerfilService {
     private final PerfilEstadoRepository perfilEstadoRepository;
 
     private final EstadosRepository estadosRepository;
+
+    private final EstadoSiguienteRepository estadoSiguienteRepository;
+
+    private final PermisoRepository permisoRepository;
 
     private final PerfilPersonaRepository perfilPersonaRepository;
 
@@ -160,6 +171,21 @@ public class PerfilServiceImpl implements PerfilService {
             );
         }
 
+        // Validar identificadores de transiciones.
+
+        if (dto.estadosSiguientesIds() != null
+                && dto.estadosSiguientesIds().stream()
+                        .anyMatch(id -> id == null || id <= 0)) {
+
+        throw new ApiException(
+
+                HttpStatus.BAD_REQUEST,
+
+                "Existen identificadores de permisos no válidos."
+
+        );
+        }
+
         findProfileForUpdate(idPerfil);
 
         Set<Long> estadosSeleccionados =
@@ -177,6 +203,18 @@ public class PerfilServiceImpl implements PerfilService {
                                     + " no existe."
                     ));
         }
+
+        // Sincronizar los permisos del perfil.
+
+        syncProfilePermissions(
+
+                idPerfil,
+
+                estadosSeleccionados,
+
+                dto.estadosSiguientesIds()
+
+        );
 
         List<PerfilEstadoEntity> relacionesActuales =
                 perfilEstadoRepository
@@ -1353,6 +1391,461 @@ public class PerfilServiceImpl implements PerfilService {
                 nombreCompleto
 
         );
+    }
+
+    /*
+     * LISTAR TRANSICIONES DISPONIBLES
+     */
+
+    @Override
+    @Transactional(readOnly = true)
+        public List<PermisoDTO> listAvailableTransitions() {
+
+        return buildTransitionCatalog();
+    }
+
+    /*
+     * CONSTRUIR CATALOGO DE TRANSICIONES
+    */
+
+    private List<PermisoDTO> buildTransitionCatalog() {
+
+        Map<Long, EstadosEntity> estadosPorId =
+                new HashMap<>();
+
+        for (EstadosEntity estado : estadosRepository.findAll()) {
+
+                estadosPorId.put(
+                        estado.getId(),
+                        estado
+                );
+        }
+
+        List<EstadoSiguienteEntity> relaciones =
+                estadoSiguienteRepository
+                        .findAllByOrderByIdAsc();
+
+        List<PermisoDTO> transiciones =
+                new ArrayList<>();
+
+        for (EstadoSiguienteEntity relacion : relaciones) {
+
+                Long idOrigen =
+                        relacion.getIdEstadoOrigen();
+
+                Long idDestino =
+                        relacion.getIdEstadoDestino();
+
+                EstadosEntity origen =
+                        estadosPorId.get(idOrigen);
+
+                EstadosEntity destino =
+                        estadosPorId.get(idDestino);
+
+                if (origen == null || destino == null) {
+
+                continue;
+                }
+
+                transiciones.add(
+
+                        new PermisoDTO(
+
+                                relacion.getId(),
+
+                                idOrigen,
+
+                                idDestino,
+
+                                destino.getNombre()
+
+                        )
+                );
+        }
+
+        return transiciones;
+    }
+
+    /*
+     * LISTAR PERMISOS ASOCIADOS AL PERFIL
+     */
+
+     @Override
+     @Transactional(readOnly = true)
+     public List<PermisoDTO> listProfilePermissions(
+                Long idPerfil
+        ) {
+
+        // Verificar que el perfil exista.
+
+        findProfile(idPerfil);
+
+        // Consultar las transiciones autorizadas.
+
+        Set<Long> permisosIds = permisoRepository
+
+                .findAllByIdPerfil(idPerfil)
+
+                .stream()
+
+                .map(PermisoEntity::getIdEstadoSiguiente)
+
+                .collect(Collectors.toSet());
+
+        if (permisosIds.isEmpty()) {
+
+                return List.of();
+        }
+
+        // Obtener la información de las transiciones.
+
+        List<PermisoDTO> permisos =
+                buildTransitionCatalog()
+
+                        .stream()
+
+                        .filter(
+                                transicion -> permisosIds.contains(
+                                        transicion.idEstadoSiguiente()
+                                )
+                        )
+
+                        .toList();
+
+        // Verificar posibles permisos huerfanos.
+
+        if (permisos.size() != permisosIds.size()) {
+
+                throw new ApiException(
+
+                        HttpStatus.CONFLICT,
+
+                        "El perfil contiene permisos asociados "
+                                + "a transiciones que no existen."
+
+                );
+        }
+
+        return permisos;
+     }
+
+     /*
+      * SINCRONIZAR PERMISOS DEL PERFIL
+      */
+
+        private void syncProfilePermissions(
+
+                Long idPerfil,
+
+                Set<Long> estadosSeleccionados,
+
+                List<Long> estadosSiguientesIds
+
+        ) {
+
+        // Consultar permisos existentes.
+
+        List<PermisoEntity> permisosActuales =
+                permisoRepository
+
+                        .findAllByIdPerfil(idPerfil)
+
+                        .stream()
+
+                        .sorted(
+                                java.util.Comparator.comparing(
+                                        PermisoEntity::getId
+                                )
+                        )
+
+                        .toList();
+
+        // Consultar transiciones existentes.
+
+        Map<Long, EstadoSiguienteEntity> transicionesPorId =
+                estadoSiguienteRepository
+
+                        .findAllByOrderByIdAsc()
+
+                        .stream()
+
+                        .collect(
+                                Collectors.toMap(
+                                        EstadoSiguienteEntity::getId,
+                                        relacion -> relacion
+                                )
+                        );
+
+        Set<Long> permisosSeleccionados =
+                new LinkedHashSet<>();
+
+        /*
+        * Mantener compatibilidad con el frontend anterior.
+        *
+        * Si no envia permisos, conservar los existentes
+        * cuyo estado de origen siga asociado al perfil.
+        */
+
+        if (estadosSiguientesIds == null) {
+
+                for (PermisoEntity permiso : permisosActuales) {
+
+                EstadoSiguienteEntity transicion =
+                        transicionesPorId.get(
+                                permiso.getIdEstadoSiguiente()
+                        );
+
+                if (transicion != null
+                        && estadosSeleccionados.contains(
+                                transicion.getIdEstadoOrigen()
+                        )) {
+
+                        permisosSeleccionados.add(
+                                permiso.getIdEstadoSiguiente()
+                        );
+                }
+                }
+
+        } else {
+
+                permisosSeleccionados.addAll(
+                        estadosSiguientesIds
+                );
+        }
+
+        /*
+        * Validar que las transiciones seleccionadas existan
+        * y pertenezcan a un estado asociado al perfil.
+        */
+
+        for (Long idEstadoSiguiente : permisosSeleccionados) {
+
+                EstadoSiguienteEntity transicion =
+                        transicionesPorId.get(
+                                idEstadoSiguiente
+                        );
+
+                if (transicion == null) {
+
+                throw new ApiException(
+
+                        HttpStatus.NOT_FOUND,
+
+                        "Una de las transiciones seleccionadas "
+                                + "no existe."
+
+                );
+                }
+
+                if (!estadosSeleccionados.contains(
+                        transicion.getIdEstadoOrigen()
+                )) {
+
+                throw new ApiException(
+
+                        HttpStatus.BAD_REQUEST,
+
+                        "No se puede asignar un permiso cuyo "
+                                + "estado de origen no está "
+                                + "asociado al perfil."
+
+                );
+                }
+
+                if (!estadosRepository.existsById(
+                        transicion.getIdEstadoDestino()
+                )) {
+
+                throw new ApiException(
+
+                        HttpStatus.CONFLICT,
+
+                        "El estado destino de una transición "
+                                + "seleccionada no existe."
+
+                );
+                }
+        }
+
+        // Controlar los permisos que se conservaran.
+
+        Set<Long> permisosConservados =
+                new HashSet<>();
+
+        List<PermisoEntity> permisosEliminar =
+                new ArrayList<>();
+
+        /*
+        * Determinar permisos eliminados y duplicados.
+        */
+
+        for (PermisoEntity permiso : permisosActuales) {
+
+                Long idEstadoSiguiente =
+                        permiso.getIdEstadoSiguiente();
+
+                if (!permisosSeleccionados.contains(
+                        idEstadoSiguiente
+                )) {
+
+                permisosEliminar.add(permiso);
+
+                continue;
+                }
+
+                if (!permisosConservados.add(
+                        idEstadoSiguiente
+                )) {
+
+                permisosEliminar.add(permiso);
+                }
+        }
+
+        /*
+        * Eliminar permisos mediante procedimiento almacenado.
+        */
+
+        for (PermisoEntity permiso : permisosEliminar) {
+
+                executeDeletePermissionProcedure(
+                        permiso.getId()
+                );
+
+                entityManager.detach(permiso);
+        }
+
+        /*
+        * Crear solamente los permisos nuevos.
+        */
+
+        List<PermisoEntity> permisosCrear =
+                new ArrayList<>();
+
+        for (Long idEstadoSiguiente : permisosSeleccionados) {
+
+                if (permisosConservados.contains(
+                        idEstadoSiguiente
+                )) {
+
+                continue;
+                }
+
+                PermisoEntity permiso =
+                        new PermisoEntity();
+
+                permiso.setIdPerfil(
+                        idPerfil
+                );
+
+                permiso.setIdEstadoSiguiente(
+                        idEstadoSiguiente
+                );
+
+                permiso.setRegistradoPor(
+
+                        RegistradoPorUtils.value(
+                                Accion.INSERT
+                        )
+
+                );
+
+                permiso.setFechaCambio(
+                        new Date()
+                );
+
+                permisosCrear.add(permiso);
+        }
+
+        if (!permisosCrear.isEmpty()) {
+
+                permisoRepository.saveAll(
+                        permisosCrear
+                );
+        }
+
+        permisoRepository.flush();
+    }
+
+    /*
+     * ELIMINAR PERMISO MEDIANTE PROCEDIMIENTO ALMACENADO
+     */
+
+        private void executeDeletePermissionProcedure(
+                Long idPermiso
+        ) {
+
+        StoredProcedureQuery procedure =
+                entityManager.createStoredProcedureQuery(
+
+                        "RVDIES.PR_RVD_D_PERMISOS"
+
+                );
+
+        procedure.registerStoredProcedureParameter(
+
+                1,
+
+                Long.class,
+
+                ParameterMode.IN
+
+        );
+
+        procedure.registerStoredProcedureParameter(
+
+                2,
+
+                String.class,
+
+                ParameterMode.IN
+
+        );
+
+        procedure.registerStoredProcedureParameter(
+
+                3,
+
+                BigDecimal.class,
+
+                ParameterMode.OUT
+
+        );
+
+        procedure.setParameter(
+
+                1,
+
+                idPermiso
+
+        );
+
+        procedure.setParameter(
+
+                2,
+
+                RegistradoPorUtils.value(
+                        Accion.DELETE
+                )
+
+        );
+
+        procedure.execute();
+
+        Object result =
+                procedure.getOutputParameterValue(3);
+
+        if (!(result instanceof Number number)
+                || number.intValue() != 1) {
+
+                throw new ApiException(
+
+                        HttpStatus.CONFLICT,
+
+                        "No fue posible eliminar el permiso "
+                                + "seleccionado."
+
+                );
+        }
     }
 
 
