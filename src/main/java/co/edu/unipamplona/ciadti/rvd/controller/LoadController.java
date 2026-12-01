@@ -29,6 +29,11 @@
  * 19/11/2026 - Listado de todos los centros de costo.
  * 26/11/2026 - Totales de la coordinación en una convocatoria.
  * 26/11/2026 - Horas de la carga en árbol padre-hijo.
+ * 30/11/2026 - Historial inicial en RVDIES.ESTADOCARGA al agregar el docente.
+ * 30/11/2026 - Cambio de estado de la carga docente.
+ * 30/11/2026 - ESTA_ID de la carga en el listado de docentes.
+ * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
+ * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS.
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
@@ -44,6 +49,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadosSiguientesDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocenteFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DistribucionActividadFormularioDTO;
@@ -230,8 +237,8 @@ public class LoadController {
         summary = "Lista los docentes de un tipo de vinculación de la convocatoria",
         description = """
             Solo docentes con registro en RVDIES.CARGADOCENTE para ese TIVC_ID.
-            Incluye persona, categoría, coordinación, el estado de RVDIES.ESTADOS,
-            fechas, valores, horas,
+            Incluye persona, categoría, coordinación, ESTA_ID de la carga (idEstado),
+            el estado de RVDIES.ESTADOS, fechas, valores, horas,
             puntos, semanas y si tiene actividades en RVDIES.DETALLECARGADOCENTE.
             Si el tipo de vinculación no existe, responde 404.
             """
@@ -247,6 +254,9 @@ public class LoadController {
         description = """
             Guarda en RVDIES.CARGADOCENTE. idTipoVinculacionConvocatoria (TIVC_ID) es obligatorio.
             ESTA_ID queda con el estado de RVDIES.ESTADOS cuyo ESTA_ORDEN es 1.
+            En la misma operación crea RVDIES.ESTADOCARGA: CADO_ID de la carga nueva,
+            ESTA_IDANTERIOR nulo, ESTA_IDNUEVO con ese estado, y PEGE_ID, ESCA_COMENTARIO
+            y ESCA_FECHA nulos.
             El cuerpo admite persona, categoría, coordinación, fechas, valores, horas, puntos,
             semanas, novedad y observación. Lo que no venga queda nulo.
             Si la persona ya está en esa vinculación y coordinación, responde 409.
@@ -257,6 +267,8 @@ public class LoadController {
         cargaService.addProfessor(dto);
         return ResponseEntity.ok().build();
     }
+
+    
 
     @Operation(
         summary = "Lista los tipos de actividad en árbol",
@@ -420,6 +432,7 @@ public class LoadController {
         cargaService.deleteDetailProfessorLoad(idDetalleCargaDocente);
         return ResponseEntity.ok().build();
     }
+    
 
     @Operation(
         summary = "Elimina varios detalles de carga docente",
@@ -595,4 +608,50 @@ public class LoadController {
             @RequestParam Long idConvocatoria) {
         return ResponseEntity.ok(cargaService.getCoordinationLoadTotal(idCoordinacion, idConvocatoria));
     }
+
+    @Operation(
+        summary = "Lista los estados siguientes de un estado",
+        description = """
+            Recibe el ESTA_ID actual de la carga, el mismo idEstado del listado de docentes.
+            Toma las flechas de RVDIES.ESTADOSIGUIENTE con ese origen y las cruza con
+            RVDIES.PERMISOS (PERF_ID + ESSI_ID). Cada perfil solo ve los destinos que
+            tiene autorizados.
+            La respuesta agrupa por perfil: idPerfil, nombrePerfil y estadosSiguientes.
+            Desde Registrado (1) Director recibe Aprobado. Desde Aprobado (3) Decano
+            recibe Verificado Decano y Rechazado Decano; Director, si tiene permiso,
+            recibe Registrado.
+            Cada estado siguiente trae id, nombre, descripción, tipo y orden.
+            Si el estado no existe, responde 404. Si no hay flechas o no hay permisos
+            para ese origen, responde una lista vacía.
+            """
+    )
+    @GetMapping("/next-states")
+    public ResponseEntity<List<PerfilEstadosSiguientesDTO>> listNextLoadStates(@RequestParam Long idEstado) {
+        return ResponseEntity.ok(cargaService.listNextLoadStates(idEstado));
+    }
+
+    @Operation(
+        summary = "Cambia el estado de una carga docente",
+        description = """
+            Recibe idCargaDocente, el idEstado actual del listado de docentes y el
+            idEstadoDestino elegido entre las salidas de GET /configuration/load/next-states.
+            El idEstado enviado debe coincidir con el ESTA_IDNUEVO del último
+            RVDIES.ESTADOCARGA de esa carga.
+            La pareja origen-destino debe existir en RVDIES.ESTADOSIGUIENTE.
+            Inserta un historial nuevo con ESTA_IDANTERIOR en el estado actual,
+            ESTA_IDNUEVO en el destino elegido, PEGE_ID de la persona autenticada
+            y ESCA_FECHA del momento del cambio.
+            Actualiza ESTA_ID de RVDIES.CARGADOCENTE con ese destino.
+            Si la carga o alguno de los estados no existen, responde 404.
+            Si el estado enviado no es el actual, la carga ya está en el destino
+            o la transición no está permitida, responde 409.
+            Si no hay persona autenticada, responde 401.
+            """
+    )
+    @PostMapping("/change-professor-load-state")
+    public ResponseEntity<Void> changeProfessorLoadState(@RequestBody CambioEstadoCargaFormularioDTO dto) {
+        cargaService.changeProfessorLoadState(dto);
+        return ResponseEntity.ok().build();
+    }
+
 }

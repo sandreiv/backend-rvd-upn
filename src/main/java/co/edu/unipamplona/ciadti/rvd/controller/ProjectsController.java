@@ -23,7 +23,7 @@ import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
-@RequestMapping("/configuration/administration/projects")
+@RequestMapping("/configuration/projects")
 public class ProjectsController {
 
     private final ProyectosService proyectosService;

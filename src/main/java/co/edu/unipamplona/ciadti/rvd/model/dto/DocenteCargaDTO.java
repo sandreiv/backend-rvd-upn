@@ -7,6 +7,7 @@
  * Modificaciones:
  * 09/11/2026 - Creación inicial
  * 09/11/2026 - Estado de la carga como objeto de RVDIES.ESTADOS.
+ * 30/11/2026 - Se incluye ESTA_ID de RVDIES.CARGADOCENTE como idEstado.
  */
 package co.edu.unipamplona.ciadti.rvd.model.dto;
 
@@ -21,6 +22,7 @@ public record DocenteCargaDTO(
         Long idTipoVinculacionConvocatoria,
         Long idCategoriaCatedratico,
         Long idCoordinacion,
+        Long idEstado,
         EstadoCargaDTO estadoCarga,
         LocalDate cargaFechaInicio,
         LocalDate cargaFechaFin,

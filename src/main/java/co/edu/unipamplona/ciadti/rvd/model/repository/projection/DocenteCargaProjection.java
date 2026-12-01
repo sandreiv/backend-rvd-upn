@@ -7,6 +7,7 @@
  * Modificaciones:
  * 09/11/2026 - Creación inicial
  * 09/11/2026 - Datos de RVDIES.ESTADOS en el listado.
+ * 30/11/2026 - Se incluye ESTA_ID de RVDIES.CARGADOCENTE.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository.projection;
 
@@ -28,6 +29,8 @@ public interface DocenteCargaProjection {
     Long getIdCategoriaCatedratico();
 
     Long getIdCoordinacion();
+
+    Long getIdEstadoCarga();
 
     Long getIdEstado();
 

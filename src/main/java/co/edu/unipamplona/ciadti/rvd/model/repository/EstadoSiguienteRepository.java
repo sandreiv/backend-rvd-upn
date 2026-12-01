@@ -15,4 +15,9 @@ public interface EstadoSiguienteRepository
 
     List<EstadoSiguienteEntity> findAllByOrderByIdAsc();
 
+    boolean existsByIdEstadoOrigenAndIdEstadoDestino(
+            Long idEstadoOrigen,
+            Long idEstadoDestino
+    );
+
 }
