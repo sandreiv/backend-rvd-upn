@@ -156,6 +156,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadAr
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DocentePreasignacionProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.CargaService;
+import co.edu.unipamplona.ciadti.rvd.util.BigDecimalUtils;
 import co.edu.unipamplona.ciadti.rvd.util.FechasConvocatoriaCalculator;
 import co.edu.unipamplona.ciadti.rvd.util.NormalizarParametros;
 import co.edu.unipamplona.ciadti.rvd.util.ParseUtils;
@@ -174,7 +175,6 @@ public class CargaServiceImpl implements CargaService {
     private static final String TIPO_DOCENTE = "tipoDocente";
     private static final String TITULAR = "TITULAR";
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final int ESCALA_MONETARIA = 2;
 
 
     private final CoordinacionRepository coordinacionRepository;
@@ -1029,20 +1029,12 @@ public class CargaServiceImpl implements CargaService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return new TotalCargaDTO(
-                toLong(totales == null ? null : totales.getTotalDocentes()),
-                money(totales == null ? null : totales.getTotalPrestaciones()),
-                money(totales == null ? null : totales.getTotalContratos()),
-                money(totales == null ? null : totales.getTotalPreasignacion()),
+                BigDecimalUtils.toLong(totales == null ? null : totales.getTotalDocentes()),
+                BigDecimalUtils.money(totales == null ? null : totales.getTotalPrestaciones()),
+                BigDecimalUtils.money(totales == null ? null : totales.getTotalContratos()),
+                BigDecimalUtils.money(totales == null ? null : totales.getTotalPreasignacion()),
                 horasPorTipo,
                 sumaHoras);
-    }
-
-    private static Long toLong(BigDecimal value) {
-        return value == null ? 0L : value.longValue();
-    }
-
-    private static BigDecimal money(BigDecimal value) {
-        return (value == null ? BigDecimal.ZERO : value).setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
     }
 
     @Override
