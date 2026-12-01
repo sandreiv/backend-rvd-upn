@@ -7,6 +7,7 @@
  * Modificaciones:
  * 09/11/2026 - Creación inicial
  * 09/11/2026 - Estado de la carga como objeto de RVDIES.ESTADOS.
+ * 30/11/2026 - Se mapea ESTA_ID de RVDIES.CARGADOCENTE como idEstado.
  */
 package co.edu.unipamplona.ciadti.rvd.mapper;
 
@@ -33,11 +34,13 @@ public interface DocenteCargaMapper {
     default DocenteCargaDTO toDto(DocenteCargaProjection projection) {
         return new DocenteCargaDTO(
                 projection.getIdPersonaGeneral(),
+                projection.getDocumentoIdentidad(),
                 projection.getNombreCompleto(),
                 projection.getIdCargaDocente(),
                 projection.getIdTipoVinculacionConvocatoria(),
                 projection.getIdCategoriaCatedratico(),
                 projection.getIdCoordinacion(),
+                projection.getIdEstadoCarga(),
                 toEstadoCarga(projection),
                 toLocalDate(projection.getCargaFechaInicio()),
                 toLocalDate(projection.getCargaFechaFin()),
@@ -51,7 +54,8 @@ public interface DocenteCargaMapper {
                 projection.getValorPunto(),
                 projection.getSemanas(),
                 projection.getOnceMeses(),
-                projection.getTieneActividades());
+                projection.getTieneActividades(),
+                projection.getIdsCoordinacionesDetalle());
     }
 
     private static EstadoCargaDTO toEstadoCarga(DocenteCargaProjection projection) {

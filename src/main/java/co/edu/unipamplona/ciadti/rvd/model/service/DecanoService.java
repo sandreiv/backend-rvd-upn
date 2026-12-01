@@ -1,0 +1,18 @@
+package co.edu.unipamplona.ciadti.rvd.model.service;
+
+import java.util.List;
+
+import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
+
+public interface DecanoService {
+    List<CoordinacionDTO> findChildCoordinationsByDean(Long idConvocatoria, Long idPeriodoUniversidad);
+
+    TipoVinculacionListadoDTO findLinkageTypesByCall(Long idConvocatoria);
+
+    TotalCargaDTO getCoordinationLoadTotal(Long idCoordinacion, Long idConvocatoria);
+
+    List<DocenteCargaDTO> listProfessors(Long idTipoVinculacionConvocatoria, String nombrePerfil);
+}

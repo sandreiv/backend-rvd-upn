@@ -4,7 +4,9 @@ import java.util.List;
 
 public record PerfilEstadoFormularioDTO(
 
-        List<Long> estadosIds
+        List<Long> estadosIds,
+
+        List<Long> estadosSiguientesIds
 
 ) {
 }

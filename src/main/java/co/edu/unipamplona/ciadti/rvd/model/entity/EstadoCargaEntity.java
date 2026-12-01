@@ -7,6 +7,8 @@
  * Modificaciones:
  * 10/06/2026 - Sebastian Jaimes - Creación inicial
  * 03/11/2026 - Alineación con RVDIES.ESTADOCARGA (historial de transición)
+ * 30/11/2026 - La PK se toma de RVDIES.SEQ_ESTADOCARGA: la tabla no tiene
+ *              columna identity ni trigger. PEGE_ID admite nulo en el alta.
  */
 package co.edu.unipamplona.ciadti.rvd.model.entity;
 
@@ -25,6 +27,12 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * Historial de transición de la carga (RVDIES.ESTADOCARGA).
+ *
+ * La tabla no tiene columna identity ni trigger, por eso la PK se toma de
+ * SEQ_ESTADOCARGA con allocationSize = 1 (sin pooling de secuencias).
+ */
 @Getter
 @Setter
 @Entity
@@ -45,7 +53,7 @@ public class EstadoCargaEntity implements Serializable, Cloneable {
     @Column(name = "ESTA_IDNUEVO")
     private Long idEstadoNuevo;
 
-    @Column(name = "PEGE_ID", nullable = false)
+    @Column(name = "PEGE_ID")
     private Long idPersonaGeneral;
 
     @Column(name = "ESCA_COMENTARIO")

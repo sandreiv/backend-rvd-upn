@@ -24,4 +24,13 @@ public interface PerfilRepository
             @Param("id") Long id
     );
 
+    @Query("""
+            SELECT p
+            FROM PerfilEntity p
+            WHERE UPPER(TRIM(p.nombre)) = UPPER(TRIM(:nombre))
+            """)
+    Optional<PerfilEntity> findByNombreIgnoreCase(
+            @Param("nombre") String nombre
+    );
+
 }
