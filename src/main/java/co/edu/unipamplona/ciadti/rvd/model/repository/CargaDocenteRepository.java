@@ -23,6 +23,9 @@
  * 08/10/2026 - Andrés Hernández - Uso de docentes aprobados para generar el CDP
  * 09/11/2026 - Listado de docentes de RVDIES.CARGADOCENTE por TIVC_ID.
  * 26/11/2026 - Totales de docentes y dinero por coordinación y convocatoria.
+ * 30/11/2026 - El estado del listado sale del último RVDIES.ESTADOCARGA.
+ * 30/11/2026 - Bloqueo de la carga al cambiar de estado.
+ * 30/11/2026 - ESTA_ID de RVDIES.CARGADOCENTE en el listado de docentes.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -30,7 +33,10 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.query.Procedure;
 import org.springframework.data.repository.query.Param;
@@ -53,6 +59,14 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
             Long idTipoVinculacionConvocatoria,
             Long idCoordinacion);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT c
+            FROM CargaDocenteEntity c
+            WHERE c.id = :id
+            """)
+    Optional<CargaDocenteEntity> findByIdForUpdate(@Param("id") Long id);
+
     @Query(value = """
                 SELECT
                     PEGE.PEGE_ID AS idPersonaGeneral,
@@ -65,6 +79,7 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     CADO.TIVC_ID AS idTipoVinculacionConvocatoria,
                     CADO.CACA_ID AS idCategoriaCatedratico,
                     CADO.COOR_ID AS idCoordinacion,
+                    CADO.ESTA_ID AS idEstadoCarga,
                     ESTA.ESTA_ID AS idEstado,
                     ESTA.ESTA_NOMBRE AS nombreEstado,
                     ESTA.ESTA_DESCRIPCION AS descripcionEstado,
@@ -96,8 +111,15 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     ON PEGE.PEGE_ID = CADO.PEGE_ID
                 LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                     ON PENG.PEGE_ID = PEGE.PEGE_ID
+                LEFT JOIN RVDIES.ESTADOCARGA ESCA
+                    ON ESCA.CADO_ID = CADO.CADO_ID
+                   AND ESCA.ESCA_ID = (
+                        SELECT MAX(ULTIMO.ESCA_ID)
+                        FROM RVDIES.ESTADOCARGA ULTIMO
+                        WHERE ULTIMO.CADO_ID = CADO.CADO_ID
+                   )
                 LEFT JOIN RVDIES.ESTADOS ESTA
-                    ON ESTA.ESTA_ID = CADO.ESTA_ID
+                    ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
                 WHERE CADO.TIVC_ID = :idTipoVinculacionConvocatoria
                 ORDER BY
                     CASE

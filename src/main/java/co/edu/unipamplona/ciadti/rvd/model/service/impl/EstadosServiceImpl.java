@@ -565,14 +565,6 @@ public class EstadosServiceImpl implements EstadosService {
         boolean hasReferences =
                 hasReferences(
                         """
-                        SELECT COUNT(c)
-                        FROM CargaDocenteEntity c
-                        WHERE c.idEstado = :id
-                        """,
-                        id
-                )
-                || hasReferences(
-                        """
                         SELECT COUNT(e)
                         FROM EstadoCargaEntity e
                         WHERE e.idEstadoAnterior = :id

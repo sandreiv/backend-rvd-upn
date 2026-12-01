@@ -11,6 +11,8 @@ public interface PerfilEstadoRepository
 
     List<PerfilEstadoEntity> findAllByIdPerfil(Long idPerfil);
 
+    List<PerfilEstadoEntity> findAllByIdEstado(Long idEstado);
+
     boolean existsByIdPerfil(Long idPerfil);
 
     boolean existsByIdEstado(Long idEstado);
