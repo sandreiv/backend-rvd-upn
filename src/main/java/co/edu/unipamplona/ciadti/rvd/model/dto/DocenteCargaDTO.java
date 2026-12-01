@@ -7,6 +7,7 @@
  * Modificaciones:
  * 09/11/2026 - Creación inicial
  * 09/11/2026 - Estado de la carga como objeto de RVDIES.ESTADOS.
+ * 30/11/2026 - Se incluye ESTA_ID de RVDIES.CARGADOCENTE como idEstado.
  */
 package co.edu.unipamplona.ciadti.rvd.model.dto;
 
@@ -15,11 +16,13 @@ import java.time.LocalDate;
 
 public record DocenteCargaDTO(
         Long idPersonaGeneral,
+        String documentoIdentidad,
         String nombreCompleto,
         Long idCargaDocente,
         Long idTipoVinculacionConvocatoria,
         Long idCategoriaCatedratico,
         Long idCoordinacion,
+        Long idEstado,
         EstadoCargaDTO estadoCarga,
         LocalDate cargaFechaInicio,
         LocalDate cargaFechaFin,
@@ -33,5 +36,6 @@ public record DocenteCargaDTO(
         BigDecimal valorPunto,
         String semanas,
         String onceMeses,
-        Integer tieneActividades
+        Integer tieneActividades,
+        String idsCoordinacionesDetalle
 ) {}

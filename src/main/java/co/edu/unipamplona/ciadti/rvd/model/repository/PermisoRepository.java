@@ -1,4 +1,16 @@
+/**
+ * Aplicación: rvd
+ * Archivo: PermisoRepository.java
+ * Paquete: co.edu.unipamplona.ciadti.rvd.model.repository
+ * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
+ * Fecha de creación: 01/12/2026
+ * Modificaciones:
+ * 01/12/2026 - Creación inicial
+ */
+
 package co.edu.unipamplona.ciadti.rvd.model.repository;
+
+import java.util.Collection;
 
 import java.util.List;
 
@@ -20,5 +32,9 @@ public interface PermisoRepository
     boolean existsByIdEstadoSiguiente(
             Long idEstadoSiguiente
     );
+
+    List<PermisoEntity> findAllByIdEstadoSiguienteIn(Collection<Long> idsEstadoSiguiente);
+
+    boolean existsByIdPerfilAndIdEstadoSiguiente(Long idPerfil, Long idEstadoSiguiente);
 
 }

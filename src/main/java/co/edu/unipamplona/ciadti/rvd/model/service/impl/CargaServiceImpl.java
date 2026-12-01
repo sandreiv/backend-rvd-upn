@@ -27,6 +27,12 @@
  * 19/11/2026 - Listado de todos los centros de costo.
  * 26/11/2026 - Totales de la coordinación en una convocatoria.
  * 26/11/2026 - Horas de la carga en árbol padre-hijo.
+ * 30/11/2026 - Historial inicial en RVDIES.ESTADOCARGA al registrar la carga.
+ * 30/11/2026 - Cambio de estado de la carga según RVDIES.ESTADOSIGUIENTE.
+ * 30/11/2026 - El destino se calcula desde el estado actual enviado.
+ * 30/11/2026 - El destino lo elige el front entre los estados siguientes.
+ * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
+ * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS por perfil.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -35,6 +41,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -42,7 +49,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -73,6 +82,9 @@ import co.edu.unipamplona.ciadti.rvd.mapper.TipoActividadListadoMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TipoVinculacionMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.BusquedaDocenteDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadosSiguientesDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocenteFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteFormularioDTO;
@@ -101,9 +113,13 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CoordinacionesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.DetalleCargaDocenteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EscalafonEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoCargaEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoSiguienteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosCategoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosVigenciaEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PermisoEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.BancoMateriasRepository;
@@ -113,11 +129,15 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.DetalleCargaDocenteReposit
 import co.edu.unipamplona.ciadti.rvd.model.repository.ClaseSemanalRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CoordinacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EscalafonRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoCargaRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoSiguienteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadosRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.GrupoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaComponenteBancoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PensumRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PermisoRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaProyectoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PeriodoUniversidadRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaCoordinacionRepository;
@@ -136,6 +156,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadAr
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DocentePreasignacionProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.CargaService;
+import co.edu.unipamplona.ciadti.rvd.util.BigDecimalUtils;
 import co.edu.unipamplona.ciadti.rvd.util.FechasConvocatoriaCalculator;
 import co.edu.unipamplona.ciadti.rvd.util.NormalizarParametros;
 import co.edu.unipamplona.ciadti.rvd.util.ParseUtils;
@@ -154,7 +175,6 @@ public class CargaServiceImpl implements CargaService {
     private static final String TIPO_DOCENTE = "tipoDocente";
     private static final String TITULAR = "TITULAR";
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final int ESCALA_MONETARIA = 2;
 
 
     private final CoordinacionRepository coordinacionRepository;
@@ -171,7 +191,11 @@ public class CargaServiceImpl implements CargaService {
     private final EscalafonRepository escalafonRepository;
     private final CargaDocenteRepository cargaDocenteRepository;
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
+    private final EstadoCargaRepository estadoCargaRepository;
+    private final EstadoSiguienteRepository estadoSiguienteRepository;
     private final EstadosRepository estadosRepository;
+    private final PermisoRepository permisoRepository;
+    private final PerfilRepository perfilRepository;
     private final TipoActividadesRepository tipoActividadesRepository;
     private final TipoActividadListadoMapper tipoActividadListadoMapper;
     private final RestriccionActividadesRepository restriccionActividadesRepository;
@@ -476,14 +500,30 @@ public class CargaServiceImpl implements CargaService {
         entity.setEsNovedad(dto.esNovedad());
         entity.setIdNovedad(dto.idNovedad());
         entity.setObservacion(dto.observacion());
-        entity.setIdEstado(estadoInicialId());
+        Long idEstado = estadoInicialId();
+        entity.setIdEstado(idEstado);
         entity.setEstado("0");
         entity.setVigente("1");
         entity.setOnceMeses(FechasConvocatoriaCalculator.calcularOnceMesesPorSemanas(dto.semanas()));
         entity.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
         entity.setFechaCambio(new Date());
-        
-        cargaDocenteRepository.save(entity);
+
+        CargaDocenteEntity saved = cargaDocenteRepository.saveAndFlush(entity);
+        if (saved.getId() == null) {
+            throw new ApiException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se obtuvo el identificador de la carga docente.");
+        }
+        estadoCargaRepository.save(estadoInicial(saved.getId(), idEstado));
+    }
+
+    private EstadoCargaEntity estadoInicial(Long idCargaDocente, Long idEstado) {
+        EstadoCargaEntity estado = new EstadoCargaEntity();
+        estado.setIdCargaDocente(idCargaDocente);
+        estado.setIdEstadoNuevo(idEstado);
+        estado.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
+        estado.setFechaCambio(new Date());
+        return estado;
     }
 
     private Long estadoInicialId() {
@@ -492,6 +532,166 @@ public class CargaServiceImpl implements CargaService {
                         HttpStatus.NOT_FOUND,
                         "No existe el estado con orden 1."));
         return estado.getId();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PerfilEstadosSiguientesDTO> listNextLoadStates(Long idEstado) {
+        if (idEstado == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El estado actual es obligatorio.");
+        }
+        if (!estadosRepository.existsById(idEstado)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe el estado.");
+        }
+        List<EstadoSiguienteEntity> salidas = estadoSiguienteRepository.findAllByIdEstadoOrigen(idEstado);
+        if (salidas.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, EstadoSiguienteEntity> salidaPorId = salidas.stream()
+                .filter(salida -> salida.getId() != null)
+                .collect(Collectors.toMap(
+                        EstadoSiguienteEntity::getId,
+                        salida -> salida,
+                        (primero, ignorado) -> primero));
+        if (salidaPorId.isEmpty()) {
+            return List.of();
+        }
+        List<PermisoEntity> permisos = permisoRepository.findAllByIdEstadoSiguienteIn(salidaPorId.keySet());
+        if (permisos.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, LinkedHashSet<Long>> destinosPorPerfil = new LinkedHashMap<>();
+        for (PermisoEntity permiso : permisos) {
+            if (permiso.getIdPerfil() == null || permiso.getIdEstadoSiguiente() == null) {
+                continue;
+            }
+            EstadoSiguienteEntity salida = salidaPorId.get(permiso.getIdEstadoSiguiente());
+            if (salida == null || salida.getIdEstadoDestino() == null) {
+                continue;
+            }
+            destinosPorPerfil
+                    .computeIfAbsent(permiso.getIdPerfil(), ignorado -> new LinkedHashSet<>())
+                    .add(salida.getIdEstadoDestino());
+        }
+        if (destinosPorPerfil.isEmpty()) {
+            return List.of();
+        }
+        return destinosPorPerfil.entrySet().stream()
+                .map(entrada -> {
+                    PerfilEntity perfil = perfilRepository.findById(entrada.getKey()).orElse(null);
+                    if (perfil == null) {
+                        return null;
+                    }
+                    List<EstadoDTO> siguientes = entrada.getValue().stream()
+                            .map(estadosRepository::findById)
+                            .flatMap(Optional::stream)
+                            .sorted(Comparator.comparingInt(CargaServiceImpl::ordenEstado))
+                            .map(estado -> new EstadoDTO(
+                                    estado.getId(),
+                                    estado.getNombre(),
+                                    estado.getDescripcion(),
+                                    estado.getTipo(),
+                                    estado.getOrden()))
+                            .toList();
+                    if (siguientes.isEmpty()) {
+                        return null;
+                    }
+                    return new PerfilEstadosSiguientesDTO(
+                            perfil.getId(),
+                            perfil.getNombre(),
+                            siguientes);
+                })
+                .filter(Objects::nonNull)
+                .sorted(Comparator.comparing(
+                        PerfilEstadosSiguientesDTO::nombrePerfil,
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+    }
+
+    private static int ordenEstado(EstadosEntity estado) {
+        if (estado.getOrden() == null || estado.getOrden().isBlank()) {
+            return Integer.MAX_VALUE;
+        }
+        try {
+            return Integer.parseInt(estado.getOrden().trim());
+        } catch (NumberFormatException ex) {
+            return Integer.MAX_VALUE;
+        }
+    }
+
+    @Override
+    @Transactional
+    public void changeProfessorLoadState(CambioEstadoCargaFormularioDTO dto) {
+        if (dto == null || dto.idCargaDocente() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
+        }
+        if (dto.idEstado() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El estado actual es obligatorio.");
+        }
+        if (dto.idEstadoDestino() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El estado destino es obligatorio.");
+        }
+
+        Long idPersona;
+
+        try {
+            idPersona = SecurityUtils.requireIdPersona();
+        } catch (IllegalStateException ex) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        }
+
+        CargaDocenteEntity carga = cargaDocenteRepository.findByIdForUpdate(dto.idCargaDocente())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
+
+        EstadoCargaEntity ultimo = estadoCargaRepository
+                .findFirstByIdCargaDocenteOrderByIdDesc(carga.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "La carga no tiene un estado registrado."));
+
+        Long idEstadoActual = ultimo.getIdEstadoNuevo();
+
+        if (idEstadoActual == null) {
+            throw new ApiException(HttpStatus.CONFLICT, "La carga no tiene un estado actual.");
+        }
+
+        if (!idEstadoActual.equals(dto.idEstado())) {
+            throw new ApiException(HttpStatus.CONFLICT, "El estado enviado no coincide con el estado actual de la carga.");
+        }
+
+        if (carga.getIdEstado() != null && !carga.getIdEstado().equals(idEstadoActual)) {
+            throw new ApiException(HttpStatus.CONFLICT, "El estado de la carga no coincide con su último historial.");
+        }
+
+        if (!estadosRepository.existsById(idEstadoActual)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe el estado.");
+        }
+        if (dto.idEstadoDestino().equals(idEstadoActual)) {
+            throw new ApiException(HttpStatus.CONFLICT, "La carga ya está en ese estado.");
+        }
+        if (!estadosRepository.existsById(dto.idEstadoDestino())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe el estado destino.");
+        }
+        if (!estadoSiguienteRepository.existsByIdEstadoOrigenAndIdEstadoDestino(
+                idEstadoActual, dto.idEstadoDestino())) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "El estado actual no permite pasar al estado indicado.");
+        }
+
+        Date ahora = new Date();
+        EstadoCargaEntity historial = new EstadoCargaEntity();
+        historial.setIdCargaDocente(carga.getId());
+        historial.setIdEstadoAnterior(idEstadoActual);
+        historial.setIdEstadoNuevo(dto.idEstadoDestino());
+        historial.setIdPersonaGeneral(idPersona);
+        historial.setFecha(ahora);
+        historial.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
+        historial.setFechaCambio(ahora);
+        estadoCargaRepository.save(historial);
+
+        carga.setIdEstado(dto.idEstadoDestino());
+        carga.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
+        carga.setFechaCambio(ahora);
+        cargaDocenteRepository.save(carga);
     }
 
     private static Date toDate(LocalDate fecha) {
@@ -632,12 +832,93 @@ public class CargaServiceImpl implements CargaService {
         }
         CargaDocenteEntity carga = cargaDocenteRepository.findById(dto.idCargaDocente())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
+
+        validarCargaEditable(carga);
+        validarTopeHoras(carga, dto.idCargaDocente(), dto.detalles());
+
         Long idConvocatoria = convocatoriaDeCarga(carga);
         Map<Long, Long> cargaTitularPorGrupo = cargaTitularPorGrupo(dto.detalles(), idConvocatoria);
         for (DetalleCargaDocenteFormularioDTO detalle : dto.detalles()) {
             boolean titular = esTitular(detalle, dto.idCargaDocente(), cargaTitularPorGrupo);
             detalleCargaDocenteRepository.save(nuevoDetalle(dto.idCargaDocente(), detalle, titular));
         }
+    }
+
+    private void validarTopeHoras(CargaDocenteEntity carga, Long idCargaDocente, List<DetalleCargaDocenteFormularioDTO> nuevosDetalles) {
+        BigDecimal maxHoras = resolverMaximoHorasCarga(carga);
+        if (maxHoras == null || maxHoras.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+
+        BigDecimal horasActuales = calcularHorasRegistradas(idCargaDocente);
+        BigDecimal horasNuevas = BigDecimal.ZERO;
+        for (DetalleCargaDocenteFormularioDTO det : nuevosDetalles) {
+            if (det != null && det.horas() != null) {
+                horasNuevas = horasNuevas.add(det.horas());
+            }
+        }
+
+        if (horasActuales.add(horasNuevas).compareTo(maxHoras) > 0) {
+            BigDecimal disponibles = maxHoras.subtract(horasActuales);
+            if (disponibles.compareTo(BigDecimal.ZERO) < 0) {
+                disponibles = BigDecimal.ZERO;
+            }
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    String.format(
+                            "La asignación supera el tope máximo de horas del docente. "
+                                    + "Tope máximo: %s h, Horas ya asignadas: %s h, Horas disponibles: %s h, Horas que intenta asignar: %s h.",
+                            maxHoras.stripTrailingZeros().toPlainString(),
+                            horasActuales.stripTrailingZeros().toPlainString(),
+                            disponibles.stripTrailingZeros().toPlainString(),
+                            horasNuevas.stripTrailingZeros().toPlainString()
+                    )
+            );
+        }
+    }
+
+    private BigDecimal resolverMaximoHorasCarga(CargaDocenteEntity carga) {
+        if (carga == null) {
+            return null;
+        }
+        if (carga.getHoras() != null && !carga.getHoras().isBlank()) {
+            try {
+                return new BigDecimal(carga.getHoras().trim());
+            } catch (NumberFormatException ignored) {}
+        }
+        if (carga.getIdTipoVinculacionConvocatoria() != null) {
+            TipoVinculacionConvocatoriaEntity vinculacion = tipoVinculacionConvocatoriaRepository
+                    .findById(carga.getIdTipoVinculacionConvocatoria()).orElse(null);
+            if (vinculacion != null && vinculacion.getIdTipoVinculacion() != null) {
+                TipoVinculacionEntity tipo = tipoVinculacionRepository
+                        .findById(vinculacion.getIdTipoVinculacion()).orElse(null);
+                if (tipo != null && tipo.getMaximo() != null && !tipo.getMaximo().isBlank()) {
+                    try {
+                        return new BigDecimal(tipo.getMaximo().trim());
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        return null;
+    }
+
+    private BigDecimal calcularHorasRegistradas(Long idCargaDocente) {
+        if (idCargaDocente == null) {
+            return BigDecimal.ZERO;
+        }
+        List<DetalleCargaDocenteCargaProjection> detalles = detalleCargaDocenteRepository.findDetalleByIdCargaDocente(idCargaDocente);
+        if (detalles == null || detalles.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (DetalleCargaDocenteCargaProjection d : detalles) {
+            if (d.getHoras() != null && !d.getHoras().isBlank()) {
+                try {
+                    total = total.add(new BigDecimal(d.getHoras().trim()));
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        return total;
     }
 
     @Override
@@ -705,7 +986,6 @@ public class CargaServiceImpl implements CargaService {
         String nombre = coordinacion.getUnidadArea() == null
                 ? null
                 : coordinacion.getUnidadArea().getNombre();
-        log.info("listCoordinationCostCenters ===> Listando centros de costo. idCoordinacion={}", idCoordinacion);
         return coordinacionCentrosCostoMapper.toDto(
                 idCoordinacion,
                 nombre,
@@ -720,7 +1000,6 @@ public class CargaServiceImpl implements CargaService {
         if (textoParam == null) {
             return List.of();
         }
-        log.info("listCostCenters ===> Buscando centros de costo. texto={}", textoParam);
         return centroCostoMapper.toDtoList(centroCostoRepository.findByTexto(textoParam));
     }
 
@@ -740,11 +1019,6 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe la convocatoria con id " + idConvocatoria);
         }
 
-        log.info(
-                "getCoordinationLoadTotal ===> Totalizando carga. idCoordinacion={}, idConvocatoria={}",
-                idCoordinacion,
-                idConvocatoria);
-
         TotalCargaProjection totales = cargaDocenteRepository.findTotalsByCoordinacionAndConvocatoria(
                 idCoordinacion, idConvocatoria);
         List<TotalHorasCargaDTO> horasPorTipo = totalCargaMapper.toArbol(
@@ -755,20 +1029,12 @@ public class CargaServiceImpl implements CargaService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return new TotalCargaDTO(
-                toLong(totales == null ? null : totales.getTotalDocentes()),
-                money(totales == null ? null : totales.getTotalPrestaciones()),
-                money(totales == null ? null : totales.getTotalContratos()),
-                money(totales == null ? null : totales.getTotalPreasignacion()),
+                BigDecimalUtils.toLong(totales == null ? null : totales.getTotalDocentes()),
+                BigDecimalUtils.money(totales == null ? null : totales.getTotalPrestaciones()),
+                BigDecimalUtils.money(totales == null ? null : totales.getTotalContratos()),
+                BigDecimalUtils.money(totales == null ? null : totales.getTotalPreasignacion()),
                 horasPorTipo,
                 sumaHoras);
-    }
-
-    private static Long toLong(BigDecimal value) {
-        return value == null ? 0L : value.longValue();
-    }
-
-    private static BigDecimal money(BigDecimal value) {
-        return (value == null ? BigDecimal.ZERO : value).setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
     }
 
     @Override
@@ -777,14 +1043,23 @@ public class CargaServiceImpl implements CargaService {
         if (idDetalleCargaDocente == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El detalle de carga docente es obligatorio.");
         }
+        DetalleCargaDocenteEntity detalle = detalleCargaDocenteRepository.findById(idDetalleCargaDocente)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe el detalle de carga docente con id " + idDetalleCargaDocente));
+
+        if (detalle.getIdCargaDocente() != null) {
+            cargaDocenteRepository.findById(detalle.getIdCargaDocente())
+                    .ifPresent(this::validarCargaEditable);
+        }
+        validarPermisoCoordinacionDetalle(detalle.getIdCoordinacion());
+
         int eliminados = detalleCargaDocenteRepository.deleteByIdDetalle(idDetalleCargaDocente);
         if (eliminados == 0) {
             throw new ApiException(
                     HttpStatus.NOT_FOUND,
                     "No existe el detalle de carga docente con id " + idDetalleCargaDocente);
         }
-        log.info("deleteDetailProfessorLoad ===> Detalle eliminado. idDetalleCargaDocente={}",
-                idDetalleCargaDocente);
     }
 
     @Override
@@ -798,15 +1073,105 @@ public class CargaServiceImpl implements CargaService {
         }
         List<Long> unicos = ids.stream().distinct().toList();
         for (Long id : unicos) {
-            if (!detalleCargaDocenteRepository.existsById(id)) {
-                throw new ApiException(
-                        HttpStatus.NOT_FOUND,
-                        "No existe el detalle de carga docente con id " + id);
-            }
+            DetalleCargaDocenteEntity detalle = detalleCargaDocenteRepository.findById(id)
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.NOT_FOUND,
+                            "No existe el detalle de carga docente con id " + id));
+            validarPermisoCoordinacionDetalle(detalle.getIdCoordinacion());
         }
-        log.info("deleteDetailProfessorLoadBulk ===> Eliminando detalles. total={}", unicos.size());
         for (Long id : unicos) {
             deleteDetailProfessorLoad(id);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void deleteProfessorLoad(Long idCargaDocente, Long idCoordinacion) {
+        if (idCargaDocente == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de la carga docente es obligatorio.");
+        }
+        CargaDocenteEntity carga = cargaDocenteRepository.findById(idCargaDocente)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe la carga docente con id " + idCargaDocente));
+
+        validarCargaEditable(carga);
+
+        if (idCoordinacion != null && carga.getIdCoordinacion() != null
+                && !carga.getIdCoordinacion().equals(idCoordinacion)) {
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "No tiene permisos para eliminar la carga docente de otra coordinación.");
+        }
+
+        if (carga.getIdCoordinacion() != null
+                && detalleCargaDocenteRepository.existsOtherCoordinationDetails(idCargaDocente, carga.getIdCoordinacion())) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "No es posible eliminar el docente porque tiene actividades asignadas por otra coordinación.");
+        }
+
+        detalleCargaDocenteRepository.deleteByIdCargaDocente(idCargaDocente);
+        cargaDocenteRepository.deleteByIdCargaDocente(idCargaDocente);
+        log.info("deleteProfessorLoad ===> Carga docente eliminada exitosamente. idCargaDocente={}", idCargaDocente);
+    }
+
+    @Override
+    @Transactional
+    public void unlinkSharedProfessor(Long idCargaDocente, Long idCoordinacion) {
+        if (idCargaDocente == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de la carga docente es obligatorio.");
+        }
+        if (idCoordinacion == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de la coordinación es obligatorio.");
+        }
+
+        CargaDocenteEntity carga = cargaDocenteRepository.findById(idCargaDocente)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe la carga docente con id " + idCargaDocente));
+
+        validarCargaEditable(carga);
+        validarPermisoCoordinacionDetalle(idCoordinacion);
+
+        int eliminados = detalleCargaDocenteRepository.deleteByIdCargaDocenteAndIdCoordinacion(
+                idCargaDocente, idCoordinacion);
+        log.info("unlinkSharedProfessor ===> Actividades desvinculadas. idCargaDocente={}, idCoordinacion={}, total={}",
+                idCargaDocente, idCoordinacion, eliminados);
+    }
+
+    private void validarCargaEditable(CargaDocenteEntity carga) {
+        if (carga == null || carga.getIdEstado() == null) {
+            return;
+        }
+        EstadosEntity estado = estadosRepository.findById(carga.getIdEstado()).orElse(null);
+        if (estado != null) {
+            String orden = estado.getOrden() == null ? "" : estado.getOrden().trim();
+            if (!ORDEN_ESTADO_INICIAL.equals(orden)) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "No es posible modificar o eliminar una carga docente que ya no se encuentra en estado Registrado.");
+            }
+        }
+    }
+
+    private void validarPermisoCoordinacionDetalle(Long idCoordinacionDetalle) {
+        if (idCoordinacionDetalle == null) {
+            return;
+        }
+        Long idPersona = SecurityUtils.currentIdPersona().orElse(null);
+        if (idPersona == null) {
+            return;
+        }
+        boolean hasAnyCoordination = personaCoordinacionRepository.existsActiveByPersona(idPersona);
+        if (hasAnyCoordination) {
+            boolean esGestionable = personaCoordinacionRepository.existsActiveByCoordinacionAndPersona(
+                    idCoordinacionDetalle, idPersona);
+            if (!esGestionable) {
+                throw new ApiException(
+                        HttpStatus.FORBIDDEN,
+                        "No tiene permisos para modificar o eliminar actividades registradas por otra coordinación.");
+            }
         }
     }
 
@@ -878,6 +1243,7 @@ public class CargaServiceImpl implements CargaService {
         if (!coordinacionRepository.existsById(detalle.idCoordinacion())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación.");
         }
+        validarPermisoCoordinacionDetalle(detalle.idCoordinacion());
         if (detalle.idPrograma() != null && !programaRepository.existsById(detalle.idPrograma())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe el programa.");
         }
