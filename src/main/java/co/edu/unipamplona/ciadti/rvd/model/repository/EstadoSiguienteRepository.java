@@ -13,4 +13,9 @@ public interface EstadoSiguienteRepository
             Long idEstadoOrigen
     );
 
+    boolean existsByIdEstadoOrigenAndIdEstadoDestino(
+            Long idEstadoOrigen,
+            Long idEstadoDestino
+    );
+
 }
