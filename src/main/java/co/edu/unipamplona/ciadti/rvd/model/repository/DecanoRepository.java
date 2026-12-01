@@ -6,6 +6,9 @@
  * Fecha de creación: 01/12/2026
  * Modificaciones:
  * 01/12/2026 - Creación inicial. Listado de coordinaciones hijas del decano.
+ * 01/12/2026 - Validación de coordinación hija del decano.
+ * 01/12/2026 - Listado de docentes filtrado por estados del perfil.
+ * 01/12/2026 - Tipos de vinculación con docentes en CARGADOCENTE.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -17,8 +20,134 @@ import org.springframework.data.repository.query.Param;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.CoordinacionesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DocenteCargaProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoVinculacionListaProjection;
 
 public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Long> {
+
+    @Query(value = """
+            SELECT COOR.COOR_ID
+            FROM RVDIES.PERSONACOORDINACION PECO
+            INNER JOIN RVDIES.COORDINACIONES FAC
+                ON FAC.COOR_ID = PECO.COOR_ID
+                AND FAC.COOR_IDPADRE IS NULL
+            INNER JOIN RVDIES.COORDINACIONES COOR
+                ON COOR.COOR_IDPADRE = FAC.COOR_ID
+            WHERE PECO.PEGE_ID = :idPersona
+                AND NVL(PECO.PECO_ESTADO, '1') = '1'
+                AND COOR.COOR_ID = :idCoordinacion
+            FETCH FIRST 1 ROW ONLY
+            """, nativeQuery = true)
+    Long findChildCoordinationIdForDean(
+            @Param("idPersona") Long idPersona,
+            @Param("idCoordinacion") Long idCoordinacion);
+
+    @Query(value = """
+            SELECT
+                TIVI.TIVI_ID AS id,
+                TIVC.TIVC_ID AS idTipoVinculacionConvocatoria,
+                CLDO.CLDO_ID AS idClasificacionDocente,
+                CLDO.CLDO_DESCRIPCION AS descripcionClasificacionDocente,
+                DEDO.DEDO_ID AS idDedicacionDocente,
+                DEDO.DEDO_DESCRIPCION AS descripcionDedicacionDocente,
+                TIVI.TIVI_MINIMO AS minimo,
+                TIVI.TIVI_MAXIMO AS maximo,
+                TIVI.TIVI_FORMAPAGO AS formaPago,
+                TIVI.TIVI_TIPOCONTRATO AS tipoContrato,
+                TIVI.TIVI_ESPLANTA AS esPlanta,
+                TIVI.TIVI_TIPOHORAS AS tipoHoras
+            FROM RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
+            INNER JOIN RVDIES.TIPOVINCULACION TIVI
+                ON TIVI.TIVI_ID = TIVC.TIVI_ID
+            LEFT JOIN ACADEMICO.CLASIFICACIONDOCENTE CLDO
+                ON CLDO.CLDO_ID = TIVI.CLDO_ID
+            LEFT JOIN ACADEMICO.DEDICACIONDOCENTE DEDO
+                ON DEDO.DEDO_ID = TIVI.DEDO_ID
+            WHERE TIVC.CONV_ID = :idConvocatoria
+                AND EXISTS (
+                    SELECT 1
+                    FROM RVDIES.CARGADOCENTE CADO
+                    WHERE CADO.TIVC_ID = TIVC.TIVC_ID
+                )
+            ORDER BY TIVI.TIVI_ID
+            """, nativeQuery = true)
+    List<TipoVinculacionListaProjection> findLinkageTypesWithProfessorsByCall(
+            @Param("idConvocatoria") Long idConvocatoria);
+
+    @Query(value = """
+            SELECT
+                PEGE.PEGE_ID AS idPersonaGeneral,
+                TRIM(
+                    TRIM(PENG.PENG_PRIMERNOMBRE || ' ' || PENG.PENG_SEGUNDONOMBRE)
+                    || ' ' ||
+                    TRIM(PENG.PENG_PRIMERAPELLIDO || ' ' || PENG.PENG_SEGUNDOAPELLIDO)
+                ) AS nombreCompleto,
+                CADO.CADO_ID AS idCargaDocente,
+                CADO.TIVC_ID AS idTipoVinculacionConvocatoria,
+                CADO.CACA_ID AS idCategoriaCatedratico,
+                CADO.COOR_ID AS idCoordinacion,
+                CADO.ESTA_ID AS idEstadoCarga,
+                ESTA.ESTA_ID AS idEstado,
+                ESTA.ESTA_NOMBRE AS nombreEstado,
+                ESTA.ESTA_DESCRIPCION AS descripcionEstado,
+                ESTA.ESTA_ORDEN AS ordenEstado,
+                ESTA.ESTA_TIPO AS tipoEstado,
+                CADO.CADO_FECHAINICIO AS cargaFechaInicio,
+                CADO.CADO_FECHAFIN AS cargaFechaFin,
+                CADO.CADO_VALORCONTRATO AS valorContrato,
+                CADO.CADO_VALORPRESTACIONES AS valorPrestaciones,
+                CADO.CADO_SALARIO AS asignacionSalarial,
+                CADO.CADO_TOTALCONTRATO AS totalContrato,
+                CADO.CADO_HORAS AS horas,
+                CADO.CADO_VALORHORA AS valorHora,
+                CADO.CADO_PUNTOS AS puntos,
+                CADO.CADO_VALORPUNTO AS valorPunto,
+                CADO.CADO_SEMANAS AS semanas,
+                CADO.CADO_ONCEMESES AS onceMeses,
+                CASE
+                    WHEN EXISTS (
+                        SELECT 1
+                        FROM RVDIES.DETALLECARGADOCENTE DECD
+                        WHERE DECD.CADO_ID = CADO.CADO_ID
+                    )
+                    THEN 1
+                    ELSE 0
+                END AS tieneActividades
+            FROM RVDIES.CARGADOCENTE CADO
+            LEFT JOIN GENERAL.PERSONAGENERAL PEGE
+                ON PEGE.PEGE_ID = CADO.PEGE_ID
+            LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
+                ON PENG.PEGE_ID = PEGE.PEGE_ID
+            LEFT JOIN RVDIES.ESTADOCARGA ESCA
+                ON ESCA.CADO_ID = CADO.CADO_ID
+               AND ESCA.ESCA_ID = (
+                    SELECT MAX(ULTIMO.ESCA_ID)
+                    FROM RVDIES.ESTADOCARGA ULTIMO
+                    WHERE ULTIMO.CADO_ID = CADO.CADO_ID
+               )
+            LEFT JOIN RVDIES.ESTADOS ESTA
+                ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+            WHERE CADO.TIVC_ID = :idTipoVinculacionConvocatoria
+                AND CADO.ESTA_ID IN (:idsEstados)
+            ORDER BY
+                CASE
+                    WHEN PEGE.PEGE_ID IS NULL THEN 1
+                    WHEN TRIM(
+                        TRIM(PENG.PENG_PRIMERNOMBRE || ' ' || PENG.PENG_SEGUNDONOMBRE)
+                        || ' ' ||
+                        TRIM(PENG.PENG_PRIMERAPELLIDO || ' ' || PENG.PENG_SEGUNDOAPELLIDO)
+                    ) IS NULL THEN 1
+                    ELSE 0
+                END,
+                UPPER(TRIM(
+                    TRIM(PENG.PENG_PRIMERNOMBRE || ' ' || PENG.PENG_SEGUNDONOMBRE)
+                    || ' ' ||
+                    TRIM(PENG.PENG_PRIMERAPELLIDO || ' ' || PENG.PENG_SEGUNDOAPELLIDO)
+                )) NULLS LAST
+            """, nativeQuery = true)
+    List<DocenteCargaProjection> findProfessorsByTipoVinculacionAndEstados(
+            @Param("idTipoVinculacionConvocatoria") Long idTipoVinculacionConvocatoria,
+            @Param("idsEstados") List<Long> idsEstados);
 
     @Query(value = """
             SELECT
