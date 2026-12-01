@@ -26,6 +26,8 @@
  * 26/11/2026 - Totales de la coordinación en una convocatoria.
  * 30/11/2026 - Cambio de estado de la carga según RVDIES.ESTADOSIGUIENTE.
  * 30/11/2026 - Listado de estados siguientes y destino elegido por el front.
+ * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
+ * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service;
 
@@ -33,7 +35,7 @@ import java.util.List;
 
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadosSiguientesDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocenteFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionCentrosCostoDTO;
@@ -105,7 +107,7 @@ public interface CargaService {
 
     void addProfessor(CargaDocenteFormularioDTO dto);
 
-    List<EstadoDTO> listNextLoadStates(Long idEstado);
+    List<PerfilEstadosSiguientesDTO> listNextLoadStates(Long idEstado);
 
     void changeProfessorLoadState(CambioEstadoCargaFormularioDTO dto);
 

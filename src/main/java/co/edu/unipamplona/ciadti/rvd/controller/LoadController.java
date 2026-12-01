@@ -32,7 +32,8 @@
  * 30/11/2026 - Historial inicial en RVDIES.ESTADOCARGA al agregar el docente.
  * 30/11/2026 - Cambio de estado de la carga docente.
  * 30/11/2026 - ESTA_ID de la carga en el listado de docentes.
- * 30/11/2026 - Listado de estados siguientes y destino elegido.
+ * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
+ * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS.
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
@@ -49,7 +50,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadosSiguientesDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocenteFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DistribucionActividadFormularioDTO;
@@ -582,13 +583,20 @@ public class LoadController {
         summary = "Lista los estados siguientes de un estado",
         description = """
             Recibe el ESTA_ID actual de la carga, el mismo idEstado del listado de docentes.
-            Devuelve los destinos de RVDIES.ESTADOSIGUIENTE para ese origen, ordenados por
-            ESTA_ORDEN. Cada ítem trae id, nombre, descripción, tipo y orden.
-            Si el estado no existe, responde 404. Si no tiene salidas, responde una lista vacía.
+            Toma las flechas de RVDIES.ESTADOSIGUIENTE con ese origen y las cruza con
+            RVDIES.PERMISOS (PERF_ID + ESSI_ID). Cada perfil solo ve los destinos que
+            tiene autorizados.
+            La respuesta agrupa por perfil: idPerfil, nombrePerfil y estadosSiguientes.
+            Desde Registrado (1) Director recibe Aprobado. Desde Aprobado (3) Decano
+            recibe Verificado Decano y Rechazado Decano; Director, si tiene permiso,
+            recibe Registrado.
+            Cada estado siguiente trae id, nombre, descripción, tipo y orden.
+            Si el estado no existe, responde 404. Si no hay flechas o no hay permisos
+            para ese origen, responde una lista vacía.
             """
     )
     @GetMapping("/next-states")
-    public ResponseEntity<List<EstadoDTO>> listNextLoadStates(@RequestParam Long idEstado) {
+    public ResponseEntity<List<PerfilEstadosSiguientesDTO>> listNextLoadStates(@RequestParam Long idEstado) {
         return ResponseEntity.ok(cargaService.listNextLoadStates(idEstado));
     }
 

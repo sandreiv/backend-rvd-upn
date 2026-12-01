@@ -31,6 +31,8 @@
  * 30/11/2026 - Cambio de estado de la carga según RVDIES.ESTADOSIGUIENTE.
  * 30/11/2026 - El destino se calcula desde el estado actual enviado.
  * 30/11/2026 - El destino lo elige el front entre los estados siguientes.
+ * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
+ * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS por perfil.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -49,6 +51,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -81,6 +84,7 @@ import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.BusquedaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadosSiguientesDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocenteFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteFormularioDTO;
@@ -114,6 +118,8 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoSiguienteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosCategoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosVigenciaEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PermisoEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.BancoMateriasRepository;
@@ -130,6 +136,8 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.GrupoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaComponenteBancoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PensumRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PermisoRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaProyectoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PeriodoUniversidadRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaCoordinacionRepository;
@@ -186,6 +194,8 @@ public class CargaServiceImpl implements CargaService {
     private final EstadoCargaRepository estadoCargaRepository;
     private final EstadoSiguienteRepository estadoSiguienteRepository;
     private final EstadosRepository estadosRepository;
+    private final PermisoRepository permisoRepository;
+    private final PerfilRepository perfilRepository;
     private final TipoActividadesRepository tipoActividadesRepository;
     private final TipoActividadListadoMapper tipoActividadListadoMapper;
     private final RestriccionActividadesRepository restriccionActividadesRepository;
@@ -526,27 +536,75 @@ public class CargaServiceImpl implements CargaService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<EstadoDTO> listNextLoadStates(Long idEstado) {
+    public List<PerfilEstadosSiguientesDTO> listNextLoadStates(Long idEstado) {
         if (idEstado == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El estado actual es obligatorio.");
         }
         if (!estadosRepository.existsById(idEstado)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe el estado.");
         }
-        return estadoSiguienteRepository.findAllByIdEstadoOrigen(idEstado)
-                .stream()
-                .map(EstadoSiguienteEntity::getIdEstadoDestino)
+        List<EstadoSiguienteEntity> salidas = estadoSiguienteRepository.findAllByIdEstadoOrigen(idEstado);
+        if (salidas.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, EstadoSiguienteEntity> salidaPorId = salidas.stream()
+                .filter(salida -> salida.getId() != null)
+                .collect(Collectors.toMap(
+                        EstadoSiguienteEntity::getId,
+                        salida -> salida,
+                        (primero, ignorado) -> primero));
+        if (salidaPorId.isEmpty()) {
+            return List.of();
+        }
+        List<PermisoEntity> permisos = permisoRepository.findAllByIdEstadoSiguienteIn(salidaPorId.keySet());
+        if (permisos.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, LinkedHashSet<Long>> destinosPorPerfil = new LinkedHashMap<>();
+        for (PermisoEntity permiso : permisos) {
+            if (permiso.getIdPerfil() == null || permiso.getIdEstadoSiguiente() == null) {
+                continue;
+            }
+            EstadoSiguienteEntity salida = salidaPorId.get(permiso.getIdEstadoSiguiente());
+            if (salida == null || salida.getIdEstadoDestino() == null) {
+                continue;
+            }
+            destinosPorPerfil
+                    .computeIfAbsent(permiso.getIdPerfil(), ignorado -> new LinkedHashSet<>())
+                    .add(salida.getIdEstadoDestino());
+        }
+        if (destinosPorPerfil.isEmpty()) {
+            return List.of();
+        }
+        return destinosPorPerfil.entrySet().stream()
+                .map(entrada -> {
+                    PerfilEntity perfil = perfilRepository.findById(entrada.getKey()).orElse(null);
+                    if (perfil == null) {
+                        return null;
+                    }
+                    List<EstadoDTO> siguientes = entrada.getValue().stream()
+                            .map(estadosRepository::findById)
+                            .flatMap(Optional::stream)
+                            .sorted(Comparator.comparingInt(CargaServiceImpl::ordenEstado))
+                            .map(estado -> new EstadoDTO(
+                                    estado.getId(),
+                                    estado.getNombre(),
+                                    estado.getDescripcion(),
+                                    estado.getTipo(),
+                                    estado.getOrden()))
+                            .toList();
+                    if (siguientes.isEmpty()) {
+                        return null;
+                    }
+                    return new PerfilEstadosSiguientesDTO(
+                            perfil.getId(),
+                            perfil.getNombre(),
+                            siguientes);
+                })
                 .filter(Objects::nonNull)
-                .distinct()
-                .map(estadosRepository::findById)
-                .flatMap(Optional::stream)
-                .sorted(Comparator.comparingInt(CargaServiceImpl::ordenEstado))
-                .map(estado -> new EstadoDTO(
-                        estado.getId(),
-                        estado.getNombre(),
-                        estado.getDescripcion(),
-                        estado.getTipo(),
-                        estado.getOrden()))
+                .sorted(Comparator.comparing(
+                        PerfilEstadosSiguientesDTO::nombrePerfil,
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                 .toList();
     }
 
