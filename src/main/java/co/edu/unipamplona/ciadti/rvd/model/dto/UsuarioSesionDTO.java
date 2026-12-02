@@ -26,4 +26,5 @@ public class UsuarioSesionDTO {
     private Long idPersona;
     private List<String> roles;
     private Long idAplicacion;
+    private List<PerfilSesionDTO> perfiles;
 }

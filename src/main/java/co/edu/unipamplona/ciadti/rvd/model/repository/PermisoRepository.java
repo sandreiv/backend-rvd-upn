@@ -21,4 +21,6 @@ public interface PermisoRepository extends JpaRepository<PermisoEntity, Long> {
     List<PermisoEntity> findAllByIdEstadoSiguienteIn(Collection<Long> idsEstadoSiguiente);
 
     boolean existsByIdPerfilAndIdEstadoSiguiente(Long idPerfil, Long idEstadoSiguiente);
+
+    boolean existsByIdPerfilInAndIdEstadoSiguiente(Collection<Long> idsPerfil, Long idEstadoSiguiente);
 }

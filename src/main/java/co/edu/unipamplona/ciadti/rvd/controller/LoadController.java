@@ -635,15 +635,17 @@ public class LoadController {
         description = """
             Recibe el ESTA_ID actual de la carga, el mismo idEstado del listado de docentes.
             Toma las flechas de RVDIES.ESTADOSIGUIENTE con ese origen y las cruza con
-            RVDIES.PERMISOS (PERF_ID + ESSI_ID). Cada perfil solo ve los destinos que
-            tiene autorizados.
+            RVDIES.PERMISOS (PERF_ID + ESSI_ID). Solo entran los perfiles activos de
+            RVDIES.PERFILPERSONA de la persona autenticada.
             La respuesta agrupa por perfil: idPerfil, nombrePerfil y estadosSiguientes.
             Desde Registrado (1) Director recibe Aprobado. Desde Aprobado (3) Decano
             recibe Verificado Decano y Rechazado Decano; Director, si tiene permiso,
             recibe Registrado.
             Cada estado siguiente trae id, nombre, descripción, tipo y orden.
-            Si el estado no existe, responde 404. Si no hay flechas o no hay permisos
-            para ese origen, responde una lista vacía.
+            Si el estado no existe, responde 404. Si no hay flechas, la persona no
+            tiene perfiles activos o ninguno de esos perfiles tiene permiso para
+            ese origen, responde una lista vacía. Si no hay persona autenticada,
+            responde 401.
             """
     )
     @GetMapping("/next-states")
@@ -666,7 +668,8 @@ public class LoadController {
             Si la carga o alguno de los estados no existen, responde 404.
             Si el estado enviado no es el actual, la carga ya está en el destino
             o la transición no está permitida, responde 409.
-            Si no hay persona autenticada, responde 401.
+            Si no hay persona autenticada, responde 401. Si ninguno de los perfiles
+            activos de la persona autoriza esa transición, responde 403.
             """
     )
     @PostMapping("/change-professor-load-state")

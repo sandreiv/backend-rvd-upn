@@ -34,6 +34,7 @@
  * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
  * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS por perfil.
  * 02/12/2026 - Tipos de vinculación con docentes anidados por convocatoria.
+ * 02/12/2026 - Estados siguientes y cambio de estado limitados a los perfiles RVD de la persona.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -158,6 +159,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadAr
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DocentePreasignacionProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.CargaService;
+import co.edu.unipamplona.ciadti.rvd.model.service.UsuarioContextoService;
 import co.edu.unipamplona.ciadti.rvd.util.BigDecimalUtils;
 import co.edu.unipamplona.ciadti.rvd.util.FechasConvocatoriaCalculator;
 import co.edu.unipamplona.ciadti.rvd.util.NormalizarParametros;
@@ -198,6 +200,7 @@ public class CargaServiceImpl implements CargaService {
     private final EstadosRepository estadosRepository;
     private final PermisoRepository permisoRepository;
     private final PerfilRepository perfilRepository;
+    private final UsuarioContextoService usuarioContextoService;
     private final TipoActividadesRepository tipoActividadesRepository;
     private final TipoActividadListadoMapper tipoActividadListadoMapper;
     private final RestriccionActividadesRepository restriccionActividadesRepository;
@@ -569,6 +572,15 @@ public class CargaServiceImpl implements CargaService {
         if (!estadosRepository.existsById(idEstado)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe el estado.");
         }
+        Set<Long> perfilesPersona;
+        try {
+            perfilesPersona = usuarioContextoService.idsPerfilesActuales();
+        } catch (IllegalStateException ex) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        }
+        if (perfilesPersona.isEmpty()) {
+            return List.of();
+        }
         List<EstadoSiguienteEntity> salidas = estadoSiguienteRepository.findAllByIdEstadoOrigen(idEstado);
         if (salidas.isEmpty()) {
             return List.of();
@@ -588,7 +600,9 @@ public class CargaServiceImpl implements CargaService {
         }
         Map<Long, LinkedHashSet<Long>> destinosPorPerfil = new LinkedHashMap<>();
         for (PermisoEntity permiso : permisos) {
-            if (permiso.getIdPerfil() == null || permiso.getIdEstadoSiguiente() == null) {
+            if (permiso.getIdPerfil() == null
+                    || permiso.getIdEstadoSiguiente() == null
+                    || !perfilesPersona.contains(permiso.getIdPerfil())) {
                 continue;
             }
             EstadoSiguienteEntity salida = salidaPorId.get(permiso.getIdEstadoSiguiente());
@@ -696,11 +710,28 @@ public class CargaServiceImpl implements CargaService {
         if (!estadosRepository.existsById(dto.idEstadoDestino())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe el estado destino.");
         }
-        if (!estadoSiguienteRepository.existsByIdEstadoOrigenAndIdEstadoDestino(
-                idEstadoActual, dto.idEstadoDestino())) {
+        EstadoSiguienteEntity salida = estadoSiguienteRepository
+                .findAllByIdEstadoOrigen(idEstadoActual)
+                .stream()
+                .filter(item -> dto.idEstadoDestino().equals(item.getIdEstadoDestino()))
+                .findFirst()
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.CONFLICT,
+                        "El estado actual no permite pasar al estado indicado."));
+
+        Set<Long> perfilesPersona;
+        try {
+            perfilesPersona = usuarioContextoService.idsPerfilesActuales();
+        } catch (IllegalStateException ex) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        }
+        if (perfilesPersona.isEmpty()
+                || salida.getId() == null
+                || !permisoRepository.existsByIdPerfilInAndIdEstadoSiguiente(
+                        perfilesPersona, salida.getId())) {
             throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "El estado actual no permite pasar al estado indicado.");
+                    HttpStatus.FORBIDDEN,
+                    "El perfil de la persona no permite pasar al estado indicado.");
         }
 
         Date ahora = new Date();

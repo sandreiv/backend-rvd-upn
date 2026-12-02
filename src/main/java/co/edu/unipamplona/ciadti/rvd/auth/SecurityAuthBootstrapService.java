@@ -20,10 +20,13 @@ import co.edu.unipamplona.ciadti.rvd.config.security.SecurityAuthProperties;
 import co.edu.unipamplona.ciadti.rvd.config.security.SecurityAuthTokenValidator;
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.JwtAuthResponseDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilSesionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.SecurityAuthBootstrapRequestDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.UsuarioSesionDTO;
+import co.edu.unipamplona.ciadti.rvd.model.service.UsuarioContextoService;
 import lombok.RequiredArgsConstructor;
 
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -37,6 +40,7 @@ public class SecurityAuthBootstrapService {
     private final ExternalJwtUserResolver externalJwtUserResolver;
     private final SecurityAuthProperties securityAuthProperties;
     private final PersonaGeneralRepository personaGeneralRepository;
+    private final UsuarioContextoService usuarioContextoService;
 
     public JwtAuthResponseDTO validateAndBuildResponse(
             SecurityAuthBootstrapRequestDTO body) {
@@ -79,12 +83,15 @@ public class SecurityAuthBootstrapService {
 
         response.setRoles(user.getRoles());
 
+        List<PerfilSesionDTO> perfiles = usuarioContextoService.perfilesDe(user.getIdPersonaGeneral());
+
         response.setUsuario(UsuarioSesionDTO.builder()
                 .username(user.getUsername())
                 .nombreCompleto(nombreCompleto)
                 .idPersona(user.getIdPersonaGeneral())
                 .roles(user.getRoles())
                 .idAplicacion(securityAuthProperties.applicationId())
+                .perfiles(perfiles)
                 .build());
 
         return response;

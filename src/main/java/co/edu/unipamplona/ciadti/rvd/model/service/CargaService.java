@@ -29,6 +29,7 @@
  * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
  * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS.
  * 02/12/2026 - Tipos de vinculación con docentes anidados por convocatoria.
+ * 02/12/2026 - Estados siguientes y cambio de estado limitados a los perfiles RVD de la persona.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service;
 
