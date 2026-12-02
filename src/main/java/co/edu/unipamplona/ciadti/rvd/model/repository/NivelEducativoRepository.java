@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.NivelEducativoEntity;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CatalogoAdministracionProjection;
 
 public interface NivelEducativoRepository
         extends JpaRepository<NivelEducativoEntity, Long> {
@@ -22,4 +23,13 @@ public interface NivelEducativoRepository
             ORDER BY NIED.NIED_DESCRIPCION
             """, nativeQuery = true)
     List<NivelEducativoEntity> findAllEducationalLevels();
+
+    @Query(value = """
+            SELECT
+                NIED.NIED_ID AS id,
+                NIED.NIED_DESCRIPCION AS label
+            FROM ACADEMICO.NIVELEDUCATIVO NIED
+            ORDER BY NIED.NIED_DESCRIPCION
+            """, nativeQuery = true)
+    List<CatalogoAdministracionProjection> findAdministrationOptions();
 }
