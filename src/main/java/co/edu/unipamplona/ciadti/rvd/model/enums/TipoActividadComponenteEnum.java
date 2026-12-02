@@ -25,7 +25,8 @@ public enum TipoActividadComponenteEnum {
     GESTIONINSTITUCIONAL("Gestión institucional", false, false, false, false),
     ACTIVIDADESPREDETERMINADAS("Actividades predeterminadas", false, false, false, false),
     PROYECTOSPLAN("Proyectos de plan", false, false, true, false),
-    SITUACIONESADMINISTRATIVAS("Situaciones administrativas", false, false, false, false);
+    SITUACIONESADMINISTRATIVAS("Situaciones administrativas", false, false, false, false),
+    PRACTICAEDUCATIVA("Práctica educativa", false, false, false, false);
 
     private final String descripcion;
     private final boolean requiereFuncion;

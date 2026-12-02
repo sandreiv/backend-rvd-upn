@@ -17,6 +17,7 @@
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
@@ -26,9 +27,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadComponenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadDetalleDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoActividadesEntity;
+import co.edu.unipamplona.ciadti.rvd.model.enums.TipoActividadComponenteEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadDetalleProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.TipoActividadesService;
@@ -47,6 +50,21 @@ public class TipoActividadesServiceImpl implements TipoActividadesService {
     private static final String VALOR_DEFECTO_CERO = "0";
 
     private final TipoActividadesRepository tipoActividadesRepository;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TipoActividadComponenteDTO> listActivityComponents() {
+        return Arrays.stream(TipoActividadComponenteEnum.values())
+                .map(c -> new TipoActividadComponenteDTO(
+                        c.name(),
+                        c.getDescripcion(),
+                        c.isRequiereFuncion(),
+                        c.isRequiereNivel(),
+                        c.isRequiereHorario(),
+                        c.isAplicaPrograma()
+                ))
+                .toList();
+    }
 
     @Override
     @Transactional(readOnly = true)
