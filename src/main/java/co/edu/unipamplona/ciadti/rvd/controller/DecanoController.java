@@ -11,7 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.ConvocatoriaPrecargaService;
 import co.edu.unipamplona.ciadti.rvd.model.service.DecanoService;
 import co.edu.unipamplona.ciadti.rvd.model.service.PeriodoUniversidadService;
@@ -61,15 +64,15 @@ public class DecanoController {
     public ResponseEntity<List<CoordinacionDTO>> listCoordinations(
             @RequestParam(required = true) Long idConvocatoria,
             @RequestParam Long idPeriodoUniversidad) {
-        return ResponseEntity.ok(
-                decanoService.findChildCoordinationsByDean(idConvocatoria, idPeriodoUniversidad));
+        return ResponseEntity.ok(decanoService.findChildCoordinationsByDean(idConvocatoria, idPeriodoUniversidad));
     }
     
-    /*@Operation(
-        summary = "Lista los tipos de vinculación de una convocatoria",
+    @Operation(
+        summary = "Lista los tipos de vinculación con docentes registrados",
         description = """
             Une RVDIES.TIPOVINCULACIONCONVOCATORIA con RVDIES.TIPOVINCULACION por CONV_ID
-            y trae ACADEMICO.CLASIFICACIONDOCENTE y ACADEMICO.DEDICACIONDOCENTE.
+            y solo incluye los TIVC que tengan al menos un registro en RVDIES.CARGADOCENTE.
+            Trae ACADEMICO.CLASIFICACIONDOCENTE y ACADEMICO.DEDICACIONDOCENTE.
             La respuesta es TipoVinculacionListadoDTO. Cada ítem es TipoVinculacionesDTO:
             id es TIVI_ID e idTipoVinculacionConvocatoria es TIVC_ID.
             clasificacionDocente y dedicacionDocente incluyen id y descripcion, además de
@@ -78,22 +81,50 @@ public class DecanoController {
     )
     @GetMapping("/list-linkage-types")
     public ResponseEntity<TipoVinculacionListadoDTO> listLinkageTypes(@RequestParam Long idConvocatoria) {
-        return ResponseEntity.ok(cargaService.findLinkageTypesByCall(idConvocatoria));
+        return ResponseEntity.ok(decanoService.findLinkageTypesByCall(idConvocatoria));
     }
 
     @Operation(
-        summary = "Lista los docentes de un tipo de vinculación de la convocatoria",
+        summary = "Obtiene el total de la carga de una coordinación hija del decano",
         description = """
-            Solo docentes con registro en RVDIES.CARGADOCENTE para ese TIVC_ID.
+            Recibe idCoordinacion e idConvocatoria. idPersona sale del JWT.
+            La coordinación debe ser hija de una coordinación del decano (sin padre).
+            Suma las cargas vigentes de RVDIES.CARGADOCENTE de esa coordinación
+            cuyo tipo de vinculación pertenece a la convocatoria.
+            Excluye las marcadas como novedad.
+            Retorna la cantidad de cargas, prestaciones, contratos y total,
+            además de las horas en árbol según el padre de RVDIES.TIPOACTIVIDADES.
+            Cada nodo trae sus hijos. Las horas del nodo suman las de su subárbol.
+            totalHoras es la suma de las raíces.
+            Si la coordinación o la convocatoria no existen, responde 404.
+            Si la coordinación no pertenece al decano, responde 403.
+            Si no hay cargas, los totales van en cero y la lista de horas vacía.
+            """
+    )
+    @GetMapping("/total-coordination")
+    public ResponseEntity<TotalCargaDTO> getCoordinationLoadTotal(
+            @RequestParam Long idCoordinacion,
+            @RequestParam Long idConvocatoria) {
+        return ResponseEntity.ok(decanoService.getCoordinationLoadTotal(idCoordinacion, idConvocatoria));
+    }
+
+    @Operation(
+        summary = "Lista los docentes visibles para el perfil del decano",
+        description = """
+            Solo docentes con registro en RVDIES.CARGADOCENTE para ese TIVC_ID
+            cuyo CADO.ESTA_ID esté asociado al perfil indicado en RVDIES.PERFILESTADO.
+            nombrePerfil identifica el perfil (ej. Decano) y determina los estados válidos.
             Incluye persona, categoría, coordinación, ESTA_ID de la carga (idEstado),
             el estado de RVDIES.ESTADOS, fechas, valores, horas,
             puntos, semanas y si tiene actividades en RVDIES.DETALLECARGADOCENTE.
-            Si el tipo de vinculación no existe, responde 404.
+            Si el tipo de vinculación o el perfil no existen, responde 404.
             """
     )
     @GetMapping("/list-professors")
     public ResponseEntity<List<DocenteCargaDTO>> listProfessors(
-            @RequestParam Long idTipoVinculacionConvocatoria) {
-        return ResponseEntity.ok(cargaService.listProfessors(idTipoVinculacionConvocatoria));
-    }*/
+            @RequestParam Long idTipoVinculacionConvocatoria,
+            @RequestParam String nombrePerfil) {
+        return ResponseEntity.ok(
+                decanoService.listProfessors(idTipoVinculacionConvocatoria, nombrePerfil));
+    }
 }

@@ -8,6 +8,9 @@
  * 24/11/2026 - Creación inicial para administración de tablas básicas (NOVEDADES)
  * 30/11/2026 - Juan Diego Florez Vera - Catálogo de actividades como árbol jerárquico
  * 26/11/2026 - Se agrega VINCULACIONACTIVIDADES al mismo controlador: el mapping de
+ * 02/12/2026 - Juan Diego Florez Vera - Se agrega RESTRICCIONACTIVIDADES al mismo
+ *              controlador: tabla básica de restricciones de actividades por
+ *              tipo de vinculación
  *              clase baja a /basic-tables y cada tabla queda como subruta
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
@@ -29,9 +32,12 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.NovedadFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.NovedadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionAgrupadaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionArbolDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadAdministracionFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadAdministracionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.VinculacionActividadFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.VinculacionActividadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.NovedadAdministracionService;
+import co.edu.unipamplona.ciadti.rvd.model.service.RestriccionActividadAdministracionService;
 import co.edu.unipamplona.ciadti.rvd.model.service.VinculacionActividadAdministracionService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +59,9 @@ public class BasicTablesController {
 
     private final VinculacionActividadAdministracionService
             vinculacionActividadAdministracionService;
+
+    private final RestriccionActividadAdministracionService
+            restriccionActividadAdministracionService;
 
     // =====================================================================
     // NOVEDADES (RVDIES.NOVEDADES)
@@ -208,6 +217,97 @@ public class BasicTablesController {
     ) {
         vinculacionActividadAdministracionService
                 .deleteBulkVinculacionActividades(dto.ids());
+        return ResponseEntity.ok().build();
+    }
+
+    // =====================================================================
+    // RESTRICCIONES DE ACTIVIDADES (RVDIES.RESTRICCIONACTIVIDADES)
+    // =====================================================================
+
+    @Operation(
+            summary = "Lista las restricciones de actividades",
+            description = "Lista RVDIES.RESTRICCIONACTIVIDADES con el tipo de vinculación y la actividad"
+    )
+    @GetMapping("/restricciones-actividades/list")
+    public ResponseEntity<List<RestriccionActividadAdministracionListadoDTO>>
+            listRestricciones() {
+        return ResponseEntity.ok(
+                restriccionActividadAdministracionService.listRestricciones()
+        );
+    }
+
+    @Operation(
+            summary = "Catálogo de tipos de vinculación",
+            description = "Tipos de vinculación disponibles para el formulario de restricciones"
+    )
+    @GetMapping("/restricciones-actividades/catalogs/tipos-vinculacion")
+    public ResponseEntity<List<OpcionAgrupadaDTO>> listTiposVinculacionRestricciones() {
+        return ResponseEntity.ok(
+                restriccionActividadAdministracionService
+                        .listTiposVinculacion()
+        );
+    }
+
+    @Operation(
+            summary = "Catálogo de actividades de primer nivel",
+            description = "Actividades de RVDIES.TIPOACTIVIDADES sin TIAC_IDPADRE: las únicas que se pueden restringir"
+    )
+    @GetMapping("/restricciones-actividades/catalogs/actividades-primer-nivel")
+    public ResponseEntity<List<OpcionAgrupadaDTO>>
+            listActividadesPrimerNivel() {
+        return ResponseEntity.ok(
+                restriccionActividadAdministracionService
+                        .listTiposActividadPrimerNivel()
+        );
+    }
+
+    @Operation(
+            summary = "Registra una restricción de actividad",
+            description = "Crea la restricción de una actividad de primer nivel para un tipo de vinculación"
+    )
+    @PostMapping("/restricciones-actividades/save")
+    public ResponseEntity<Void> saveRestriccion(
+            @RequestBody RestriccionActividadAdministracionFormularioDTO dto
+    ) {
+        restriccionActividadAdministracionService.saveRestriccion(dto);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+            summary = "Actualiza una restricción de actividad",
+            description = "Actualiza la relación entre un tipo de vinculación y una actividad de primer nivel"
+    )
+    @PutMapping("/restricciones-actividades/update/{id}")
+    public ResponseEntity<Void> updateRestriccion(
+            @PathVariable Long id,
+            @RequestBody RestriccionActividadAdministracionFormularioDTO dto
+    ) {
+        restriccionActividadAdministracionService.updateRestriccion(id, dto);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+            summary = "Elimina una restricción de actividad",
+            description = "Elimina el registro por su identificador"
+    )
+    @DeleteMapping("/restricciones-actividades/delete/{id}")
+    public ResponseEntity<Void> deleteRestriccion(
+            @PathVariable Long id
+    ) {
+        restriccionActividadAdministracionService.deleteRestriccion(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+            summary = "Elimina masivamente restricciones de actividad",
+            description = "Elimina varios registros según los identificadores indicados"
+    )
+    @PostMapping("/restricciones-actividades/delete-bulk")
+    public ResponseEntity<Void> deleteBulkRestricciones(
+            @RequestBody EliminacionMasivaDTO dto
+    ) {
+        restriccionActividadAdministracionService
+                .deleteBulkRestricciones(dto.ids());
         return ResponseEntity.ok().build();
     }
 }

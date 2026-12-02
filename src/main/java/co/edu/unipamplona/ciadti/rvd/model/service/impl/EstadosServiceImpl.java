@@ -30,6 +30,7 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoSiguienteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadosRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoSiguienteRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PermisoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.service.EstadosService;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
@@ -42,6 +43,7 @@ public class EstadosServiceImpl implements EstadosService {
 
     private final EstadosRepository estadosRepository;
     private final EstadoSiguienteRepository estadoSiguienteRepository;
+    private final PermisoRepository permisoRepository;
     private final EntityManager entityManager;
 
     private static final String ORDEN_ESTADO_INICIAL = "1";
@@ -249,6 +251,30 @@ public class EstadosServiceImpl implements EstadosService {
 
                 relacionesEliminar.add(relacion);
             }
+        }
+
+        /*
+        * Verificar que las transiciones que se van a eliminar
+        * no estén siendo utilizadas por permisos.
+        */
+
+        for (EstadoSiguienteEntity relacion : relacionesEliminar) {
+
+        if (permisoRepository.existsByIdEstadoSiguiente(
+                relacion.getId()
+        )) {
+
+                throw new ApiException(
+
+                        HttpStatus.CONFLICT,
+
+                        "No se puede eliminar un estado siguiente "
+                                + "porque la transición está asociada "
+                                + "a permisos de uno o más perfiles. "
+                                + "Retire primero los permisos correspondientes."
+
+                );
+        }
         }
 
         List<EstadoSiguienteEntity> relacionesCrear =

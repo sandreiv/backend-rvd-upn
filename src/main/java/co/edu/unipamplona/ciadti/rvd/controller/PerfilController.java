@@ -21,6 +21,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PermisoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.PerfilService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -217,5 +218,47 @@ public class PerfilController {
 
         return ResponseEntity.ok().build();
     }
+
+
+    @Operation(
+
+                summary = "Lista las transiciones disponibles",
+
+                description = "Obtiene los estados siguientes "
+                        + "disponibles para configurar permisos"
+
+        )
+        @GetMapping("/transitions")
+        public ResponseEntity<List<PermisoDTO>> listAvailableTransitions() {
+
+        return ResponseEntity.ok(
+
+                perfilService.listAvailableTransitions()
+
+        );
+   }
+
+
+   @Operation(
+
+                summary = "Lista los permisos asociados al perfil",
+
+                description = "Obtiene las transiciones autorizadas "
+                        + "para el perfil seleccionado"
+
+        )
+        @GetMapping("/{id}/permissions")
+        public ResponseEntity<List<PermisoDTO>> listProfilePermissions(
+
+                @PathVariable Long id
+
+        ) {
+
+        return ResponseEntity.ok(
+
+                perfilService.listProfilePermissions(id)
+
+        );
+   }
 
 }
