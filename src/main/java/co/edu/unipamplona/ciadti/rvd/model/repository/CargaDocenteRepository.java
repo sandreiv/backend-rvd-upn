@@ -80,6 +80,7 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     CADO.TIVC_ID AS idTipoVinculacionConvocatoria,
                     CADO.CACA_ID AS idCategoriaCatedratico,
                     CADO.COOR_ID AS idCoordinacion,
+                    UNID_COOR.UNID_NOMBRE AS nombreCoordinacion,
                     CADO.ESTA_ID AS idEstadoCarga,
                     ESTA.ESTA_ID AS idEstado,
                     ESTA.ESTA_NOMBRE AS nombreEstado,
@@ -126,6 +127,10 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                    )
                 LEFT JOIN RVDIES.ESTADOS ESTA
                     ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                LEFT JOIN RVDIES.COORDINACIONES COOR
+                    ON COOR.COOR_ID = CADO.COOR_ID
+                LEFT JOIN ACADEMICO.UNIDAD UNID_COOR
+                    ON UNID_COOR.UNID_ID = COOR.UNID_IDAREA
                 WHERE CADO.TIVC_ID = :idTipoVinculacionConvocatoria
                 ORDER BY
                     CASE

@@ -661,8 +661,21 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.CONFLICT, "El estado de la carga no coincide con su último historial.");
         }
 
-        if (!estadosRepository.existsById(idEstadoActual)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "No existe el estado.");
+        EstadosEntity estadoActual = estadosRepository.findById(idEstadoActual)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el estado."));
+
+        String ordenActual = estadoActual.getOrden() == null ? "" : estadoActual.getOrden().trim();
+        if (ORDEN_ESTADO_INICIAL.equals(ordenActual) && carga.getIdCoordinacion() != null) {
+            boolean hasAnyCoordination = personaCoordinacionRepository.existsActiveByPersona(idPersona);
+            if (hasAnyCoordination) {
+                boolean esPrincipal = personaCoordinacionRepository.existsActiveByCoordinacionAndPersona(
+                        carga.getIdCoordinacion(), idPersona);
+                if (!esPrincipal) {
+                    throw new ApiException(
+                            HttpStatus.FORBIDDEN,
+                            "Solo la coordinación principal del docente puede aprobar o cambiar el estado de esta carga.");
+                }
+            }
         }
         if (dto.idEstadoDestino().equals(idEstadoActual)) {
             throw new ApiException(HttpStatus.CONFLICT, "La carga ya está en ese estado.");
@@ -881,11 +894,6 @@ public class CargaServiceImpl implements CargaService {
         if (carga == null) {
             return null;
         }
-        if (carga.getHoras() != null && !carga.getHoras().isBlank()) {
-            try {
-                return new BigDecimal(carga.getHoras().trim());
-            } catch (NumberFormatException ignored) {}
-        }
         if (carga.getIdTipoVinculacionConvocatoria() != null) {
             TipoVinculacionConvocatoriaEntity vinculacion = tipoVinculacionConvocatoriaRepository
                     .findById(carga.getIdTipoVinculacionConvocatoria()).orElse(null);
@@ -898,6 +906,11 @@ public class CargaServiceImpl implements CargaService {
                     } catch (NumberFormatException ignored) {}
                 }
             }
+        }
+        if (carga.getHoras() != null && !carga.getHoras().isBlank()) {
+            try {
+                return new BigDecimal(carga.getHoras().trim());
+            } catch (NumberFormatException ignored) {}
         }
         return null;
     }

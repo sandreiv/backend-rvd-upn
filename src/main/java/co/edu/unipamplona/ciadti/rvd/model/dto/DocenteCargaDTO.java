@@ -22,6 +22,7 @@ public record DocenteCargaDTO(
         Long idTipoVinculacionConvocatoria,
         Long idCategoriaCatedratico,
         Long idCoordinacion,
+        String nombreCoordinacion,
         Long idEstado,
         EstadoCargaDTO estadoCarga,
         LocalDate cargaFechaInicio,
