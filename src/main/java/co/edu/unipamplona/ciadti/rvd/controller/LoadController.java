@@ -34,6 +34,7 @@
  * 30/11/2026 - ESTA_ID de la carga en el listado de docentes.
  * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
  * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS.
+ * 02/12/2026 - Endpoint compuesto de tipos de vinculación con docentes.
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
@@ -74,6 +75,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaProyectoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProgramaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosCargaDTO;
@@ -144,6 +146,25 @@ public class LoadController {
     @GetMapping("/list-linkage-types")
     public ResponseEntity<TipoVinculacionListadoDTO> listLinkageTypes(@RequestParam Long idConvocatoria) {
         return ResponseEntity.ok(cargaService.findLinkageTypesByCall(idConvocatoria));
+    }
+
+    @Operation(
+        summary = "Lista los tipos de vinculación de una convocatoria con sus docentes",
+        description = """
+            Une RVDIES.TIPOVINCULACIONCONVOCATORIA con RVDIES.TIPOVINCULACION por CONV_ID
+            y trae ACADEMICO.CLASIFICACIONDOCENTE y ACADEMICO.DEDICACIONDOCENTE.
+            En cada tipo incluye los docentes de RVDIES.CARGADOCENTE con ese TIVC_ID:
+            persona, categoría, coordinación, ESTA_ID de la carga (idEstado),
+            estado de RVDIES.ESTADOS, fechas, valores, horas, puntos, semanas
+            y si tiene actividades en RVDIES.DETALLECARGADOCENTE.
+            La respuesta es TipoVinculacionConDocentesListadoDTO.
+            Si la convocatoria no existe, responde 404.
+            """
+    )
+    @GetMapping("/list-linkage-types-with-professors")
+    public ResponseEntity<TipoVinculacionConDocentesListadoDTO> listLinkageTypesWithProfessors(
+            @RequestParam Long idConvocatoria) {
+        return ResponseEntity.ok(cargaService.findLinkageTypesWithProfessorsByCall(idConvocatoria));
     }
 
     @Operation(

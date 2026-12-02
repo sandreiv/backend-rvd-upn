@@ -28,6 +28,7 @@
  * 30/11/2026 - Listado de estados siguientes y destino elegido por el front.
  * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
  * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS.
+ * 02/12/2026 - Tipos de vinculación con docentes anidados por convocatoria.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service;
 
@@ -47,6 +48,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.GrupoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.HorarioClaseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.BusquedaDocenteDTO;
@@ -64,6 +66,8 @@ public interface CargaService {
     List<CoordinacionDTO> findCoordinationsByPerson(Long idConvocatoria, Long idPeriodoUniversidad);
 
     TipoVinculacionListadoDTO findLinkageTypesByCall(Long idConvocatoria);
+
+    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria);
 
     List<BusquedaDocenteDTO> searchProfessor(String nombre, String documento, Long anio);
 

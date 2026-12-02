@@ -33,6 +33,7 @@
  * 30/11/2026 - El destino lo elige el front entre los estados siguientes.
  * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
  * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS por perfil.
+ * 02/12/2026 - Tipos de vinculación con docentes anidados por convocatoria.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -104,6 +105,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaProgramaCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaProyectoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PensumListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProgramaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalHorasCargaDTO;
@@ -258,6 +260,30 @@ public class CargaServiceImpl implements CargaService {
         
         return tipoVinculacionMapper.toListadoDto(
                 tipoVinculacionConvocatoriaRepository.findByIdConvocatoria(idConvocatoria));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria) {
+        if (idConvocatoria == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La convocatoria es obligatoria");
+        }
+        if (!convocatoriaRepository.existsById(idConvocatoria)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no existe");
+        }
+
+        List<DocenteCargaDTO> docentes = docenteCargaMapper.toDtoList(
+                cargaDocenteRepository.findProfessorsByConvocatoria(idConvocatoria));
+        Map<Long, List<DocenteCargaDTO>> docentesPorTipo = docentes.stream()
+                .filter(docente -> docente.idTipoVinculacionConvocatoria() != null)
+                .collect(Collectors.groupingBy(
+                        DocenteCargaDTO::idTipoVinculacionConvocatoria,
+                        LinkedHashMap::new,
+                        Collectors.toList()));
+
+        return tipoVinculacionMapper.toConDocentesListadoDto(
+                tipoVinculacionConvocatoriaRepository.findByIdConvocatoria(idConvocatoria),
+                docentesPorTipo);
     }
 
 

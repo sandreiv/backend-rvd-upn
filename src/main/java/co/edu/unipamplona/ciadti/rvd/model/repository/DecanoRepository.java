@@ -9,6 +9,7 @@
  * 01/12/2026 - Validación de coordinación hija del decano.
  * 01/12/2026 - Listado de docentes filtrado por estados del perfil.
  * 01/12/2026 - Tipos de vinculación con docentes en CARGADOCENTE.
+ * 01/12/2026 - Detalles de resumen de carga docente.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -20,6 +21,7 @@ import org.springframework.data.repository.query.Param;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.CoordinacionesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteListadoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DocenteCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoVinculacionListaProjection;
 
@@ -195,4 +197,64 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
             @Param("idPeriodoUniversidad") Long idPeriodoUniversidad,
             @Param("idConvocatoria") Long idConvocatoria,
             @Param("idPersona") Long idPersona);
+
+    @Query(value = """
+            SELECT
+                cado.CADO_ID AS idCargaDocente,
+                decd.DECD_ID AS idDetalleCargaDocente,
+                decd.DECD_HORAS AS horas,
+                tiac.TIAC_ID AS idTipoActividadResuelto,
+                tiac.TIAC_IDPADRE AS idTipoActividadPadre,
+                tiac.TIAC_NOMBRE AS nombreTipoActividad,
+                tiac.TIAC_DESCRIPCION AS descripcionTipoActividad,
+                tiac.TIAC_ORDEN AS ordenTipoActividad,
+                tiac.TIAC_COMPONENTE AS codigoTipoActividad,
+                tiac.TIAC_COMPONENTE AS componenteTipoActividad,
+                tiac_padre.TIAC_NOMBRE AS nombreTipoActividadPadre,
+                tiac_padre.TIAC_DESCRIPCION AS descripcionTipoActividadPadre,
+                tiac_padre.TIAC_ORDEN AS ordenTipoActividadPadre,
+                tiac_padre.TIAC_COMPONENTE AS codigoTipoActividadPadre,
+                tiac_padre.TIAC_COMPONENTE AS componenteTipoActividadPadre,
+                unid.UNID_ID AS idUnidadRegional,
+                unid.UNID_NOMBRE AS nombreUnidadRegional,
+                prog.PROG_ID AS idPrograma,
+                prog.PROG_NOMBRE AS nombrePrograma,
+                grup.GRUP_ID AS idGrupo,
+                grup.GRUP_NOMBRE AS nombreGrupo,
+                grup.GRUP_CAPACIDAD AS capacidadGrupo,
+                NVL(TO_CHAR(decd.MATE_CODIGOMATERIA), grup.MATE_CODIGOMATERIA) AS codigoMateria,
+                mate.MATE_NOMBRE AS nombreMateria,
+                ceco.CECO_ID AS idCentroCosto,
+                ceco.CECO_DESCRIPCION AS descripcionCentroCosto,
+                pepr.PEPR_ID AS idPersonaProyecto,
+                pepr.PROY_ID AS idProyecto,
+                proy.PROY_IDPROYECTO AS idProyectoPadre,
+                proy.PROY_NOMBRE AS nombreProyecto,
+                proy.PROY_DESCRIPCION AS descripcionProyecto
+            FROM RVDIES.CARGADOCENTE cado
+            INNER JOIN RVDIES.DETALLECARGADOCENTE decd
+                ON decd.CADO_ID = cado.CADO_ID
+            LEFT JOIN RVDIES.TIPOACTIVIDADES tiac
+                ON tiac.TIAC_ID = decd.TIAC_ID
+            LEFT JOIN RVDIES.TIPOACTIVIDADES tiac_padre
+                ON tiac_padre.TIAC_ID = tiac.TIAC_IDPADRE
+            LEFT JOIN ACADEMICO.GRUPO grup
+                ON grup.GRUP_ID = decd.GRUP_ID
+            LEFT JOIN ACADEMICO.MATERIA mate
+                ON mate.MATE_CODIGOMATERIA = NVL(TO_CHAR(decd.MATE_CODIGOMATERIA), grup.MATE_CODIGOMATERIA)
+            LEFT JOIN ACADEMICO.UNIDAD unid
+                ON unid.UNID_ID = grup.UNID_IDREGIONAL
+            LEFT JOIN ACADEMICO.PROGRAMA prog
+                ON prog.PROG_ID = decd.PROG_ID
+            LEFT JOIN CONTABLEV3.CENTROCOSTO ceco
+                ON ceco.CECO_ID = decd.CECO_ID
+            LEFT JOIN RVDIES.PERSONAPROYECTO pepr
+                ON pepr.PEPR_ID = decd.PEPR_ID
+            LEFT JOIN RVDIES.PROYECTOS proy
+                ON proy.PROY_ID = pepr.PROY_ID
+            WHERE cado.CADO_ID = :idCargaDocente
+            ORDER BY decd.DECD_ID
+            """, nativeQuery = true)
+    List<DetalleCargaDocenteListadoProjection> findResumenDetallesByIdCargaDocente(
+            @Param("idCargaDocente") Long idCargaDocente);
 }

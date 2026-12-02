@@ -4,6 +4,7 @@ import java.util.List;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
 
@@ -15,4 +16,6 @@ public interface DecanoService {
     TotalCargaDTO getCoordinationLoadTotal(Long idCoordinacion, Long idConvocatoria);
 
     List<DocenteCargaDTO> listProfessors(Long idTipoVinculacionConvocatoria, String nombrePerfil);
+
+    ResumenCargaDocenteDTO getProfessorLoadSummary(Long idCargaDocente);
 }
