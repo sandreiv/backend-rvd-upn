@@ -38,6 +38,7 @@
  * 02/12/2026 - El listado de estados siguientes no filtra por el perfil de la persona.
  * 02/12/2026 - La funcionalidad de carga usa el perfil Director en estados siguientes y cambio.
  * 03/12/2026 - Los estados siguientes salen de una consulta por perfil y persona en sesión.
+ * 03/12/2026 - La transición de estado delega en el servicio compartido por perfil.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -46,7 +47,6 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -118,11 +118,9 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.CoordinacionesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.DetalleCargaDocenteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EscalafonEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoCargaEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoSiguienteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosCategoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosVigenciaEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.BancoMateriasRepository;
@@ -133,14 +131,11 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.ClaseSemanalRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CoordinacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EscalafonRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoCargaRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoSiguienteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadosRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.GrupoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaComponenteBancoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PensumRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.PermisoRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaProyectoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PeriodoUniversidadRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaCoordinacionRepository;
@@ -153,14 +148,13 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.EstadoDestinoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TitularGrupoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadArbolProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DocentePreasignacionProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.CargaService;
-import co.edu.unipamplona.ciadti.rvd.model.service.UsuarioContextoService;
+import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
 import co.edu.unipamplona.ciadti.rvd.util.BigDecimalUtils;
 import co.edu.unipamplona.ciadti.rvd.util.FechasConvocatoriaCalculator;
 import co.edu.unipamplona.ciadti.rvd.util.NormalizarParametros;
@@ -177,7 +171,6 @@ import lombok.extern.slf4j.Slf4j;
 public class CargaServiceImpl implements CargaService {
 
     private static final String ORDEN_ESTADO_INICIAL = "1";
-    private static final String ESTADO_PERFIL_ACTIVO = "1";
     private static final String PERFIL_FUNCIONALIDAD_CARGA = "DIRECTOR";
     private static final String TIPO_DOCENTE = "tipoDocente";
     private static final String TITULAR = "TITULAR";
@@ -199,11 +192,8 @@ public class CargaServiceImpl implements CargaService {
     private final CargaDocenteRepository cargaDocenteRepository;
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
     private final EstadoCargaRepository estadoCargaRepository;
-    private final EstadoSiguienteRepository estadoSiguienteRepository;
     private final EstadosRepository estadosRepository;
-    private final PermisoRepository permisoRepository;
-    private final PerfilRepository perfilRepository;
-    private final UsuarioContextoService usuarioContextoService;
+    private final TransicionCargaService transicionCargaService;
     private final TipoActividadesRepository tipoActividadesRepository;
     private final TipoActividadListadoMapper tipoActividadListadoMapper;
     private final RestriccionActividadesRepository restriccionActividadesRepository;
@@ -569,154 +559,31 @@ public class CargaServiceImpl implements CargaService {
     @Override
     @Transactional(readOnly = true)
     public List<EstadoDTO> listNextLoadStates(Long idEstado) {
-        if (idEstado == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "El estado actual es obligatorio.");
-        }
-        if (!estadosRepository.existsById(idEstado)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "No existe el estado.");
-        }
-        Long idPersona;
-        try {
-            idPersona = SecurityUtils.requireIdPersona();
-        } catch (IllegalStateException ex) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
-        }
-        return permisoRepository
-                .findDestinosPermitidos(
-                        idEstado,
-                        PERFIL_FUNCIONALIDAD_CARGA,
-                        idPersona,
-                        ESTADO_PERFIL_ACTIVO)
-                .stream()
-                .sorted(Comparator.comparingInt(CargaServiceImpl::ordenEstado))
-                .map(estado -> new EstadoDTO(
-                        estado.getId(),
-                        estado.getNombre(),
-                        estado.getDescripcion(),
-                        estado.getTipo(),
-                        estado.getOrden()))
-                .toList();
-    }
-
-    private PerfilEntity perfilFuncionalidadCarga() {
-        return perfilRepository.findByNombreIgnoreCase(PERFIL_FUNCIONALIDAD_CARGA)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el perfil Director."));
-    }
-
-    private static int ordenEstado(EstadoDestinoProjection estado) {
-        if (estado.getOrden() == null || estado.getOrden().isBlank()) {
-            return Integer.MAX_VALUE;
-        }
-        try {
-            return Integer.parseInt(estado.getOrden().trim());
-        } catch (NumberFormatException ex) {
-            return Integer.MAX_VALUE;
-        }
+        return transicionCargaService.listNextStates(idEstado, PERFIL_FUNCIONALIDAD_CARGA);
     }
 
     @Override
     @Transactional
     public void changeProfessorLoadState(CambioEstadoCargaFormularioDTO dto) {
-        if (dto == null || dto.idCargaDocente() == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
-        }
-        if (dto.idEstado() == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "El estado actual es obligatorio.");
-        }
-        if (dto.idEstadoDestino() == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "El estado destino es obligatorio.");
-        }
+        transicionCargaService.changeLoadState(dto, PERFIL_FUNCIONALIDAD_CARGA, this::validarAlcanceDirector);
+    }
 
-        Long idPersona;
-
-        try {
-            idPersona = SecurityUtils.requireIdPersona();
-        } catch (IllegalStateException ex) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
-        }
-
-        CargaDocenteEntity carga = cargaDocenteRepository.findByIdForUpdate(dto.idCargaDocente())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
-
-        EstadoCargaEntity ultimo = estadoCargaRepository
-                .findFirstByIdCargaDocenteOrderByIdDesc(carga.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "La carga no tiene un estado registrado."));
-
-        Long idEstadoActual = ultimo.getIdEstadoNuevo();
-
-        if (idEstadoActual == null) {
-            throw new ApiException(HttpStatus.CONFLICT, "La carga no tiene un estado actual.");
-        }
-
-        if (!idEstadoActual.equals(dto.idEstado())) {
-            throw new ApiException(HttpStatus.CONFLICT, "El estado enviado no coincide con el estado actual de la carga.");
-        }
-
-        if (carga.getIdEstado() != null && !carga.getIdEstado().equals(idEstadoActual)) {
-            throw new ApiException(HttpStatus.CONFLICT, "El estado de la carga no coincide con su último historial.");
-        }
-
-        EstadosEntity estadoActual = estadosRepository.findById(idEstadoActual)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el estado."));
-
+    private void validarAlcanceDirector(CargaDocenteEntity carga, EstadosEntity estadoActual, Long idPersona) {
         String ordenActual = estadoActual.getOrden() == null ? "" : estadoActual.getOrden().trim();
-        if (ORDEN_ESTADO_INICIAL.equals(ordenActual) && carga.getIdCoordinacion() != null) {
-            boolean hasAnyCoordination = personaCoordinacionRepository.existsActiveByPersona(idPersona);
-            if (hasAnyCoordination) {
-                boolean esPrincipal = personaCoordinacionRepository.existsActiveByCoordinacionAndPersona(
-                        carga.getIdCoordinacion(), idPersona);
-                if (!esPrincipal) {
-                    throw new ApiException(
-                            HttpStatus.FORBIDDEN,
-                            "Solo la coordinación principal del docente puede aprobar o cambiar el estado de esta carga.");
-                }
-            }
-        }
-        if (dto.idEstadoDestino().equals(idEstadoActual)) {
-            throw new ApiException(HttpStatus.CONFLICT, "La carga ya está en ese estado.");
-        }
-        if (!estadosRepository.existsById(dto.idEstadoDestino())) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "No existe el estado destino.");
-        }
-        EstadoSiguienteEntity salida = estadoSiguienteRepository
-                .findAllByIdEstadoOrigen(idEstadoActual)
-                .stream()
-                .filter(item -> dto.idEstadoDestino().equals(item.getIdEstadoDestino()))
-                .findFirst()
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.CONFLICT,
-                        "El estado actual no permite pasar al estado indicado."));
-
-        Long idPerfilCarga = perfilFuncionalidadCarga().getId();
-        Set<Long> perfilesPersona;
-        try {
-            perfilesPersona = usuarioContextoService.idsPerfilesActuales();
-        } catch (IllegalStateException ex) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
-        }
-        if (!perfilesPersona.contains(idPerfilCarga)
-                || salida.getId() == null
-                || !permisoRepository.existsByIdPerfilAndIdEstadoSiguiente(
-                        idPerfilCarga, salida.getId())) {
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN, "El perfil Director no permite pasar al estado indicado.");
+        if (!ORDEN_ESTADO_INICIAL.equals(ordenActual) || carga.getIdCoordinacion() == null) {
+            return;
         }
 
-        Date ahora = new Date();
-        EstadoCargaEntity historial = new EstadoCargaEntity();
-        historial.setIdCargaDocente(carga.getId());
-        historial.setIdEstadoAnterior(idEstadoActual);
-        historial.setIdEstadoNuevo(dto.idEstadoDestino());
-        historial.setIdPersonaGeneral(idPersona);
-        historial.setFecha(ahora);
-        historial.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
-        historial.setFechaCambio(ahora);
-        estadoCargaRepository.save(historial);
+        boolean hasAnyCoordination = personaCoordinacionRepository.existsActiveByPersona(idPersona);
+        if (!hasAnyCoordination) {
+            return;
+        }
 
-        carga.setIdEstado(dto.idEstadoDestino());
-        carga.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
-        carga.setFechaCambio(ahora);
-        cargaDocenteRepository.save(carga);
+        boolean esPrincipal = personaCoordinacionRepository.existsActiveByCoordinacionAndPersona(carga.getIdCoordinacion(), idPersona);
+
+        if (!esPrincipal) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo la coordinación principal del docente puede aprobar o cambiar el estado de esta carga.");
+        }
     }
 
     private static Date toDate(LocalDate fecha) {

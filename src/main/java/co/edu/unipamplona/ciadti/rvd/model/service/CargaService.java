@@ -33,6 +33,7 @@
  * 02/12/2026 - El listado de estados siguientes no filtra por el perfil de la persona.
  * 02/12/2026 - La funcionalidad de carga usa el perfil Director en estados siguientes y cambio.
  * 03/12/2026 - Los estados siguientes salen de una consulta por perfil y persona en sesión.
+ * 03/12/2026 - La transición de estado delega en el servicio compartido por perfil.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service;
 
