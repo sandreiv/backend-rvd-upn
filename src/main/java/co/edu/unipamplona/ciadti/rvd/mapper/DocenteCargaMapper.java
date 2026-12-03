@@ -40,6 +40,7 @@ public interface DocenteCargaMapper {
                 projection.getIdTipoVinculacionConvocatoria(),
                 projection.getIdCategoriaCatedratico(),
                 projection.getIdCoordinacion(),
+                projection.getNombreCoordinacion(),
                 projection.getIdEstadoCarga(),
                 toEstadoCarga(projection),
                 toLocalDate(projection.getCargaFechaInicio()),

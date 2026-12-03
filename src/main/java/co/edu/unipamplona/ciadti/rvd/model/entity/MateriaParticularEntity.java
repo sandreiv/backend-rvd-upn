@@ -8,6 +8,7 @@
  * 03/11/2026 - Creación según RVDIES.MATERIATDG
  */
 package co.edu.unipamplona.ciadti.rvd.model.entity;
+import co.edu.unipamplona.ciadti.rvd.model.enums.TipoMateriaEnum;
 
 import java.io.Serializable;
 import java.util.Date;
@@ -18,8 +19,11 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import lombok.Getter;
 import lombok.Setter;
+
 
 @Getter
 @Setter
@@ -38,8 +42,9 @@ public class MateriaParticularEntity implements Serializable, Cloneable {
     @Column(name = "PROG_ID")
     private Long idPrograma;
 
-    @Column(name = "MAPA_TIPOMATERIA")
-    private String tipoMateria;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "MAPA_TIPOMATERIA", length = 30)
+    private TipoMateriaEnum tipoMateria;
 
     @Column(name = "MAPA_DOCENTESXGRUPO")   
     private Long docentesxgrupo;

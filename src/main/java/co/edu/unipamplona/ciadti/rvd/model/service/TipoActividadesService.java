@@ -13,10 +13,13 @@ package co.edu.unipamplona.ciadti.rvd.model.service;
 
 import java.util.List;
 
+import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadComponenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadDetalleDTO;
 
 public interface TipoActividadesService {
+
+    List<TipoActividadComponenteDTO> listActivityComponents();
 
     List<TipoActividadDetalleDTO> listParentActivityTypes();
 

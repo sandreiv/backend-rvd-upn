@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.CategoriaCatedraticoEntity;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CatalogoAdministracionProjection;
 
 public interface CategoriaCatedraticoRepository
         extends JpaRepository<CategoriaCatedraticoEntity, Long> {
@@ -23,6 +24,15 @@ public interface CategoriaCatedraticoRepository
            FROM CategoriaCatedraticoEntity caca
              ORDER BY caca.descripcion
            """)
-    List<CategoriaCatedraticoEntity> findAllForLoadRestriction();        
+    List<CategoriaCatedraticoEntity> findAllForLoadRestriction();   
+    
+    @Query(value = """
+            SELECT
+                CACA.CACA_ID AS id,
+                CACA.CACA_DESCRIPCION AS label
+            FROM TALENTOV3.CATEGORIACATEDRATICO CACA
+            ORDER BY CACA.CACA_DESCRIPCION
+            """, nativeQuery = true)
+    List<CatalogoAdministracionProjection> findAdministrationOptions();
 
 }

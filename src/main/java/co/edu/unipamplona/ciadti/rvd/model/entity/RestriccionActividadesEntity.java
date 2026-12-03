@@ -6,6 +6,9 @@
  * Fecha de creación: 03/11/2026
  * Modificaciones:
  * 03/11/2026 - Creación según RVDIES.RESTRICCIONACTIVIDADES
+ * 02/12/2026 - Juan Diego Florez Vera - La PK se toma de
+ *              RVDIES.SEQ_RESTRICCIONACTIVIDADES: la tabla no tiene columna
+ *              identity ni trigger
  */
 package co.edu.unipamplona.ciadti.rvd.model.entity;
 
@@ -20,6 +23,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -31,7 +35,15 @@ import lombok.Setter;
 public class RestriccionActividadesEntity implements Serializable, Cloneable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(
+        strategy = GenerationType.SEQUENCE,
+        generator = "restriccionactividades_seq"
+    )
+    @SequenceGenerator(
+        name = "restriccionactividades_seq",
+        sequenceName = "RVDIES.SEQ_RESTRICCIONACTIVIDADES",
+        allocationSize = 1
+    )
     @Column(name = "REAC_ID", nullable = false)
     private Long id;
 

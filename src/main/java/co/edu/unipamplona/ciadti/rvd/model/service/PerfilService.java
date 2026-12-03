@@ -8,6 +8,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PermisoDTO;
 
 public interface PerfilService {
 
@@ -38,6 +39,16 @@ public interface PerfilService {
     );
 
     /*
+     * CONFIGURAR PERMISOS DEL PERFIL
+     */
+
+    List<PermisoDTO> listAvailableTransitions();
+
+    List<PermisoDTO> listProfilePermissions(
+             Long idPerfil
+    );
+
+    /*
     * RELACIONAR PERFILES CON PERSONAS
     */
 
@@ -54,5 +65,7 @@ public interface PerfilService {
             PerfilPersonaFormularioDTO dto
 
     );
+
+
 
 }

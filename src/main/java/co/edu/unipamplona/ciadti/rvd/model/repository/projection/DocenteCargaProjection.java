@@ -30,6 +30,8 @@ public interface DocenteCargaProjection {
 
     Long getIdCoordinacion();
 
+    String getNombreCoordinacion();
+
     Long getIdEstadoCarga();
 
     Long getIdEstado();

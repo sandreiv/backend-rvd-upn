@@ -8,9 +8,11 @@
  * 01/12/2026 - Creación inicial
  * 03/12/2026 - Destinos permitidos por estado, perfil y persona.
  */
+
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.Collection;
+
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,7 +22,20 @@ import org.springframework.data.repository.query.Param;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PermisoEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.EstadoDestinoProjection;
 
-public interface PermisoRepository extends JpaRepository<PermisoEntity, Long> {
+public interface PermisoRepository
+        extends JpaRepository<PermisoEntity, Long> {
+
+    List<PermisoEntity> findAllByIdPerfil(
+            Long idPerfil
+    );
+
+    boolean existsByIdPerfil(
+            Long idPerfil
+    );
+
+    boolean existsByIdEstadoSiguiente(
+            Long idEstadoSiguiente
+    );
 
     @Query(value = """
             SELECT DISTINCT
