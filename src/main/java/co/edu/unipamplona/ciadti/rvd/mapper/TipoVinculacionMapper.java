@@ -1,11 +1,15 @@
 package co.edu.unipamplona.ciadti.rvd.mapper;
 
 import java.util.List;
+import java.util.Map;
 
 import org.mapstruct.Mapper;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.ClasificacionDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DedicacionDocenteDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionesDTO;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoVinculacionListaProjection;
@@ -20,6 +24,20 @@ public interface TipoVinculacionMapper {
         return new TipoVinculacionListadoDTO(projections.stream().map(this::toDto).toList());
     }
 
+    default TipoVinculacionConDocentesListadoDTO toConDocentesListadoDto(
+            List<TipoVinculacionListaProjection> projections,
+            Map<Long, List<DocenteCargaDTO>> docentesPorTipo) {
+        if (projections == null || projections.isEmpty()) {
+            return new TipoVinculacionConDocentesListadoDTO(List.of());
+        }
+        Map<Long, List<DocenteCargaDTO>> docentes =
+                docentesPorTipo != null ? docentesPorTipo : Map.of();
+        return new TipoVinculacionConDocentesListadoDTO(
+                projections.stream()
+                        .map(projection -> toConDocentesDto(projection, docentes))
+                        .toList());
+    }
+
     default TipoVinculacionesDTO toDto(TipoVinculacionListaProjection projection) {
         return new TipoVinculacionesDTO(
                 projection.getId(),
@@ -32,6 +50,27 @@ public interface TipoVinculacionMapper {
                 projection.getTipoContrato(),
                 projection.getEsPlanta(),
                 projection.getTipoHoras());
+    }
+
+    default TipoVinculacionConDocentesDTO toConDocentesDto(
+            TipoVinculacionListaProjection projection,
+            Map<Long, List<DocenteCargaDTO>> docentesPorTipo) {
+        Long idTipoVinculacionConvocatoria = projection.getIdTipoVinculacionConvocatoria();
+        List<DocenteCargaDTO> docentes = docentesPorTipo != null
+                ? docentesPorTipo.getOrDefault(idTipoVinculacionConvocatoria, List.of())
+                : List.of();
+        return new TipoVinculacionConDocentesDTO(
+                projection.getId(),
+                idTipoVinculacionConvocatoria,
+                toClasificacionDocente(projection),
+                toDedicacionDocente(projection),
+                projection.getMinimo(),
+                projection.getMaximo(),
+                projection.getFormaPago(),
+                projection.getTipoContrato(),
+                projection.getEsPlanta(),
+                projection.getTipoHoras(),
+                docentes);
     }
 
     private static ClasificacionDocenteDTO toClasificacionDocente(TipoVinculacionListaProjection projection) {

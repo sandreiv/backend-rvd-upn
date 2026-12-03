@@ -34,6 +34,9 @@
  * 30/11/2026 - ESTA_ID de la carga en el listado de docentes.
  * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
  * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS.
+ * 02/12/2026 - Endpoint compuesto de tipos de vinculación con docentes.
+ * 02/12/2026 - Los estados siguientes de la carga usan el perfil Director.
+ * 03/12/2026 - Los estados siguientes se listan para el Director de la persona en sesión.
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
@@ -50,7 +53,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadosSiguientesDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocenteFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DistribucionActividadFormularioDTO;
@@ -74,6 +77,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaProyectoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProgramaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosCargaDTO;
@@ -144,6 +148,25 @@ public class LoadController {
     @GetMapping("/list-linkage-types")
     public ResponseEntity<TipoVinculacionListadoDTO> listLinkageTypes(@RequestParam Long idConvocatoria) {
         return ResponseEntity.ok(cargaService.findLinkageTypesByCall(idConvocatoria));
+    }
+
+    @Operation(
+        summary = "Lista los tipos de vinculación de una convocatoria con sus docentes",
+        description = """
+            Une RVDIES.TIPOVINCULACIONCONVOCATORIA con RVDIES.TIPOVINCULACION por CONV_ID
+            y trae ACADEMICO.CLASIFICACIONDOCENTE y ACADEMICO.DEDICACIONDOCENTE.
+            En cada tipo incluye los docentes de RVDIES.CARGADOCENTE con ese TIVC_ID:
+            persona, categoría, coordinación, ESTA_ID de la carga (idEstado),
+            estado de RVDIES.ESTADOS, fechas, valores, horas, puntos, semanas
+            y si tiene actividades en RVDIES.DETALLECARGADOCENTE.
+            La respuesta es TipoVinculacionConDocentesListadoDTO.
+            Si la convocatoria no existe, responde 404.
+            """
+    )
+    @GetMapping("/list-linkage-types-with-professors")
+    public ResponseEntity<TipoVinculacionConDocentesListadoDTO> listLinkageTypesWithProfessors(
+            @RequestParam Long idConvocatoria) {
+        return ResponseEntity.ok(cargaService.findLinkageTypesWithProfessorsByCall(idConvocatoria));
     }
 
     @Operation(
@@ -613,20 +636,19 @@ public class LoadController {
         summary = "Lista los estados siguientes de un estado",
         description = """
             Recibe el ESTA_ID actual de la carga, el mismo idEstado del listado de docentes.
-            Toma las flechas de RVDIES.ESTADOSIGUIENTE con ese origen y las cruza con
-            RVDIES.PERMISOS (PERF_ID + ESSI_ID). Cada perfil solo ve los destinos que
-            tiene autorizados.
-            La respuesta agrupa por perfil: idPerfil, nombrePerfil y estadosSiguientes.
-            Desde Registrado (1) Director recibe Aprobado. Desde Aprobado (3) Decano
-            recibe Verificado Decano y Rechazado Decano; Director, si tiene permiso,
-            recibe Registrado.
-            Cada estado siguiente trae id, nombre, descripción, tipo y orden.
-            Si el estado no existe, responde 404. Si no hay flechas o no hay permisos
-            para ese origen, responde una lista vacía.
+            Usa el perfil Director y el PEGE_ID de la persona autenticada.
+            Devuelve los destinos de RVDIES.ESTADOSIGUIENTE cuyo permiso en
+            RVDIES.PERMISOS pertenece a ese perfil y la persona lo tiene activo
+            en RVDIES.PERFILPERSONA.
+            Cada estado trae id, nombre, descripción, tipo y orden.
+            Si no hay persona autenticada, responde 401.
+            Si el estado no existe, responde 404.
+            Si no hay transiciones para ese origen, o la persona no tiene
+            el perfil Director activo, responde una lista vacía.
             """
     )
     @GetMapping("/next-states")
-    public ResponseEntity<List<PerfilEstadosSiguientesDTO>> listNextLoadStates(@RequestParam Long idEstado) {
+    public ResponseEntity<List<EstadoDTO>> listNextLoadStates(@RequestParam Long idEstado) {
         return ResponseEntity.ok(cargaService.listNextLoadStates(idEstado));
     }
 
@@ -645,7 +667,9 @@ public class LoadController {
             Si la carga o alguno de los estados no existen, responde 404.
             Si el estado enviado no es el actual, la carga ya está en el destino
             o la transición no está permitida, responde 409.
-            Si no hay persona autenticada, responde 401.
+            Si no hay persona autenticada, responde 401. Si la persona no tiene
+            el perfil Director activo o ese perfil no autoriza la transición,
+            responde 403. Si el perfil Director no existe, responde 404.
             """
     )
     @PostMapping("/change-professor-load-state")
