@@ -304,8 +304,8 @@ public class CargaServiceImpl implements CargaService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<TipoActividadListadoDTO> listActivityTypes() {
-        List<TipoActividadArbolProjection> rows = tipoActividadesRepository.findAllForActivityTree();
+    public List<TipoActividadListadoDTO> listActivityTypes(Long idTipoVinculacion) {
+        List<TipoActividadArbolProjection> rows = tipoActividadesRepository.findAllActividadesPermitidasPorTipoVinculacion(idTipoVinculacion);
         if (rows == null || rows.isEmpty()) {
             return List.of();
         }

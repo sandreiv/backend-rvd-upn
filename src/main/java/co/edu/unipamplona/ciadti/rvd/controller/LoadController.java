@@ -279,8 +279,8 @@ public class LoadController {
             """
     )
     @GetMapping("/list-activity-types")
-    public ResponseEntity<List<TipoActividadListadoDTO>> listActivityTypes() {
-        return ResponseEntity.ok(cargaService.listActivityTypes());
+    public ResponseEntity<List<TipoActividadListadoDTO>> listActivityTypes(@RequestParam Long idTipoVinculacion) {
+        return ResponseEntity.ok(cargaService.listActivityTypes(idTipoVinculacion));
     }
 
     @Operation(

@@ -71,7 +71,7 @@ public interface CargaService {
 
     List<DocenteCargaDTO> listProfessors(Long idTipoVinculacionConvocatoria);
 
-    List<TipoActividadListadoDTO> listActivityTypes();
+    List<TipoActividadListadoDTO> listActivityTypes(Long idTipoVinculacion);
 
     List<RestriccionActividadListadoDTO> listActivityRestrictions(Long idTipoVinculacion);
 

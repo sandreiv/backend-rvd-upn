@@ -10,6 +10,7 @@
  * 10/11/2026 - Leonel Antonio Perez Rios - Adición de consulta para árbol completo y soporte de idPadre
  * 10/11/2026 - Leonel Antonio Perez Rios - Depuración de columnas no existentes (codigo, ptd) y ubicación de orden
  * 10/11/2026 - Leonel Antonio Perez Rios - Adición de idDependencia, docenciaDirecta y horasPorSemestre en proyecciones
+ * 03/12/2026 - Andrés Hernández - Consulta de vinculación actividades para identificar horas especificas por tipo de vinculación
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -292,13 +293,18 @@ public interface TipoActividadesRepository
                 TIAC.TIAC_DESCRIPCION AS descripcion,
                 TIAC.TIAC_ORDEN AS orden,
                 TIAC.TIAC_ESTADO AS estado,
-                TIAC.TIAC_MINIMOHORAS AS minimoHoras,
-                TIAC.TIAC_MAXIMOHORAS AS maximoHoras,
+                COALESCE(VIAC.VIAC_MINIMOHORAS, TIAC.TIAC_MINIMOHORAS) AS minimoHoras,
+                COALESCE(VIAC.VIAC_MAXIMOHORAS, TIAC.TIAC_MAXIMOHORAS) AS maximoHoras,
                 TIAC.TIAC_IDDEPENDENCIA AS idDependencia,
                 TIAC.TIAC_DOCENCIADIRECTA AS docenciaDirecta,
                 TIAC.TIAC_COMPONENTE AS componente,
                 TIAC.TIAC_HORASPORSEMESTRE AS horasPorSemestre
             FROM RVDIES.TIPOACTIVIDADES TIAC
+            LEFT JOIN RVDIES.VINCULACIONACTIVIDADES VIAC
+                ON VIAC.TIAC_ID = TIAC.TIAC_ID
+                AND VIAC.VIAC_ESTADO = '1'
+                AND VIAC.TIVI_ID = :idTipoVinculacion
+            WHERE TIAC.TIAC_ESTADO = '1'
             ORDER BY
                 CASE
                     WHEN REGEXP_LIKE(NVL(TIAC.TIAC_ORDEN, '0'), '^[0-9]+$')
@@ -308,8 +314,7 @@ public interface TipoActividadesRepository
                 TIAC.TIAC_NOMBRE,
                 TIAC.TIAC_ID
             """, nativeQuery = true)
-    List<TipoActividadArbolProjection> findAllForActivityTree();
-
+    List<TipoActividadArbolProjection> findAllActividadesPermitidasPorTipoVinculacion(@Param("idTipoVinculacion") Long idTipoVinculacion);
 
     @Procedure(name = "TipoActividadesEntity.deleteByProcedure")
     BigDecimal deleteByProcedure(
