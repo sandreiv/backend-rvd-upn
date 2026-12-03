@@ -34,7 +34,10 @@
  * 01/12/2026 - Los estados siguientes se agrupan por el perfil del estado actual.
  * 01/12/2026 - Las salidas se filtran con RVDIES.PERMISOS por perfil.
  * 02/12/2026 - Tipos de vinculación con docentes anidados por convocatoria.
- * 02/12/2026 - Estados siguientes y cambio de estado limitados a los perfiles RVD de la persona.
+ * 02/12/2026 - El cambio de estado exige un perfil RVD de la persona con permiso.
+ * 02/12/2026 - El listado de estados siguientes no filtra por el perfil de la persona.
+ * 02/12/2026 - La funcionalidad de carga usa el perfil Director en estados siguientes y cambio.
+ * 03/12/2026 - Los estados siguientes salen de una consulta por perfil y persona en sesión.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -51,7 +54,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -86,7 +88,6 @@ import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.BusquedaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadosSiguientesDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocenteFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteFormularioDTO;
@@ -121,7 +122,6 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoSiguienteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosCategoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosVigenciaEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.PermisoEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
@@ -153,6 +153,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.EstadoDestinoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TitularGrupoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadArbolProjection;
@@ -176,6 +177,8 @@ import lombok.extern.slf4j.Slf4j;
 public class CargaServiceImpl implements CargaService {
 
     private static final String ORDEN_ESTADO_INICIAL = "1";
+    private static final String ESTADO_PERFIL_ACTIVO = "1";
+    private static final String PERFIL_FUNCIONALIDAD_CARGA = "DIRECTOR";
     private static final String TIPO_DOCENTE = "tipoDocente";
     private static final String TITULAR = "TITULAR";
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -565,90 +568,42 @@ public class CargaServiceImpl implements CargaService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<PerfilEstadosSiguientesDTO> listNextLoadStates(Long idEstado) {
+    public List<EstadoDTO> listNextLoadStates(Long idEstado) {
         if (idEstado == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El estado actual es obligatorio.");
         }
         if (!estadosRepository.existsById(idEstado)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe el estado.");
         }
-        Set<Long> perfilesPersona;
+        Long idPersona;
         try {
-            perfilesPersona = usuarioContextoService.idsPerfilesActuales();
+            idPersona = SecurityUtils.requireIdPersona();
         } catch (IllegalStateException ex) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
         }
-        if (perfilesPersona.isEmpty()) {
-            return List.of();
-        }
-        List<EstadoSiguienteEntity> salidas = estadoSiguienteRepository.findAllByIdEstadoOrigen(idEstado);
-        if (salidas.isEmpty()) {
-            return List.of();
-        }
-        Map<Long, EstadoSiguienteEntity> salidaPorId = salidas.stream()
-                .filter(salida -> salida.getId() != null)
-                .collect(Collectors.toMap(
-                        EstadoSiguienteEntity::getId,
-                        salida -> salida,
-                        (primero, ignorado) -> primero));
-        if (salidaPorId.isEmpty()) {
-            return List.of();
-        }
-        List<PermisoEntity> permisos = permisoRepository.findAllByIdEstadoSiguienteIn(salidaPorId.keySet());
-        if (permisos.isEmpty()) {
-            return List.of();
-        }
-        Map<Long, LinkedHashSet<Long>> destinosPorPerfil = new LinkedHashMap<>();
-        for (PermisoEntity permiso : permisos) {
-            if (permiso.getIdPerfil() == null
-                    || permiso.getIdEstadoSiguiente() == null
-                    || !perfilesPersona.contains(permiso.getIdPerfil())) {
-                continue;
-            }
-            EstadoSiguienteEntity salida = salidaPorId.get(permiso.getIdEstadoSiguiente());
-            if (salida == null || salida.getIdEstadoDestino() == null) {
-                continue;
-            }
-            destinosPorPerfil
-                    .computeIfAbsent(permiso.getIdPerfil(), ignorado -> new LinkedHashSet<>())
-                    .add(salida.getIdEstadoDestino());
-        }
-        if (destinosPorPerfil.isEmpty()) {
-            return List.of();
-        }
-        return destinosPorPerfil.entrySet().stream()
-                .map(entrada -> {
-                    PerfilEntity perfil = perfilRepository.findById(entrada.getKey()).orElse(null);
-                    if (perfil == null) {
-                        return null;
-                    }
-                    List<EstadoDTO> siguientes = entrada.getValue().stream()
-                            .map(estadosRepository::findById)
-                            .flatMap(Optional::stream)
-                            .sorted(Comparator.comparingInt(CargaServiceImpl::ordenEstado))
-                            .map(estado -> new EstadoDTO(
-                                    estado.getId(),
-                                    estado.getNombre(),
-                                    estado.getDescripcion(),
-                                    estado.getTipo(),
-                                    estado.getOrden()))
-                            .toList();
-                    if (siguientes.isEmpty()) {
-                        return null;
-                    }
-                    return new PerfilEstadosSiguientesDTO(
-                            perfil.getId(),
-                            perfil.getNombre(),
-                            siguientes);
-                })
-                .filter(Objects::nonNull)
-                .sorted(Comparator.comparing(
-                        PerfilEstadosSiguientesDTO::nombrePerfil,
-                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+        return permisoRepository
+                .findDestinosPermitidos(
+                        idEstado,
+                        PERFIL_FUNCIONALIDAD_CARGA,
+                        idPersona,
+                        ESTADO_PERFIL_ACTIVO)
+                .stream()
+                .sorted(Comparator.comparingInt(CargaServiceImpl::ordenEstado))
+                .map(estado -> new EstadoDTO(
+                        estado.getId(),
+                        estado.getNombre(),
+                        estado.getDescripcion(),
+                        estado.getTipo(),
+                        estado.getOrden()))
                 .toList();
     }
 
-    private static int ordenEstado(EstadosEntity estado) {
+    private PerfilEntity perfilFuncionalidadCarga() {
+        return perfilRepository.findByNombreIgnoreCase(PERFIL_FUNCIONALIDAD_CARGA)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el perfil Director."));
+    }
+
+    private static int ordenEstado(EstadoDestinoProjection estado) {
         if (estado.getOrden() == null || estado.getOrden().isBlank()) {
             return Integer.MAX_VALUE;
         }
@@ -719,19 +674,19 @@ public class CargaServiceImpl implements CargaService {
                         HttpStatus.CONFLICT,
                         "El estado actual no permite pasar al estado indicado."));
 
+        Long idPerfilCarga = perfilFuncionalidadCarga().getId();
         Set<Long> perfilesPersona;
         try {
             perfilesPersona = usuarioContextoService.idsPerfilesActuales();
         } catch (IllegalStateException ex) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
         }
-        if (perfilesPersona.isEmpty()
+        if (!perfilesPersona.contains(idPerfilCarga)
                 || salida.getId() == null
-                || !permisoRepository.existsByIdPerfilInAndIdEstadoSiguiente(
-                        perfilesPersona, salida.getId())) {
+                || !permisoRepository.existsByIdPerfilAndIdEstadoSiguiente(
+                        idPerfilCarga, salida.getId())) {
             throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "El perfil de la persona no permite pasar al estado indicado.");
+                    HttpStatus.FORBIDDEN, "El perfil Director no permite pasar al estado indicado.");
         }
 
         Date ahora = new Date();
