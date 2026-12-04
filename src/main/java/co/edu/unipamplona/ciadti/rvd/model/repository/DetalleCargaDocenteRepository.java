@@ -19,6 +19,7 @@
  * 17/11/2026 - Borrado de los detalles de una carga docente.
  * 26/11/2026 - Horas por tipo de actividad de la coordinación en una convocatoria.
  * 26/11/2026 - La consulta de horas incluye los padres para armar el árbol.
+ * 03/12/2026 - Horas de las actividades de una carga para liquidar cátedra.
  */
 
 package co.edu.unipamplona.ciadti.rvd.model.repository;
@@ -231,6 +232,15 @@ public interface DetalleCargaDocenteRepository
             """, nativeQuery = true)
     List<DetalleCargaDocenteCargaProjection> findDetalleByIdCargaDocente(
             @Param("idCargaDocente") Long idCargaDocente);
+
+    // Suma de actividades de la carga. Cátedra liquida estas horas, no CADO_HORAS (tope del tipo).
+    @Query(value = """
+            SELECT decd.DECD_HORAS
+            FROM RVDIES.DETALLECARGADOCENTE decd
+            WHERE decd.CADO_ID = :idCargaDocente
+            ORDER BY decd.DECD_ID
+            """, nativeQuery = true)
+    List<String> findHorasByIdCargaDocente(@Param("idCargaDocente") Long idCargaDocente);
 
     @Query(value = """
             SELECT

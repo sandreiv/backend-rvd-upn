@@ -206,6 +206,8 @@ public class DecanoController {
             Inserta un historial nuevo con ESTA_IDANTERIOR en el estado actual,
             ESTA_IDNUEVO en el destino elegido, PEGE_ID de la persona autenticada
             y ESCA_FECHA del momento del cambio.
+            comentario es opcional: si viene, se guarda en ESCA_COMENTARIO.
+            Si viene vacío, esa columna queda nula.
             Actualiza ESTA_ID de RVDIES.CARGADOCENTE con ese destino.
             Si la carga o alguno de los estados no existen, responde 404.
             Si el estado enviado no es el actual, la carga ya está en el destino

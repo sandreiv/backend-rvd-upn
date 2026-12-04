@@ -6,6 +6,7 @@
  * Fecha de creación: 05/11/2026
  * Modificaciones:
  * 05/11/2026 - Creación inicial
+ * 03/12/2026 - Liquidación de cátedra con horas de actividades y valor hora de la categoría.
  */
 package co.edu.unipamplona.ciadti.rvd.contratacion;
 
@@ -18,6 +19,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -35,9 +37,18 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ContratoCalculoContext;
 import co.edu.unipamplona.ciadti.rvd.model.dto.HorasContratoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorContratacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.ConvocatoriaEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PeriodoUniversidadEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosCategoriaEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosVigenciaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.enums.FormaPago;
+import co.edu.unipamplona.ciadti.rvd.model.repository.ConvocatoriaRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.DetalleCargaDocenteRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PeriodoUniversidadRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PuntosCategoriaRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PuntosVigenciaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TrabajadorLaborRepository;
@@ -61,6 +72,21 @@ class ContratoFormaPagoStrategyTest {
     @Mock
     private TipoVinculacionRepository tipoVinculacionRepository;
 
+    @Mock
+    private DetalleCargaDocenteRepository detalleCargaDocenteRepository;
+
+    @Mock
+    private PuntosCategoriaRepository puntosCategoriaRepository;
+
+    @Mock
+    private PuntosVigenciaRepository puntosVigenciaRepository;
+
+    @Mock
+    private ConvocatoriaRepository convocatoriaRepository;
+
+    @Mock
+    private PeriodoUniversidadRepository periodoUniversidadRepository;
+
     @BeforeEach
     void setUp() {
         Set<ContratoFormaPagoStrategy> strategies = Set.of(
@@ -71,7 +97,12 @@ class ContratoFormaPagoStrategyTest {
                 factory,
                 trabajadorLaborRepository,
                 tipoVinculacionConvocatoriaRepository,
-                tipoVinculacionRepository);
+                tipoVinculacionRepository,
+                detalleCargaDocenteRepository,
+                puntosCategoriaRepository,
+                puntosVigenciaRepository,
+                convocatoriaRepository,
+                periodoUniversidadRepository);
     }
 
     @Test
@@ -272,6 +303,79 @@ class ContratoFormaPagoStrategyTest {
         assertThrows(
                 IllegalStateException.class,
                 () -> new ContratoFormaPagoFactory(Set.of(new CatedraContratoStrategy())));
+    }
+
+    @Test
+    void liquidarCatedraGuardaElContratoYElValorHoraDeLaCategoria() {
+        CargaDocenteEntity carga = new CargaDocenteEntity();
+        carga.setId(71L);
+        carga.setIdPersonaGeneral(31L);
+        carga.setIdTipoVinculacionConvocatoria(8L);
+        carga.setIdCategoriaCatedratico(2L);
+        carga.setHoras("16");
+        carga.setSemanas("16");
+        carga.setFechaInicio(java.sql.Date.valueOf(INICIO));
+        carga.setFechaFin(java.sql.Date.valueOf(FIN));
+
+        TipoVinculacionConvocatoriaEntity relacion = new TipoVinculacionConvocatoriaEntity();
+        relacion.setIdTipoVinculacion(5L);
+        relacion.setIdConvocatoria(9L);
+        TipoVinculacionEntity tipo = new TipoVinculacionEntity();
+        tipo.setFormaPago("CATEDRA");
+        ConvocatoriaEntity convocatoria = new ConvocatoriaEntity();
+        convocatoria.setIdPeriodoUniversidad(4L);
+        PeriodoUniversidadEntity periodo = new PeriodoUniversidadEntity();
+        periodo.setAno(2026L);
+        PuntosCategoriaEntity puntosCategoria = new PuntosCategoriaEntity();
+        puntosCategoria.setPuntos("2");
+        PuntosVigenciaEntity vigencia = new PuntosVigenciaEntity();
+        vigencia.setValorPunto("7500");
+
+        org.mockito.Mockito.when(tipoVinculacionConvocatoriaRepository.findById(8L))
+                .thenReturn(Optional.of(relacion));
+        org.mockito.Mockito.when(tipoVinculacionRepository.findById(5L))
+                .thenReturn(Optional.of(tipo));
+        org.mockito.Mockito.when(trabajadorLaborRepository.existsVigenteByIdPersonaGeneral(31L))
+                .thenReturn(false);
+        org.mockito.Mockito.when(detalleCargaDocenteRepository.findHorasByIdCargaDocente(71L))
+                .thenReturn(List.of("5", "3"));
+        org.mockito.Mockito.when(convocatoriaRepository.findById(9L))
+                .thenReturn(Optional.of(convocatoria));
+        org.mockito.Mockito.when(periodoUniversidadRepository.findById(4L))
+                .thenReturn(Optional.of(periodo));
+        org.mockito.Mockito.when(puntosCategoriaRepository.findByIdCategoriaCatedratico(2L))
+                .thenReturn(puntosCategoria);
+        org.mockito.Mockito.when(puntosVigenciaRepository.findByAnio(2026L))
+                .thenReturn(Optional.of(vigencia));
+
+        service.liquidarCatedra(carga);
+
+        assertMoney("15000.00", carga.getValorHora());
+        assertMoney("1920000.00", carga.getValorContrato());
+        assertMoney("384000.00", carga.getSalario());
+        assertMoney("408000.00", carga.getValorPrestaciones());
+        assertMoney("2328000.00", carga.getTotalContrato());
+    }
+
+    @Test
+    void liquidarCatedraNoModificaUnaCargaDeSalario() {
+        CargaDocenteEntity carga = new CargaDocenteEntity();
+        carga.setIdTipoVinculacionConvocatoria(8L);
+        carga.setValorContrato(new BigDecimal("10"));
+
+        TipoVinculacionConvocatoriaEntity relacion = new TipoVinculacionConvocatoriaEntity();
+        relacion.setIdTipoVinculacion(5L);
+        TipoVinculacionEntity tipo = new TipoVinculacionEntity();
+        tipo.setFormaPago("SALARIO");
+        org.mockito.Mockito.when(tipoVinculacionConvocatoriaRepository.findById(8L))
+                .thenReturn(Optional.of(relacion));
+        org.mockito.Mockito.when(tipoVinculacionRepository.findById(5L))
+                .thenReturn(Optional.of(tipo));
+
+        service.liquidarCatedra(carga);
+
+        assertMoney("10", carga.getValorContrato());
+        assertNull(carga.getValorHora());
     }
 
     private static Date toDate(LocalDate fecha) {

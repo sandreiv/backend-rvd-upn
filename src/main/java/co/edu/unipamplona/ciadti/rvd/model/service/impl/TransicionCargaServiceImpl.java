@@ -6,6 +6,8 @@
  * Fecha de creación: 03/12/2026
  * Modificaciones:
  * 03/12/2026 - Creación inicial. Transición de estado de la carga por perfil.
+ * 03/12/2026 - Liquidación de cátedra al salir de Registrado.
+ * 04/12/2026 - Comentario opcional en ESCA_COMENTARIO al cambiar el estado.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -37,6 +39,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PermisoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.EstadoDestinoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.AlcanceTransicionCarga;
+import co.edu.unipamplona.ciadti.rvd.model.service.ContratoCargaService;
 import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
 import co.edu.unipamplona.ciadti.rvd.model.service.UsuarioContextoService;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
@@ -50,6 +53,7 @@ import lombok.extern.slf4j.Slf4j;
 public class TransicionCargaServiceImpl implements TransicionCargaService {
 
     private static final String ESTADO_PERFIL_ACTIVO = "1";
+    private static final String ORDEN_ESTADO_REGISTRADO = "1";
 
     private final CargaDocenteRepository cargaDocenteRepository;
     private final EstadoCargaRepository estadoCargaRepository;
@@ -58,6 +62,7 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
     private final PerfilRepository perfilRepository;
     private final PermisoRepository permisoRepository;
     private final UsuarioContextoService usuarioContextoService;
+    private final ContratoCargaService contratoCargaService;
 
     @Override
     @Transactional(readOnly = true)
@@ -170,12 +175,21 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
                     "El perfil " + etiquetaPerfil(perfil) + " no permite pasar al estado indicado.");
         }
 
+        // Cátedra se liquida aquí, antes de escribir el estado. Salir de Registrado congela
+        // las actividades, y el cálculo usa su suma de horas. Salario no entra en este método.
+        // Si faltan horas o el valor hora, la transición no se guarda.
+        if (esRegistrado(estadoActual)) {
+            contratoCargaService.liquidarCatedra(carga);
+        }
+
         Date ahora = new Date();
         EstadoCargaEntity historial = new EstadoCargaEntity();
         historial.setIdCargaDocente(carga.getId());
         historial.setIdEstadoAnterior(idEstadoActual);
         historial.setIdEstadoNuevo(dto.idEstadoDestino());
         historial.setIdPersonaGeneral(idPersona);
+        // Opcional. Vacío queda nulo y no aparece en el resumen del decano.
+        historial.setComentario(comentario(dto.comentario()));
         historial.setFecha(ahora);
         historial.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
         historial.setFechaCambio(ahora);
@@ -198,6 +212,17 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
         } catch (IllegalStateException ex) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
         }
+    }
+
+    private static String comentario(String valor) {
+        if (!StringUtils.hasText(valor)) {
+            return null;
+        }
+        return valor.trim();
+    }
+
+    private static boolean esRegistrado(EstadosEntity estado) {
+        return estado.getOrden() != null && ORDEN_ESTADO_REGISTRADO.equals(estado.getOrden().trim());
     }
 
     private static String etiquetaPerfil(String nombrePerfil) {
