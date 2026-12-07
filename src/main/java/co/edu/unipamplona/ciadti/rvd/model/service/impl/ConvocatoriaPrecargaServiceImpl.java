@@ -2,8 +2,10 @@ package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -21,6 +23,7 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.ConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PeriodoExtensionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PeriodoUniversidadEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEntity;
+import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PeriodoExtensionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PeriodoUniversidadRepository;
@@ -41,6 +44,7 @@ public class ConvocatoriaPrecargaServiceImpl implements ConvocatoriaPrecargaServ
     private final PeriodoUniversidadRepository periodoUniversidadRepository;
     private final TipoVinculacionConvocatoriaRepository tipoVinculacionConvocatoriaRepository;
     private final PeriodoExtensionRepository periodoExtensionRepository;
+    private final CargaDocenteRepository cargaDocenteRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -109,11 +113,51 @@ public class ConvocatoriaPrecargaServiceImpl implements ConvocatoriaPrecargaServ
 
         convocatoriaRepository.save(convocatoria);
 
-        tipoVinculacionConvocatoriaRepository.deleteByIdConvocatoria(id);
-        guardarVinculaciones(id, dto.vinculaciones());
+        sincronizarVinculaciones(id, dto.vinculaciones());
 
         periodoExtensionRepository.deleteByIdConvocatoria(id);
         guardarPeriodosExtension(id, dto.periodosExtension());
+    }
+
+    private void sincronizarVinculaciones(Long convId, List<TipoVinculacionConvocatoriaDTO> nuevas) {
+        List<TipoVinculacionConvocatoriaEntity> actuales =
+                tipoVinculacionConvocatoriaRepository.findByIdConvocatoriaWithVinculacion(convId);
+        List<TipoVinculacionConvocatoriaDTO> solicitadas = nuevas != null ? nuevas : List.of();
+
+        Set<Long> idsSolicitados = solicitadas.stream()
+                .map(TipoVinculacionConvocatoriaDTO::idTipoVinculacion)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Set<Long> idsExistentes = new HashSet<>();
+        for (TipoVinculacionConvocatoriaEntity actual : actuales) {
+            Long idTivi = actual.getIdTipoVinculacion();
+            if (!idsSolicitados.contains(idTivi)) {
+                if (actual.getId() != null
+                        && cargaDocenteRepository.existsByIdTipoVinculacionConvocatoria(actual.getId())) {
+                    throw new ApiException(
+                            HttpStatus.CONFLICT,
+                            "No es posible quitar un tipo de vinculación que ya tiene docentes registrados en esta convocatoria.");
+                }
+                tipoVinculacionConvocatoriaRepository.delete(actual);
+            } else if (idTivi != null) {
+                idsExistentes.add(idTivi);
+            }
+        }
+
+        for (TipoVinculacionConvocatoriaDTO v : solicitadas) {
+            if (v.idTipoVinculacion() == null || idsExistentes.contains(v.idTipoVinculacion())) {
+                continue;
+            }
+            TipoVinculacionConvocatoriaEntity entity = new TipoVinculacionConvocatoriaEntity();
+            entity.setIdConvocatoria(convId);
+            entity.setIdTipoVinculacion(v.idTipoVinculacion());
+            entity.setEstado(normalizeEstado(v.estado()));
+            entity.setFechaCambio(new Date());
+            entity.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
+            tipoVinculacionConvocatoriaRepository.save(entity);
+            idsExistentes.add(v.idTipoVinculacion());
+        }
     }
 
     private void guardarVinculaciones(Long convId, List<TipoVinculacionConvocatoriaDTO> vinculaciones) {

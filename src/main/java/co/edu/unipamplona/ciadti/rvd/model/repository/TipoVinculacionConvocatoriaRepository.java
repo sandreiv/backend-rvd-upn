@@ -42,7 +42,7 @@ public interface TipoVinculacionConvocatoriaRepository extends JpaRepository<Tip
     @Query("SELECT t FROM TipoVinculacionConvocatoriaEntity t LEFT JOIN FETCH t.tipoVinculacion tv LEFT JOIN FETCH tv.clasificacionDocente LEFT JOIN FETCH tv.dedicacionDocente WHERE t.idConvocatoria = :idConvocatoria")
     List<TipoVinculacionConvocatoriaEntity> findByIdConvocatoriaWithVinculacion(@Param("idConvocatoria") Long idConvocatoria);
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("DELETE FROM TipoVinculacionConvocatoriaEntity t WHERE t.idConvocatoria = :idConvocatoria")
     void deleteByIdConvocatoria(@Param("idConvocatoria") Long idConvocatoria);
 }

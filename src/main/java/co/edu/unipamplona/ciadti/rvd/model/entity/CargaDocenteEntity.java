@@ -58,6 +58,9 @@ public class CargaDocenteEntity implements Serializable, Cloneable {
     @Column(name = "CACA_ID", nullable = false)
     private Long idCategoriaCatedratico;
 
+    @Column(name = "CAES_ID")
+    private Long idCategoriaEscalafon;
+
     @Column(name = "COOR_ID")
     private Long idCoordinacion;
 
@@ -137,6 +140,10 @@ public class CargaDocenteEntity implements Serializable, Cloneable {
     @JoinColumn(name = "NOVE_ID", insertable = false, updatable = false)
     private NovedadEntity novedad;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "CAES_ID", insertable = false, updatable = false)
+    private CategoriaEscalafonEntity categoriaEscalafon;
+
     @Override
     public Object clone() throws CloneNotSupportedException {
         return super.clone();
@@ -149,6 +156,7 @@ public class CargaDocenteEntity implements Serializable, Cloneable {
                 + ", idPersonaGeneral=" + idPersonaGeneral
                 + ", idTipoVinculacionConvocatoria=" + idTipoVinculacionConvocatoria
                 + ", idCategoriaCatedratico=" + idCategoriaCatedratico
+                + ", idCategoriaEscalafon=" + idCategoriaEscalafon
                 + ", idCoordinacion=" + idCoordinacion
                 + ", idEstado=" + idEstado
                 + ", estado=" + estado

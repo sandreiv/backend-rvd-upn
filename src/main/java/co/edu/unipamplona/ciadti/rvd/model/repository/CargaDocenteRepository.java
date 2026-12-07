@@ -44,6 +44,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Modifying;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaActivaConvocatoriaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DocenteCargaCoordinacionProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DocenteCargaProjection;
@@ -55,10 +56,42 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PublicHiringRec
 
 public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity, Long> {
 
+    boolean existsByIdTipoVinculacionConvocatoria(Long idTipoVinculacionConvocatoria);
+
     boolean existsByIdPersonaGeneralAndIdTipoVinculacionConvocatoriaAndIdCoordinacion(
             Long idPersonaGeneral,
             Long idTipoVinculacionConvocatoria,
             Long idCoordinacion);
+
+    @Query(value = """
+                SELECT
+                    CADO.CADO_ID AS idCargaDocente,
+                    CADO.TIVC_ID AS idTipoVinculacionConvocatoria,
+                    CADO.COOR_ID AS idCoordinacion,
+                    CLDO.CLDO_DESCRIPCION AS clasificacionDocente,
+                    DEDO.DEDO_DESCRIPCION AS dedicacionDocente,
+                    UNID_COOR.UNID_NOMBRE AS nombreCoordinacion
+                FROM RVDIES.CARGADOCENTE CADO
+                INNER JOIN RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
+                    ON TIVC.TIVC_ID = CADO.TIVC_ID
+                LEFT JOIN RVDIES.TIPOVINCULACION TIVI
+                    ON TIVI.TIVI_ID = TIVC.TIVI_ID
+                LEFT JOIN ACADEMICO.CLASIFICACIONDOCENTE CLDO
+                    ON CLDO.CLDO_ID = TIVI.CLDO_ID
+                LEFT JOIN ACADEMICO.DEDICACIONDOCENTE DEDO
+                    ON DEDO.DEDO_ID = TIVI.DEDO_ID
+                LEFT JOIN RVDIES.COORDINACIONES COOR
+                    ON COOR.COOR_ID = CADO.COOR_ID
+                LEFT JOIN ACADEMICO.UNIDAD UNID_COOR
+                    ON UNID_COOR.UNID_ID = COOR.UNID_IDAREA
+                WHERE CADO.PEGE_ID = :idPersonaGeneral
+                  AND TIVC.CONV_ID = :idConvocatoria
+                  AND NVL(CADO.CADO_VIGENTE, '1') = '1'
+                ORDER BY CADO.CADO_ID ASC
+            """, nativeQuery = true)
+    List<CargaActivaConvocatoriaProjection> findActiveLoadsByPersonAndConvocatoria(
+            @Param("idPersonaGeneral") Long idPersonaGeneral,
+            @Param("idConvocatoria") Long idConvocatoria);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -80,6 +113,9 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     CADO.CADO_ID AS idCargaDocente,
                     CADO.TIVC_ID AS idTipoVinculacionConvocatoria,
                     CADO.CACA_ID AS idCategoriaCatedratico,
+                    CACA.CACA_DESCRIPCION AS categoriaCatedratico,
+                    CADO.CAES_ID AS idCategoriaEscalafon,
+                    CAES.CAES_DESCRIPCION AS categoriaEscalafon,
                     CADO.COOR_ID AS idCoordinacion,
                     UNID_COOR.UNID_NOMBRE AS nombreCoordinacion,
                     CADO.ESTA_ID AS idEstadoCarga,
@@ -132,6 +168,10 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     ON COOR.COOR_ID = CADO.COOR_ID
                 LEFT JOIN ACADEMICO.UNIDAD UNID_COOR
                     ON UNID_COOR.UNID_ID = COOR.UNID_IDAREA
+                LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
+                    ON CACA.CACA_ID = CADO.CACA_ID
+                LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
+                    ON CAES.CAES_ID = CADO.CAES_ID
                 WHERE CADO.TIVC_ID = :idTipoVinculacionConvocatoria
                 ORDER BY
                     CASE
@@ -164,7 +204,11 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     CADO.CADO_ID AS idCargaDocente,
                     CADO.TIVC_ID AS idTipoVinculacionConvocatoria,
                     CADO.CACA_ID AS idCategoriaCatedratico,
+                    CACA.CACA_DESCRIPCION AS categoriaCatedratico,
+                    CADO.CAES_ID AS idCategoriaEscalafon,
+                    CAES.CAES_DESCRIPCION AS categoriaEscalafon,
                     CADO.COOR_ID AS idCoordinacion,
+                    UNID_COOR.UNID_NOMBRE AS nombreCoordinacion,
                     CADO.ESTA_ID AS idEstadoCarga,
                     ESTA.ESTA_ID AS idEstado,
                     ESTA.ESTA_NOMBRE AS nombreEstado,
@@ -213,6 +257,14 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                    )
                 LEFT JOIN RVDIES.ESTADOS ESTA
                     ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                LEFT JOIN RVDIES.COORDINACIONES COOR
+                    ON COOR.COOR_ID = CADO.COOR_ID
+                LEFT JOIN ACADEMICO.UNIDAD UNID_COOR
+                    ON UNID_COOR.UNID_ID = COOR.UNID_IDAREA
+                LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
+                    ON CACA.CACA_ID = CADO.CACA_ID
+                LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
+                    ON CAES.CAES_ID = CADO.CAES_ID
                 WHERE TIVC.CONV_ID = :idConvocatoria
                 ORDER BY
                     CADO.TIVC_ID,

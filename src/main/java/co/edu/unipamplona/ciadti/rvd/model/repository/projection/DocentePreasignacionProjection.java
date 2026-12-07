@@ -10,6 +10,8 @@ public interface DocentePreasignacionProjection {
     String getSegundoApellido();
     Long getIdCategoriaCatedratico();
     String getDescripcionCategoriaCatedratico();
+    Long getIdCategoriaEscalafon();
+    String getDescripcionCategoriaEscalafon();
     Long getIdEscalafon();
     Long getIdModalidadContratacion();
     String getPuntos();

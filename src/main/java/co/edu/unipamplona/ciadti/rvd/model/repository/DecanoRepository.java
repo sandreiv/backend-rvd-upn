@@ -122,6 +122,9 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 CADO.CADO_ID AS idCargaDocente,
                 CADO.TIVC_ID AS idTipoVinculacionConvocatoria,
                 CADO.CACA_ID AS idCategoriaCatedratico,
+                CACA.CACA_DESCRIPCION AS categoriaCatedratico,
+                CADO.CAES_ID AS idCategoriaEscalafon,
+                CAES.CAES_DESCRIPCION AS categoriaEscalafon,
                 CADO.COOR_ID AS idCoordinacion,
                 CADO.ESTA_ID AS idEstadoCarga,
                 ESTA.ESTA_ID AS idEstado,
@@ -164,6 +167,10 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                )
             LEFT JOIN RVDIES.ESTADOS ESTA
                 ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+            LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
+                ON CACA.CACA_ID = CADO.CACA_ID
+            LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
+                ON CAES.CAES_ID = CADO.CAES_ID
             WHERE CADO.TIVC_ID = :idTipoVinculacionConvocatoria
                 AND CADO.ESTA_ID IN (:idsEstados)
             ORDER BY
@@ -197,6 +204,9 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 CADO.CADO_ID AS idCargaDocente,
                 CADO.TIVC_ID AS idTipoVinculacionConvocatoria,
                 CADO.CACA_ID AS idCategoriaCatedratico,
+                CACA.CACA_DESCRIPCION AS categoriaCatedratico,
+                CADO.CAES_ID AS idCategoriaEscalafon,
+                CAES.CAES_DESCRIPCION AS categoriaEscalafon,
                 CADO.COOR_ID AS idCoordinacion,
                 CADO.ESTA_ID AS idEstadoCarga,
                 ESTA.ESTA_ID AS idEstado,
@@ -241,6 +251,10 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                )
             LEFT JOIN RVDIES.ESTADOS ESTA
                 ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+            LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
+                ON CACA.CACA_ID = CADO.CACA_ID
+            LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
+                ON CAES.CAES_ID = CADO.CAES_ID
             WHERE TIVC.CONV_ID = :idConvocatoria
                 AND CADO.ESTA_ID IN (:idsEstados)
             ORDER BY

@@ -92,6 +92,8 @@ public interface PersonaGeneralRepository
                 PENG.PENG_SEGUNDOAPELLIDO AS segundoApellido,
                 CACA.CACA_ID AS idCategoriaCatedratico,
                 CACA.CACA_DESCRIPCION AS descripcionCategoriaCatedratico,
+                ESCA.CAES_ID AS idCategoriaEscalafon,
+                CAES.CAES_DESCRIPCION AS descripcionCategoriaEscalafon,
                 ESCA.ESCA_ID AS idEscalafon,
                 ESCA.MOCO_ID AS idModalidadContratacion,
                 ESCA.ESCA_PUNTOS AS puntos,
@@ -108,6 +110,8 @@ public interface PersonaGeneralRepository
                 ON ESCA.PEGE_ID = PEGE.PEGE_ID
             LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
                 ON CACA.CACA_ID = ESCA.CACA_ID
+            LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
+                ON CAES.CAES_ID = ESCA.CAES_ID
             WHERE
                 (:documento IS NULL
                     OR UPPER(PEGE.PEGE_DOCUMENTOIDENTIDAD)
@@ -142,6 +146,8 @@ public interface PersonaGeneralRepository
                 PENG.PENG_SEGUNDOAPELLIDO AS segundoApellido,
                 CACA.CACA_ID AS idCategoriaCatedratico,
                 CACA.CACA_DESCRIPCION AS descripcionCategoriaCatedratico,
+                ESCA.CAES_ID AS idCategoriaEscalafon,
+                CAES.CAES_DESCRIPCION AS descripcionCategoriaEscalafon,
                 ESCA.ESCA_ID AS idEscalafon,
                 ESCA.MOCO_ID AS idModalidadContratacion,
                 ESCA.ESCA_PUNTOS AS puntos,
@@ -161,6 +167,8 @@ public interface PersonaGeneralRepository
                 ON ESCA.PEGE_ID = PEGE.PEGE_ID
             LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
                 ON CACA.CACA_ID = ESCA.CACA_ID
+            LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
+                ON CAES.CAES_ID = ESCA.CAES_ID
             WHERE
                 (:documento IS NULL
                     OR UPPER(PEGE.PEGE_DOCUMENTOIDENTIDAD)
@@ -260,6 +268,8 @@ public interface PersonaGeneralRepository
 
                 CACA.CACA_ID AS idCategoriaCatedratico,
                 CACA.CACA_DESCRIPCION AS descripcionCategoriaCatedratico,
+                ESCA.CAES_ID AS idCategoriaEscalafon,
+                CAES.CAES_DESCRIPCION AS descripcionCategoriaEscalafon,
 
                 ESCA.ESCA_ID AS idEscalafon,
                 ESCA.MOCO_ID AS idModalidadContratacion,
@@ -282,6 +292,8 @@ public interface PersonaGeneralRepository
 
             LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
                 ON CACA.CACA_ID = ESCA.CACA_ID
+            LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
+                ON CAES.CAES_ID = ESCA.CAES_ID
 
             WHERE ESCA.MOCO_ID = :idModalidadContratacion
 

@@ -33,6 +33,8 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionAdministracionListado
 import co.edu.unipamplona.ciadti.rvd.model.dto.EliminacionMasivaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaCoordinacionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaCoordinacionListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionProgramaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionProgramaListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.AdministracionService;
 import co.edu.unipamplona.ciadti.rvd.model.service.CoordinacionAdministracionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -179,6 +181,57 @@ public class CoordinationManagementController {
     @PostMapping("/people/delete-bulk")
     public ResponseEntity<Void> deleteBulkPeopleCoordinations(@RequestBody EliminacionMasivaDTO dto) {
         administracionService.deleteBulkPeopleCoordinations(dto.ids());
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Lista restricciones de programas",
+        description = "Lista las restricciones de acceso por programa y persona dentro de cada coordinación"
+    )
+    @GetMapping("/program-restrictions/list")
+    public ResponseEntity<List<RestriccionProgramaListadoDTO>> listProgramRestrictions() {
+        return ResponseEntity.ok(administracionService.listProgramRestrictions());
+    }
+
+    @Operation(
+        summary = "Guarda restricciones de programas",
+        description = "Crea una o varias restricciones de acceso para un programa de una coordinación"
+    )
+    @PostMapping("/program-restrictions/save")
+    public ResponseEntity<Void> saveProgramRestriction(@RequestBody RestriccionProgramaFormularioDTO dto) {
+        administracionService.saveProgramRestriction(dto);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Actualiza una restricción de programa",
+        description = "Actualiza la relación programa-persona y su estado"
+    )
+    @PutMapping("/program-restrictions/update/{id}")
+    public ResponseEntity<Void> updateProgramRestriction(
+            @PathVariable Long id,
+            @RequestBody RestriccionProgramaFormularioDTO dto) {
+        administracionService.updateProgramRestriction(id, dto);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Elimina una restricción de programa",
+        description = "Elimina la restricción de programa seleccionada"
+    )
+    @DeleteMapping("/program-restrictions/delete/{id}")
+    public ResponseEntity<Void> deleteProgramRestriction(@PathVariable Long id) {
+        administracionService.deleteProgramRestriction(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Elimina restricciones de programas",
+        description = "Elimina varias restricciones de programas seleccionadas"
+    )
+    @PostMapping("/program-restrictions/delete-bulk")
+    public ResponseEntity<Void> deleteBulkProgramRestrictions(@RequestBody EliminacionMasivaDTO dto) {
+        administracionService.deleteBulkProgramRestrictions(dto.ids());
         return ResponseEntity.ok().build();
     }
 

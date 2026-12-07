@@ -28,6 +28,12 @@ public interface DocenteCargaProjection {
 
     Long getIdCategoriaCatedratico();
 
+    String getCategoriaCatedratico();
+
+    Long getIdCategoriaEscalafon();
+
+    String getCategoriaEscalafon();
+
     Long getIdCoordinacion();
 
     String getNombreCoordinacion();

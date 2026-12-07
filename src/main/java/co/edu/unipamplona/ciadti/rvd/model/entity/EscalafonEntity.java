@@ -40,6 +40,9 @@ public class EscalafonEntity implements Serializable, Cloneable {
     @Column(name = "CACA_ID")
     private Long idCategoriaCatedratico;
 
+    @Column(name = "CAES_ID")
+    private Long idCategoriaEscalafon;
+
     @Column(name = "MOCO_ID")
     private Long idModalidadContratacion;
 
@@ -60,6 +63,10 @@ public class EscalafonEntity implements Serializable, Cloneable {
     private CategoriaCatedraticoEntity categoriaCatedratico;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "CAES_ID", insertable = false, updatable = false)
+    private CategoriaEscalafonEntity categoriaEscalafon;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "MOCO_ID", insertable = false, updatable = false)
     private ModalidadContratacionEntity modalidadContratacion;
 
@@ -77,6 +84,7 @@ public class EscalafonEntity implements Serializable, Cloneable {
         return "EscalafonEntity{" +
                 "id=" + id +
                 ", idCategoriaCatedratico=" + idCategoriaCatedratico +
+                ", idCategoriaEscalafon=" + idCategoriaEscalafon +
                 ", idModalidadContratacion=" + idModalidadContratacion +
                 ", idPersonaGeneral=" + idPersonaGeneral +
                 ", puntos=" + puntos +

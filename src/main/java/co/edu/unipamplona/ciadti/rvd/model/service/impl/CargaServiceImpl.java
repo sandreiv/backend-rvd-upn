@@ -147,6 +147,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.RestriccionActividadesRepo
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaActivaConvocatoriaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TitularGrupoProjection;
@@ -436,6 +437,7 @@ public class CargaServiceImpl implements CargaService {
                 docente.documentoIdentidad(),
                 docente.nombreCompleto(),
                 docente.categoriaCatedratico(),
+                docente.categoriaEscalafon(),
                 docente.escalafon(),
                 docente.cargaDocente(),
                 valorPuntoEscalado,
@@ -484,29 +486,31 @@ public class CargaServiceImpl implements CargaService {
                     HttpStatus.BAD_REQUEST,
                     "El tipo de vinculación de la convocatoria es obligatorio.");
         }
-        if (!tipoVinculacionConvocatoriaRepository.existsById(dto.idTipoVinculacionConvocatoria())) {
-            throw new ApiException(
-                    HttpStatus.NOT_FOUND,
-                    "No existe el tipo de vinculación de la convocatoria.");
-        }
+        TipoVinculacionConvocatoriaEntity tipoVinculacionConvocatoria = tipoVinculacionConvocatoriaRepository
+                .findById(dto.idTipoVinculacionConvocatoria())
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe el tipo de vinculación de la convocatoria."));
         if (dto.idCoordinacion() != null && !coordinacionRepository.existsById(dto.idCoordinacion())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación.");
         }
-        if (dto.idPersonaGeneral() != null
-                && dto.idCoordinacion() != null
-                && cargaDocenteRepository.existsByIdPersonaGeneralAndIdTipoVinculacionConvocatoriaAndIdCoordinacion(
-                        dto.idPersonaGeneral(),
-                        dto.idTipoVinculacionConvocatoria(),
-                        dto.idCoordinacion())) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "El docente ya se encuentra registrado en esta vinculación y coordinación.");
+        if (dto.idPersonaGeneral() != null && tipoVinculacionConvocatoria.getIdConvocatoria() != null) {
+            List<CargaActivaConvocatoriaProjection> activeLoads = cargaDocenteRepository
+                    .findActiveLoadsByPersonAndConvocatoria(
+                            dto.idPersonaGeneral(),
+                            tipoVinculacionConvocatoria.getIdConvocatoria());
+            if (!activeLoads.isEmpty()) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        buildActiveLoadConflictMessage(activeLoads.get(0), dto));
+            }
         }
 
         CargaDocenteEntity entity = new CargaDocenteEntity();
         entity.setIdPersonaGeneral(dto.idPersonaGeneral());
         entity.setIdTipoVinculacionConvocatoria(dto.idTipoVinculacionConvocatoria());
         entity.setIdCategoriaCatedratico(dto.idCategoriaCatedratico());
+        entity.setIdCategoriaEscalafon(dto.idCategoriaEscalafon());
         entity.setIdCoordinacion(dto.idCoordinacion());
         entity.setFechaInicio(toDate(dto.fechaInicio()));
         entity.setFechaFin(toDate(dto.fechaFin()));
@@ -537,6 +541,52 @@ public class CargaServiceImpl implements CargaService {
                     "No se obtuvo el identificador de la carga docente.");
         }
         estadoCargaRepository.save(estadoInicial(saved.getId(), idEstado));
+    }
+
+    private String buildActiveLoadConflictMessage(
+            CargaActivaConvocatoriaProjection existing,
+            CargaDocenteFormularioDTO dto) {
+        boolean sameLinkage = Objects.equals(
+                existing.getIdTipoVinculacionConvocatoria(),
+                dto.idTipoVinculacionConvocatoria());
+        boolean sameCoordination = Objects.equals(
+                existing.getIdCoordinacion(),
+                dto.idCoordinacion());
+
+        if (sameLinkage && sameCoordination) {
+            return "El docente ya se encuentra registrado en esta vinculación y coordinación.";
+        }
+
+        String coordinacion = formatConflictText(existing.getNombreCoordinacion());
+        if (sameLinkage) {
+            String coordSuffix = coordinacion.isEmpty() ? "otra coordinación" : coordinacion;
+            return "El docente ya se encuentra registrado en esta vinculación en "
+                    + coordSuffix
+                    + ". Para asignarle horas, utilice la opción Vincular docente compartido.";
+        }
+
+        String clasificacion = formatConflictText(existing.getClasificacionDocente());
+        String dedicacion = formatConflictText(existing.getDedicacionDocente());
+        String vinculacion;
+        if (!clasificacion.isEmpty() && !dedicacion.isEmpty()) {
+            vinculacion = clasificacion + " - " + dedicacion;
+        } else if (!clasificacion.isEmpty()) {
+            vinculacion = clasificacion;
+        } else if (!dedicacion.isEmpty()) {
+            vinculacion = dedicacion;
+        } else {
+            vinculacion = "otro tipo de vinculación";
+        }
+
+        String coordSuffix = coordinacion.isEmpty() ? "" : " (" + coordinacion + ")";
+        return "El docente ya tiene una carga activa en esta convocatoria en "
+                + vinculacion
+                + coordSuffix
+                + ". No se permite registrarlo en múltiples vinculaciones simultáneamente.";
+    }
+
+    private String formatConflictText(String value) {
+        return value == null ? "" : value.trim();
     }
 
     private EstadoCargaEntity estadoInicial(Long idCargaDocente, Long idEstado) {
