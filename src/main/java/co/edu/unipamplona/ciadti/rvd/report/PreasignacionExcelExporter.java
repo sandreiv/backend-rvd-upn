@@ -48,14 +48,14 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ValorContratacionDTO;
 public class PreasignacionExcelExporter {
 
     private static final String[] CODIGOS_ACTIVIDAD = {
-            "FAD", "FAI", "CTEI", "ISU", "AC"
+            "FAD", "FAI", "AC"
     };
 
     private static final String[] HEADERS = {
             "Nombre del docente", "Puntos", "Valor", "Categoría",
             "Fecha inicio", "Fecha fin", "Num. semanas", "Asignación salarial",
             "Valor hora", "Valor prestaciones", "Valor contrato", "Total",
-            "FAD", "FAI", "CTEI", "ISU", "AC", "Total horas"
+            "FAD", "FAI", "AC", "Total horas"
     };
 
     private static final int COL_DOCENTE_INICIO = 0;
@@ -63,7 +63,7 @@ public class PreasignacionExcelExporter {
     private static final int COL_CONTRATO_INICIO = 8;
     private static final int COL_CONTRATO_FIN = 11;
     private static final int COL_ACT_INICIO = 12;
-    private static final int COL_TOTAL_HORAS = 17;
+    private static final int COL_TOTAL_HORAS = 15;
     private static final int LAST_COL = HEADERS.length - 1;
 
     private static final int COL_WIDTH_MIN = 4000;
@@ -72,7 +72,7 @@ public class PreasignacionExcelExporter {
             9000, 4000, 4500, 5500,
             4500, 4500, 4000, 5500,
             4500, 5500, 5500, 5500,
-            4000, 4000, 4000, 4000, 4000, 4500
+            4000, 4000, 4000, 4500
     };
 
     public byte[] export(ReportePreasignacionCargaDTO reporte) {

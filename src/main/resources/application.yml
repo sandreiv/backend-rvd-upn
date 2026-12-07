@@ -22,10 +22,6 @@ file:
   storage:
     root-path: C:/rvd/uploads
 
-  cdp:
-    root-path: ${file.storage.root-path}
-    path: ${file.storage.root-path}/archivos/cdp
-
   ptd:
     root-path: ${file.storage.root-path}
     path: ${file.storage.root-path}/archivos/ptd
