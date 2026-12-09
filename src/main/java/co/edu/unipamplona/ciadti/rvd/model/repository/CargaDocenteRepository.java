@@ -16,17 +16,17 @@
  * 17/09/2026 - Sebastian Jaimes - Listado de docentes por carga para totales
  * 18/09/2026 - Sebastian Jaimes - Forma de pago en reporte de preasignación
  * 30/09/2026 - Andrés Hernández - Ajuste para no traer docentes agregados como novedad
- * 06/10/2026 - Andrés Hernández - Uso de docentes efectivos para generar el CDP
  * 07/10/2026 - Andrés Hernández - Adición de docentes efectivos como método general
  * 07/10/2026 - Andrés Hernández - Eliminación de métodos para consultar docentes aprobados
  * 07/10/2026 - Sebastian Jaimes - Información del docente para contratación
- * 08/10/2026 - Andrés Hernández - Uso de docentes aprobados para generar el CDP
  * 09/11/2026 - Listado de docentes de RVDIES.CARGADOCENTE por TIVC_ID.
  * 26/11/2026 - Totales de docentes y dinero por coordinación y convocatoria.
  * 30/11/2026 - El estado del listado sale del último RVDIES.ESTADOCARGA.
  * 30/11/2026 - Bloqueo de la carga al cambiar de estado.
  * 30/11/2026 - ESTA_ID de RVDIES.CARGADOCENTE en el listado de docentes.
  * 02/12/2026 - Listado de docentes de RVDIES.CARGADOCENTE por CONV_ID.
+ * 07/12/2026 - Docentes de once meses de una coordinación en una convocatoria.
+ * 07/12/2026 - El total de la coordinación excluye once meses heredados en el segundo periodo.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -59,6 +59,30 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
             Long idPersonaGeneral,
             Long idTipoVinculacionConvocatoria,
             Long idCoordinacion);
+
+    @Query("""
+            SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END
+            FROM CargaDocenteEntity c, TipoVinculacionConvocatoriaEntity t
+            WHERE c.idTipoVinculacionConvocatoria = t.id
+              AND c.idCoordinacion = :idCoordinacion
+              AND t.idConvocatoria = :idConvocatoria
+            """)
+    boolean existsByIdCoordinacionAndIdConvocatoria(
+            @Param("idCoordinacion") Long idCoordinacion,
+            @Param("idConvocatoria") Long idConvocatoria);
+
+    @Query("""
+            SELECT c
+            FROM CargaDocenteEntity c, TipoVinculacionConvocatoriaEntity t
+            WHERE c.idTipoVinculacionConvocatoria = t.id
+              AND c.idCoordinacion = :idCoordinacion
+              AND t.idConvocatoria = :idConvocatoria
+              AND c.onceMeses = :onceMeses
+            """)
+    List<CargaDocenteEntity> findByIdCoordinacionAndIdConvocatoriaAndOnceMeses(
+            @Param("idCoordinacion") Long idCoordinacion,
+            @Param("idConvocatoria") Long idConvocatoria,
+            @Param("onceMeses") String onceMeses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -658,177 +682,6 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
             """, nativeQuery = true)
     List<DocenteVerificacionPendienteProjection>
             findPendingProfessorsForVerification();
-
-    @Query(value = """
-            WITH NOVEDADES_VALIDAS AS (
-                SELECT
-                    NOCD.*,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY NOCD.CADO_ID
-                        ORDER BY NOCD.NOCD_FECHACAMBIO DESC
-                    ) AS RN
-                FROM RVD.NOVEDADCARGADOCENTE NOCD
-                WHERE NOCD.NOCD_ESTADONOVEDAD = '1'
-            ),
-            CARGAS_RESUELTAS AS (
-                SELECT
-                    CADO.CADO_ID,
-
-                    COALESCE(NOCD.PEGE_ID, CADO.PEGE_ID) AS PEGE_ID,
-                    COALESCE(NOCD.MOCO_ID, CADO.MOCO_ID) AS MOCO_ID,
-                    COALESCE(NOCD.CACA_ID, CADO.CACA_ID) AS CACA_ID,
-
-                    COALESCE(NOCD.NOCD_FECHAINICIO, CADO.CADO_FECHAINICIO) AS CADO_FECHAINICIO,
-                    COALESCE(NOCD.NOCD_FECHAFIN, CADO.CADO_FECHAFIN) AS CADO_FECHAFIN,
-                    COALESCE(NOCD.NOCD_SALARIO, CADO.CADO_SALARIO) AS CADO_SALARIO,
-                    COALESCE(NOCD.NOCD_VALORHORA, CADO.CADO_VALORHORA) AS CADO_VALORHORA,
-                    COALESCE(NOCD.NOCD_PUNTOS, CADO.CADO_PUNTOS) AS CADO_PUNTOS,
-                    COALESCE(NOCD.NOCD_VALORPUNTO, CADO.CADO_VALORPUNTO) AS CADO_VALORPUNTO,
-                    COALESCE(NOCD.NOCD_SEMANAS, CADO.CADO_SEMANAS) AS CADO_SEMANAS,
-                    COALESCE(NOCD.NOCD_HORAS, CADO.CADO_HORAS) AS CADO_HORAS,
-                    COALESCE(NOCD.NOCD_ONCEMESES, CADO.CADO_ONCEMESES) AS CADO_ONCEMESES,
-
-                    CADO.CADO_ESTADO AS CADO_ESTADO,
-                    NOCD.NOCD_ID
-
-                FROM RVD.CARGADOCENTE CADO
-
-                LEFT JOIN NOVEDADES_VALIDAS NOCD
-                    ON NOCD.CADO_ID = CADO.CADO_ID
-                    AND NOCD.RN = 1
-
-                WHERE CADO.CARG_ID = :idCarga
-                    AND NVL(
-                        NOCD.NOCD_ESTADOELIMINADO,
-                        '0'
-                    ) = '0'
-                
-                AND CADO.CADO_ESTADO = '4'
-            )
-            
-            SELECT
-                PEGE.PEGE_ID AS idPersonaGeneral,
-                PEGE.PEGE_DOCUMENTOIDENTIDAD AS documento,
-                TRIM(
-                    TRIM(
-                        PENG.PENG_PRIMERNOMBRE
-                        || ' '
-                        || PENG.PENG_SEGUNDONOMBRE
-                    )
-                    || ' ' ||
-                    TRIM(
-                        PENG.PENG_PRIMERAPELLIDO
-                        || ' '
-                        || PENG.PENG_SEGUNDOAPELLIDO
-                    )
-                ) AS nombreCompleto,
-
-                CR.CADO_ID AS idCargaDocente,
-                CR.CADO_ESTADO AS estado,
-                CR.MOCO_ID AS idModalidadContratacion,
-                MOCO.MOCO_NOMBRE AS modalidadContratacion,
-                CR.CACA_ID AS idCategoriaCatedratico,
-                CACA.CACA_DESCRIPCION AS categoria,
-                CR.CADO_PUNTOS AS puntos,
-                CR.CADO_VALORPUNTO AS valorPunto,
-                CR.CADO_SALARIO AS salario,
-                CR.CADO_VALORHORA AS valorHora,
-                CR.CADO_FECHAINICIO AS fechaInicio,
-                CR.CADO_FECHAFIN AS fechaFin,
-                CR.CADO_SEMANAS AS semanas,
-                CR.CADO_HORAS AS horas,
-                CR.CADO_ONCEMESES AS onceMeses,
-                RECA.RECA_FORMAPAGO AS formaPago,
-
-                CASE
-                    -- Hay novedad valida y tiene detalles esa novedad
-                    WHEN CR.NOCD_ID IS NOT NULL
-                        AND EXISTS (
-                            SELECT 1
-                            FROM RVD.DETALLENOVEDADCARGADOCENTE DNCD
-                            WHERE DNCD.NOCD_ID = CR.NOCD_ID
-                        )
-                    THEN 1
-
-                    -- Hay novedad valida, no tiene detalles esa novedad, pero tiene vigentes de otra novedad de la misma carga
-                    WHEN CR.NOCD_ID IS NOT NULL
-                        AND EXISTS (
-                            SELECT 1
-                            FROM RVD.DETALLENOVEDADCARGADOCENTE DNCD
-                            INNER JOIN RVD.NOVEDADCARGADOCENTE NOCD
-                                ON NOCD.NOCD_ID = DNCD.NOCD_ID
-                            WHERE NOCD.CADO_ID = CR.CADO_ID
-                                AND NOCD.NOCD_ID <> CR.NOCD_ID
-                                AND DNCD.DNCD_VIGENTE = '1'
-                        )
-                    THEN 1
-
-                    -- Finalmente comprueba si hay detalles en la carga docente original
-                    WHEN EXISTS (
-                        SELECT 1
-                        FROM RVD.DETALLECARGADOCENTE DECD
-                        WHERE DECD.CADO_ID = CR.CADO_ID
-                    )
-                    THEN 1
-                    ELSE 0
-                END AS tieneActividades
-
-            FROM CARGAS_RESUELTAS CR
-
-            LEFT JOIN GENERAL.PERSONAGENERAL PEGE
-                ON PEGE.PEGE_ID = CR.PEGE_ID
-
-            LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
-                ON PENG.PEGE_ID = PEGE.PEGE_ID
-            
-            LEFT JOIN CONTRATOS.MODALIDADCONTRATACION MOCO
-                ON MOCO.MOCO_ID = CR.MOCO_ID
-
-            LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
-                ON CACA.CACA_ID = CR.CACA_ID
-
-            LEFT JOIN RVD.RESTRICCIONCARGA RECA
-                ON RECA.MOCO_ID = CR.MOCO_ID
-
-            ORDER BY
-                CASE
-                    WHEN PEGE.PEGE_ID IS NULL THEN 1
-                    WHEN TRIM(
-                        TRIM(
-                            PENG.PENG_PRIMERNOMBRE
-                            || ' '
-                            || PENG.PENG_SEGUNDONOMBRE
-                        )
-                        || ' ' ||
-                        TRIM(
-                            PENG.PENG_PRIMERAPELLIDO
-                            || ' '
-                            || PENG.PENG_SEGUNDOAPELLIDO
-                        )
-                    ) IS NULL
-                    THEN 1
-                    ELSE 0
-                END,
-
-                UPPER(
-                    TRIM(
-                        TRIM(
-                            PENG.PENG_PRIMERNOMBRE
-                            || ' '
-                            || PENG.PENG_SEGUNDONOMBRE
-                        )
-                        || ' ' ||
-                        TRIM(
-                            PENG.PENG_PRIMERAPELLIDO
-                            || ' '
-                            || PENG.PENG_SEGUNDOAPELLIDO
-                        )
-                    )
-                ) NULLS LAST
-            """, nativeQuery = true)
-    List<DocentePreasignacionReporteProjection> findCdpProfessorsByCarga(
-        @Param("idCarga") Long idCarga
-    );
 
     @Query(value = """
             WITH NOVEDADES_VALIDAS AS (
@@ -1610,10 +1463,18 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
             FROM RVDIES.CARGADOCENTE CADO
             INNER JOIN RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
                 ON TIVC.TIVC_ID = CADO.TIVC_ID
+            LEFT JOIN RVDIES.CONVOCATORIA CONV
+                ON CONV.CONV_ID = TIVC.CONV_ID
+            LEFT JOIN ACADEMICO.PERIODOUNIVERSIDAD PEUN
+                ON PEUN.PEUN_ID = CONV.PEUN_ID
             WHERE CADO.COOR_ID = :idCoordinacion
                 AND TIVC.CONV_ID = :idConvocatoria
                 AND NVL(CADO.CADO_VIGENTE, '1') = '1'
                 AND NVL(CADO.CADO_ESNOVEDAD, '0') <> '1'
+                AND NOT (
+                    NVL(CADO.CADO_ONCEMESES, '0') = '1'
+                    AND TRIM(PEUN.PEUN_PERIODO) = '2'
+                )
             """, nativeQuery = true)
     TotalCargaProjection findTotalsByCoordinacionAndConvocatoria(
             @Param("idCoordinacion") Long idCoordinacion,

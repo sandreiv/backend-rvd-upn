@@ -264,8 +264,6 @@
                         <tr>
                             <th>FORMACIÓN Y APRENDIZAJE DIRECTO</th>
                             <th>FORMACIÓN Y APRENDIZAJE INDIRECTO</th>
-                            <th>CIENCIA TECNOLOGÍA E INNOVACIÓN</th>
-                            <th>INTERACCIÓN SOCIAL UNIVERSITARIA</th>
                             <th>ADMINISTRACIÓN ACADÉMICA</th>
                         </tr>
                     </thead>
@@ -273,8 +271,6 @@
                         <tr>
                             <td th:text="${fmt.horas(ant != null ? ant.horasPorTipo() : null, 'FAD')}"></td>
                             <td th:text="${fmt.horas(ant != null ? ant.horasPorTipo() : null, 'FAI')}"></td>
-                            <td th:text="${fmt.horas(ant != null ? ant.horasPorTipo() : null, 'CTEI')}"></td>
-                            <td th:text="${fmt.horas(ant != null ? ant.horasPorTipo() : null, 'ISU')}"></td>
                             <td th:text="${fmt.horas(ant != null ? ant.horasPorTipo() : null, 'AC')}"></td>
                         </tr>
                     </tbody>
@@ -321,8 +317,6 @@
                         <tr>
                             <th>FORMACIÓN Y APRENDIZAJE DIRECTO</th>
                             <th>FORMACIÓN Y APRENDIZAJE INDIRECTO</th>
-                            <th>CIENCIA TECNOLOGÍA E INNOVACIÓN</th>
-                            <th>INTERACCIÓN SOCIAL UNIVERSITARIA</th>
                             <th>ADMINISTRACIÓN ACADÉMICA</th>
                         </tr>
                     </thead>
@@ -330,8 +324,6 @@
                         <tr>
                             <td th:text="${fmt.horas(act != null ? act.horasPorTipo() : null, 'FAD')}"></td>
                             <td th:text="${fmt.horas(act != null ? act.horasPorTipo() : null, 'FAI')}"></td>
-                            <td th:text="${fmt.horas(act != null ? act.horasPorTipo() : null, 'CTEI')}"></td>
-                            <td th:text="${fmt.horas(act != null ? act.horasPorTipo() : null, 'ISU')}"></td>
                             <td th:text="${fmt.horas(act != null ? act.horasPorTipo() : null, 'AC')}"></td>
                         </tr>
                     </tbody>
