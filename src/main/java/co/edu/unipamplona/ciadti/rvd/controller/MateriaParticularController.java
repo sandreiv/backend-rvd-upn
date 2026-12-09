@@ -182,19 +182,19 @@ public class MateriaParticularController {
 
 
     @Operation(
-            summary = "Busca materias de un programa académico"
-    )
-    @GetMapping("/subjects")
-    public ResponseEntity<List<MateriaParticularMateriaDTO>>
-            searchSubjects(
+                summary = "Busca materias académicas"
+        )
+        @GetMapping("/subjects")
+        public ResponseEntity<List<MateriaParticularMateriaDTO>>
+                searchSubjects(
 
-                    @RequestParam Long idPrograma,
+                        @RequestParam(required = false)
+                        Long idPrograma,
 
-                    @RequestParam(
-                            defaultValue = ""
-                    ) String term
+                        @RequestParam(defaultValue = "")
+                        String term
 
-            ) {
+                ) {
 
         return ResponseEntity.ok(
 
@@ -207,6 +207,6 @@ public class MateriaParticularController {
                 )
 
         );
-    }
+   }
 
 }
