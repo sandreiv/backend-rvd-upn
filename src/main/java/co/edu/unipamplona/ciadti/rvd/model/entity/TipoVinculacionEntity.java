@@ -1,6 +1,7 @@
 package co.edu.unipamplona.ciadti.rvd.model.entity;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.util.Date;
 
 import jakarta.persistence.Column;
@@ -11,10 +12,35 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.NamedStoredProcedureQuery;
+import jakarta.persistence.ParameterMode;
+import jakarta.persistence.StoredProcedureParameter;
 import jakarta.persistence.Table;
+
 import lombok.Getter;
 import lombok.Setter;
+
+@NamedStoredProcedureQuery(
+    name = "TipoVinculacionEntity.deleteByProcedure",
+    procedureName = "RVDIES.PR_RVD_D_TIPOVINCULACION",
+    parameters = {
+        @StoredProcedureParameter(
+            name = "P_TIVI_ID",
+            mode = ParameterMode.IN,
+            type = Long.class
+        ),
+        @StoredProcedureParameter(
+            name = "P_TIVI_REGISTRADOPOR",
+            mode = ParameterMode.IN,
+            type = String.class
+        ),
+        @StoredProcedureParameter(
+            name = "P_EXITO",
+            mode = ParameterMode.OUT,
+            type = BigDecimal.class
+        )
+    }
+)
 
 @Getter
 @Setter
@@ -58,11 +84,19 @@ public class TipoVinculacionEntity implements Serializable, Cloneable {
     private Date fechaCambio;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "CLDO_ID", insertable = false, updatable = false)
+    @JoinColumn(
+        name = "CLDO_ID",
+        insertable = false,
+        updatable = false
+    )
     private ClasificacionDocenteEntity clasificacionDocente;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "DEDO_ID", insertable = false, updatable = false)
+    @JoinColumn(
+        name = "DEDO_ID",
+        insertable = false,
+        updatable = false
+    )
     private DedicacionDocenteEntity dedicacionDocente;
 
     @Override

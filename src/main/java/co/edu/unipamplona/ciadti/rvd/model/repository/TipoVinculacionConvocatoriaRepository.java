@@ -1,6 +1,7 @@
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -11,6 +12,10 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEnt
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoVinculacionListaProjection;
 
 public interface TipoVinculacionConvocatoriaRepository extends JpaRepository<TipoVinculacionConvocatoriaEntity, Long> {
+
+    Optional<TipoVinculacionConvocatoriaEntity> findFirstByIdConvocatoriaAndIdTipoVinculacion(
+            Long idConvocatoria,
+            Long idTipoVinculacion);
 
     @Query(value = """
             SELECT

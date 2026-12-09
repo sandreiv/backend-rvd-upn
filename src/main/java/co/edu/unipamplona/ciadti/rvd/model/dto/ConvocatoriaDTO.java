@@ -23,6 +23,7 @@ public record ConvocatoriaDTO(
     Date fechaFin,
     String esIntersemestral,
     String periodoUniversidad,
-    String nombreCompleto
+    String nombreCompleto,
+    PeriodoUniversidadDTO periodo
 ) {}
 /* 03/06/2026 @:Sebastian Jaimes */

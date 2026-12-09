@@ -10,15 +10,15 @@
  * 31/08/2026 - Sebastian Jaimes - Grupos y cupos para reporte PDF
  * 29/09/2026 - Resumen de horas para novedad con fallback
  * 06/10/2026 - Andrés Hernández - Correción al mostrar detalles de proyectos dentro del resumen de novedad
- * 06/10/2026 - Andrés Hernández - Uso de detalles efectivos para generar el CDP
  * 07/10/2026 - Andrés Hernández - Adición de detalles efectivos como método general
- * 08/10/2026 - Andrés Hernández - Uso de detalles aprobados para generar el CDP
  * 08/10/2026 - Sebastian Jaimes - Detalles vigentes PTD (DNCD_VIGENTE = 1 o carga)
  * 17/11/2026 - Carga titular por grupo dentro de la convocatoria.
  * 17/11/2026 - Materias de la carga con programa y centro de costo del programa.
  * 17/11/2026 - Borrado de los detalles de una carga docente.
  * 26/11/2026 - Horas por tipo de actividad de la coordinación en una convocatoria.
  * 26/11/2026 - La consulta de horas incluye los padres para armar el árbol.
+ * 03/12/2026 - Horas de las actividades de una carga para liquidar cátedra.
+ * 07/12/2026 - Las horas de presupuesto excluyen once meses heredados en el segundo periodo.
  */
 
 package co.edu.unipamplona.ciadti.rvd.model.repository;
@@ -43,7 +43,6 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.projection.HorasActividadP
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.HorasCodigoActividadReporteProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.HorasProgramaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleNovedadResumenProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetallesCdpReporteProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalHorasPreasignacionProjection;
 
 public interface DetalleCargaDocenteRepository
@@ -231,6 +230,15 @@ public interface DetalleCargaDocenteRepository
             """, nativeQuery = true)
     List<DetalleCargaDocenteCargaProjection> findDetalleByIdCargaDocente(
             @Param("idCargaDocente") Long idCargaDocente);
+
+    // Suma de actividades de la carga. Cátedra liquida estas horas, no CADO_HORAS (tope del tipo).
+    @Query(value = """
+            SELECT decd.DECD_HORAS
+            FROM RVDIES.DETALLECARGADOCENTE decd
+            WHERE decd.CADO_ID = :idCargaDocente
+            ORDER BY decd.DECD_ID
+            """, nativeQuery = true)
+    List<String> findHorasByIdCargaDocente(@Param("idCargaDocente") Long idCargaDocente);
 
     @Query(value = """
             SELECT
@@ -451,27 +459,6 @@ public interface DetalleCargaDocenteRepository
             @Param("idCargaDocente") Long idCargaDocente,
             @Param("idCoordinacion") Long idCoordinacion);
 
-    @Query(value = """
-            SELECT COUNT(1)
-            FROM RVD.DETALLECARGADOCENTE DECD
-            INNER JOIN RVD.RELACIONCARGAPROYECTO RECP
-                ON RECP.DECD_ID = DECD.DECD_ID
-            LEFT JOIN RVD.TIPOACTIVIDADES TIAC
-                ON TIAC.TIAC_ID = DECD.TIAC_ID
-            LEFT JOIN RVD.TIPOACTIVIDADES TIAC_PADRE
-                ON TIAC_PADRE.TIAC_ID = TIAC.TIAC_IDPADRE
-            WHERE DECD.CADO_ID = :idCargaDocente
-            AND NVL(
-                    TO_NUMBER(
-                        REPLACE(TRIM(DECD.DECD_HORAS), ',', '.')
-                        DEFAULT 0 ON CONVERSION ERROR
-                    ),
-                    0
-            ) > 0
-            """, nativeQuery = true)
-    int countCteiOrIsuProjectAssociationsByCargaDocente(
-            @Param("idCargaDocente") Long idCargaDocente);
-
     List<DetalleCargaDocenteEntity> findAllByIdCargaDocente(
             Long idCargaDocente);
 
@@ -538,118 +525,6 @@ public interface DetalleCargaDocenteRepository
             """, nativeQuery = true)
     List<DetalleNovedadResumenProjection> findResumenByIdCargaDocente(
             @Param("idCargaDocente") Long idCargaDocente);
-
-    @Query(value = """
-            WITH NOVEDADES_VALIDAS AS (
-                SELECT
-                    NOCD.*,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY NOCD.CADO_ID
-                        ORDER BY NOCD.NOCD_FECHACAMBIO DESC
-                    ) AS RN
-                FROM RVD.NOVEDADCARGADOCENTE NOCD
-                WHERE NOCD.NOCD_ESTADONOVEDAD = '1'
-            ),
-            CARGAS_RESUELTAS AS (
-                SELECT
-                    CADO.CADO_ID,
-                    NOCD.NOCD_ID
-                FROM RVD.CARGADOCENTE CADO
-
-                LEFT JOIN NOVEDADES_VALIDAS NOCD
-                    ON NOCD.CADO_ID = CADO.CADO_ID
-                    AND NOCD.RN = 1
-
-                WHERE CADO.CARG_ID = :idCarga
-                    AND NVL(NOCD.NOCD_ESTADOELIMINADO, '0') = '0'
-            ),
-            DETALLES_VIGENTES_NOVEDAD AS (
-                SELECT
-                    CR.CADO_ID AS idCargaDocente,
-                    DNCD.DNCD_ID AS idDetalle,
-                    DNCD.DNCD_HORAS AS horas,
-                    DNCD.TIAC_ID AS idTipoActividad,
-                    DNCD.PROG_ID AS idPrograma,
-                    DNCD.GRUP_ID AS idGrupo,
-                    DNCD.CECO_ID AS idCentroCosto,
-                    GRUP.GRUP_CUPOS AS cupos
-                
-                FROM CARGAS_RESUELTAS CR
-
-                INNER JOIN RVD.NOVEDADCARGADOCENTE NOCD
-                    ON NOCD.CADO_ID = CR.CADO_ID
-                
-                INNER JOIN RVD.DETALLENOVEDADCARGADOCENTE DNCD
-                    ON DNCD.NOCD_ID = NOCD.NOCD_ID
-
-                LEFT JOIN RVD.TIPOACTIVIDADES TIAC
-                    ON TIAC.TIAC_ID = DNCD.TIAC_ID
-
-                LEFT JOIN RVD.TIPOACTIVIDADES TIAC_PADRE
-                    ON TIAC_PADRE.TIAC_ID = TIAC.TIAC_IDPADRE
-
-                LEFT JOIN ACADEMICO.GRUPO GRUP
-                    ON GRUP.GRUP_ID = DNCD.GRUP_ID
-                
-                WHERE CR.NOCD_ID IS NOT NULL
-                    AND DNCD.DNCD_VIGENTE = '1'
-            ),
-            DETALLES_ORIGINALES AS (
-                SELECT
-                    CR.CADO_ID AS idCargaDocente,
-                    DECD.DECD_ID AS idDetalle,
-                    DECD.DECD_HORAS AS horas,
-                    DECD.TIAC_ID AS idTipoActividad,
-                    DECD.PROG_ID AS idPrograma,
-                    DECD.GRUP_ID AS idGrupo,
-                    DECD.CECO_ID AS idCentroCosto,
-                    GRUP.GRUP_CUPOS AS cupos
-                
-                FROM CARGAS_RESUELTAS CR
-
-                INNER JOIN RVD.DETALLECARGADOCENTE DECD
-                    ON DECD.CADO_ID = CR.CADO_ID
-
-                LEFT JOIN RVD.TIPOACTIVIDADES TIAC
-                    ON TIAC.TIAC_ID = DECD.TIAC_ID
-
-                LEFT JOIN RVD.TIPOACTIVIDADES TIAC_PADRE
-                    ON TIAC_PADRE.TIAC_ID = TIAC.TIAC_IDPADRE
-
-                LEFT JOIN ACADEMICO.GRUPO GRUP
-                    ON GRUP.GRUP_ID = DECD.GRUP_ID
-                
-                WHERE NOT EXISTS (
-                    SELECT 1
-                    FROM DETALLES_VIGENTES_NOVEDAD DVN
-                    WHERE DVN.idCargaDocente = CR.CADO_ID
-                )
-            ),
-            DETALLES_EFECTIVOS AS (
-                SELECT *
-                FROM DETALLES_VIGENTES_NOVEDAD
-
-                UNION ALL
-
-                SELECT *
-                FROM DETALLES_ORIGINALES
-            )
-
-            SELECT
-                idCargaDocente,
-                idDetalle,
-                horas,
-                idTipoActividad,
-                idPrograma,
-                idGrupo,
-                idCentroCosto,
-                codigoPadre,
-                cupos
-            FROM DETALLES_EFECTIVOS
-            ORDER BY idCargaDocente
-            """, nativeQuery = true)
-    List<DetallesCdpReporteProjection> findCdpDetailsByCarga(
-            @Param("idCarga") Long idCarga);
 
     @Query(value = """
             WITH DETALLES_NOVEDAD AS (
@@ -809,10 +684,18 @@ public interface DetalleCargaDocenteRepository
                     ON TIVC.TIVC_ID = CADO.TIVC_ID
                 INNER JOIN RVDIES.DETALLECARGADOCENTE DECD
                     ON DECD.CADO_ID = CADO.CADO_ID
+                LEFT JOIN RVDIES.CONVOCATORIA CONV
+                    ON CONV.CONV_ID = TIVC.CONV_ID
+                LEFT JOIN ACADEMICO.PERIODOUNIVERSIDAD PEUN
+                    ON PEUN.PEUN_ID = CONV.PEUN_ID
                 WHERE CADO.COOR_ID = :idCoordinacion
                     AND TIVC.CONV_ID = :idConvocatoria
                     AND NVL(CADO.CADO_VIGENTE, '1') = '1'
                     AND NVL(CADO.CADO_ESNOVEDAD, '0') <> '1'
+                    AND NOT (
+                        NVL(CADO.CADO_ONCEMESES, '0') = '1'
+                        AND TRIM(PEUN.PEUN_PERIODO) = '2'
+                    )
                     AND DECD.TIAC_ID IS NOT NULL
                 GROUP BY
                     DECD.TIAC_ID

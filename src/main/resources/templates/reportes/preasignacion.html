@@ -179,8 +179,6 @@
                     <th style="width:3%">Cupos</th>
                     <th style="width:3%">FAD</th>
                     <th style="width:3%">FAI</th>
-                    <th style="width:3%">CTEI</th>
-                    <th style="width:3%">ISU</th>
                     <th style="width:3%">AC</th>
                     <th style="width:7%">Valor contrato</th>
                     <th style="width:7%">Prestaciones</th>
@@ -189,7 +187,7 @@
             </thead>
             <tbody>
                 <tr th:if="${modalidad.docentes() == null or modalidad.docentes().isEmpty()}">
-                    <td colspan="21" class="center">Sin docentes en esta modalidad</td>
+                    <td colspan="19" class="center">Sin docentes en esta modalidad</td>
                 </tr>
                 <tr th:each="docente : ${modalidad.docentes()}">
                     <td class="nombre" th:text="${fmt.text(docente.nombreCompleto())}"></td>
@@ -208,8 +206,6 @@
                     <td class="center" th:text="${fmt.entero(docente.cupos())}"></td>
                     <td class="num" th:text="${fmt.horasCodigo(docente, 'FAD')}"></td>
                     <td class="num" th:text="${fmt.horasCodigo(docente, 'FAI')}"></td>
-                    <td class="num" th:text="${fmt.horasCodigo(docente, 'CTEI')}"></td>
-                    <td class="num" th:text="${fmt.horasCodigo(docente, 'ISU')}"></td>
                     <td class="num" th:text="${fmt.horasCodigo(docente, 'AC')}"></td>
                     <td class="money"
                         th:text="${docente.valorContratacion() != null ? fmt.money(docente.valorContratacion().valorContrato()) : ''}"></td>
@@ -222,7 +218,7 @@
                     th:if="${modalidad.totales() != null and modalidad.docentes() != null and !modalidad.docentes().isEmpty()}">
                     <td colspan="10">TOTAL DE LA MODALIDAD</td>
                     <td class="num" th:text="${fmt.number(modalidad.totales().totalHoras())}"></td>
-                    <td colspan="7"></td>
+                    <td colspan="5"></td>
                     <td class="money" th:text="${fmt.money(modalidad.totales().totalContratos())}"></td>
                     <td class="money" th:text="${fmt.money(modalidad.totales().totalPrestaciones())}"></td>
                     <td class="money" th:text="${fmt.money(modalidad.totales().total())}"></td>

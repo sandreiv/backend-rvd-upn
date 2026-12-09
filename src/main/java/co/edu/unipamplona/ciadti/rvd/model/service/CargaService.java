@@ -34,6 +34,7 @@
  * 02/12/2026 - La funcionalidad de carga usa el perfil Director en estados siguientes y cambio.
  * 03/12/2026 - Los estados siguientes salen de una consulta por perfil y persona en sesión.
  * 03/12/2026 - La transición de estado delega en el servicio compartido por perfil.
+ * 07/12/2026 - Herencia de docentes de once meses al abrir la coordinación en el segundo periodo.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service;
 
@@ -119,6 +120,8 @@ public interface CargaService {
     void unlinkSharedProfessor(Long idCargaDocente, Long idCoordinacion);
 
     void addProfessor(CargaDocenteFormularioDTO dto);
+
+    void inheritOnceMesesProfessors(Long idCoordinacion, Long idConvocatoria);
 
     List<EstadoDTO> listNextLoadStates(Long idEstado);
 

@@ -8,7 +8,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.ConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PeriodoUniversidadEntity;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = PeriodoUniversidadMapper.class)
 public interface ConvocatoriaMapper {
 
     @Mapping(source = "convocatoria.id", target = "id")
@@ -21,6 +21,7 @@ public interface ConvocatoriaMapper {
     @Mapping(source = "convocatoria.estado", target = "estado")
     @Mapping(source = "convocatoria.idRelacion", target = "idRelacion")
     @Mapping(source = "convocatoria.esIntersemestral", target = "esIntersemestral")
+    @Mapping(source = "convocatoria.periodoUniversidad", target = "periodo")
     @Mapping(target = "nombreCompleto", ignore = true)
     ConvocatoriaDTO toListDto(ConvocatoriaEntity convocatoria);
 

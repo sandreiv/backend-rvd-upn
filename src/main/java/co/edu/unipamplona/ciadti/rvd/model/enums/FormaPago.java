@@ -13,23 +13,42 @@ import org.springframework.http.HttpStatus;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 
+import lombok.Getter;
+
+@Getter
 public enum FormaPago {
-    CATEDRA,
-    SALARIO;
+
+    CATEDRA("Cátedra"),
+
+    SALARIO("Salario");
+
+    private final String descripcion;
+
+    FormaPago(String descripcion) {
+        this.descripcion = descripcion;
+    }
 
     public static FormaPago from(String value) {
+
         if (value == null || value.isBlank()) {
+
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
                     "El tipo de vinculación no tiene forma de pago.");
         }
+
         String normalizado = value.trim().toUpperCase();
+
         try {
+
             return FormaPago.valueOf(normalizado);
+
         } catch (IllegalArgumentException ex) {
+
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
-                    "La forma de pago no está configurada: " + value.trim());
+                    "La forma de pago no está configurada: "
+                            + value.trim());
         }
     }
 }
