@@ -472,92 +472,122 @@ public class MateriaParticularServiceImpl
      * BUSCAR MATERIAS DE UN PROGRAMA
      */
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<MateriaParticularMateriaDTO> searchSubjects(
-
-            Long idPrograma,
-
-            String term
-
-    ) {
-
-        validateId(idPrograma);
+   @Override
+   @Transactional(readOnly = true)
+        public List<MateriaParticularMateriaDTO> searchSubjects(
+                Long idPrograma,
+                String term
+        ) {
 
         String search = validateSearchTerm(term);
 
         if (search.length() < MIN_SEARCH_LENGTH) {
 
-            return List.of();
-        }
-
-        if (!programaRepository.existsById(idPrograma)) {
-
-            throw new ApiException(
-
-                    HttpStatus.NOT_FOUND,
-
-                    "El programa académico seleccionado no existe."
-
-            );
+                return List.of();
         }
 
         Map<Long, MateriaParticularMateriaDTO> materias =
                 new LinkedHashMap<>();
 
+        // Busqueda general, sin programa academico.
+
+        if (idPrograma == null) {
+
+                for (var materia :
+                        materiaRepository.searchAdministrationSubjects(search)) {
+
+                Long codigo = parseAcademicCode(
+                        materia.getCodigoMateria()
+                );
+
+                if (codigo == null
+                        || codigo > 9_007_199_254_740_991L) {
+
+                        continue;
+                }
+
+                materias.putIfAbsent(
+
+                        codigo,
+
+                        new MateriaParticularMateriaDTO(
+                                codigo,
+                                materia.getLabel()
+                        )
+                );
+
+                if (materias.size() >= MAX_SEARCH_RESULTS) {
+
+                        break;
+                }
+                }
+
+                return List.copyOf(materias.values());
+        }
+
+        // Busqueda por programa academico.
+
+        validateId(idPrograma);
+
+        if (!programaRepository.existsById(idPrograma)) {
+
+                throw new ApiException(
+
+                        HttpStatus.NOT_FOUND,
+
+                        "El programa académico seleccionado no existe."
+
+                );
+        }
+
         for (var materia :
                 materiaRepository.findByPrograma(idPrograma)) {
 
-            Long codigo = parseAcademicCode(
+                Long codigo = parseAcademicCode(
+                        materia.getCodigoMateria()
+                );
 
-                    materia.getCodigoMateria()
-
-            );
-
-            // Omitir códigos que no pueden conservarse
-            // correctamente en una columna NUMBER.
-
-            if (codigo == null) {
+                if (codigo == null
+                        || codigo > 9_007_199_254_740_991L) {
 
                 continue;
-            }
+                }
 
-            boolean matches =
+                boolean matches =
 
-                    normalize(
-                            materia.getNombre()
-                    ).contains(search)
+                        normalize(
+                                materia.getNombre()
+                        ).contains(search)
 
-                    || String.valueOf(codigo)
-                            .contains(search);
+                        || String.valueOf(codigo)
+                                .contains(search);
 
-            if (!matches) {
+                if (!matches) {
 
                 continue;
-            }
+                }
 
-            materias.putIfAbsent(
+                materias.putIfAbsent(
 
-                    codigo,
+                        codigo,
 
-                    new MateriaParticularMateriaDTO(
+                        new MateriaParticularMateriaDTO(
 
-                            codigo,
+                                codigo,
 
-                            materia.getNombre()
+                                materia.getNombre()
 
-                    )
+                        )
+                );
 
-            );
-
-            if (materias.size() >= MAX_SEARCH_RESULTS) {
+                if (materias.size() >= MAX_SEARCH_RESULTS) {
 
                 break;
-            }
+                }
         }
 
         return List.copyOf(materias.values());
-    }
+     }
 
 
     /*
@@ -579,16 +609,16 @@ public class MateriaParticularServiceImpl
             );
         }
 
-        if (dto.codigoMateria() == null
-                || dto.codigoMateria() <= 0) {
+        if (dto.idPrograma() != null
+                && dto.idPrograma() <= 0) {
 
-            throw new ApiException(
+        throw new ApiException(
 
-                    HttpStatus.BAD_REQUEST,
+                HttpStatus.BAD_REQUEST,
 
-                    "Debe seleccionar una materia académica válida."
+                "El programa académico seleccionado no es válido."
 
-            );
+        );
         }
 
         if (dto.idPrograma() == null
@@ -633,26 +663,51 @@ public class MateriaParticularServiceImpl
      */
 
     private void validateAcademicReferences(
-            MateriaParticularFormularioDTO dto
-    ) {
+                MateriaParticularFormularioDTO dto
+        ) {
+
+        String codigoMateria =
+                String.valueOf(dto.codigoMateria());
+
+        // La materia siempre es obligatoria.
+
+        if (!materiaRepository.existsById(codigoMateria)) {
+
+                throw new ApiException(
+
+                        HttpStatus.NOT_FOUND,
+
+                        "La materia académica seleccionada no existe."
+
+                );
+        }
+
+        // El programa academico es opcional.
+
+        if (dto.idPrograma() == null) {
+
+                return;
+        }
+
+        // Si se selecciona un programa, debe existir.
 
         if (!programaRepository.existsById(
                 dto.idPrograma()
         )) {
 
-            throw new ApiException(
+                throw new ApiException(
 
-                    HttpStatus.NOT_FOUND,
+                        HttpStatus.NOT_FOUND,
 
-                    "El programa académico seleccionado no existe."
+                        "El programa académico seleccionado no existe."
 
-            );
+                );
         }
 
-        String codigoMateria =
-                String.valueOf(dto.codigoMateria());
+        // Validar que la materia pertenezca al programa.
 
         boolean materiaPerteneceAlPrograma =
+
                 materiaRepository
 
                         .findByPrograma(dto.idPrograma())
@@ -671,15 +726,15 @@ public class MateriaParticularServiceImpl
 
         if (!materiaPerteneceAlPrograma) {
 
-            throw new ApiException(
+                throw new ApiException(
 
-                    HttpStatus.BAD_REQUEST,
+                        HttpStatus.BAD_REQUEST,
 
-                    "La materia seleccionada no pertenece al programa académico."
+                        "La materia seleccionada no pertenece al programa académico."
 
-            );
+                );
         }
-    }
+     }
 
 
     /*

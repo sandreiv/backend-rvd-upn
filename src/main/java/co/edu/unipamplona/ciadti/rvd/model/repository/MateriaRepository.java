@@ -211,4 +211,40 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
             ORDER BY PEMA.PEMA_PERIODO, MATE.MATE_NOMBRE
             """, nativeQuery = true)
     List<MateriaPensumProjection> findEducationalPracticeByIdPensum(@Param("idPensum") Long idPensum);
+
+    @Query(value = """
+            SELECT
+                MATE.MATE_CODIGOMATERIA AS codigoMateria,
+                MATE.MATE_NOMBRE AS label
+            FROM ACADEMICO.MATERIA MATE
+            WHERE MATE.MATE_NOMBRE IS NOT NULL
+            AND REGEXP_LIKE(
+                MATE.MATE_CODIGOMATERIA,
+                '^[1-9][0-9]{0,15}$'
+            )
+            AND (
+                INSTR(
+                    UPPER(
+                        TRANSLATE(
+                            MATE.MATE_NOMBRE,
+                            'ÁÉÍÓÚÜÑáéíóúüñ',
+                            'AEIOUUNaeiouun'
+                        )
+                    ),
+                    UPPER(:term)
+                ) > 0
+                OR INSTR(
+                    MATE.MATE_CODIGOMATERIA,
+                    :term
+                ) > 0
+            )
+            ORDER BY
+                MATE.MATE_NOMBRE,
+                MATE.MATE_CODIGOMATERIA
+            FETCH FIRST 50 ROWS ONLY
+            """, nativeQuery = true)
+    List<MateriaCatalogoAdministracionProjection>
+            searchAdministrationSubjects(
+                    @Param("term") String term
+            );
 }
