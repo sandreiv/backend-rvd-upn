@@ -1,12 +1,80 @@
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.List;
+import java.util.Optional;
+import java.math.BigDecimal;
+
+import org.springframework.data.jpa.repository.query.Procedure;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
+
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
 
-public interface TipoVinculacionRepository extends JpaRepository<TipoVinculacionEntity, Long> {
+public interface TipoVinculacionRepository
+        extends JpaRepository<TipoVinculacionEntity, Long> {
 
-    @Query("SELECT t FROM TipoVinculacionEntity t LEFT JOIN FETCH t.clasificacionDocente LEFT JOIN FETCH t.dedicacionDocente ORDER BY t.id ASC")
+    @Query("""
+            SELECT t
+            FROM TipoVinculacionEntity t
+            LEFT JOIN FETCH t.clasificacionDocente
+            LEFT JOIN FETCH t.dedicacionDocente
+            ORDER BY t.id ASC
+            """)
     List<TipoVinculacionEntity> findAllWithDetails();
+
+    List<TipoVinculacionEntity> findAllByOrderByIdAsc();
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT t
+            FROM TipoVinculacionEntity t
+            WHERE t.id = :id
+            """)
+    Optional<TipoVinculacionEntity> findByIdForUpdate(
+            @Param("id") Long id
+    );
+
+    List<TipoVinculacionEntity>
+            findAllByIdClasificacionDocenteAndIdDedicacionDocente(
+                    Long idClasificacionDocente,
+                    Long idDedicacionDocente
+            );
+
+    @Query("""
+            SELECT COUNT(t)
+            FROM TipoVinculacionConvocatoriaEntity t
+            WHERE t.idTipoVinculacion = :id
+            """)
+    long countAssociatedCalls(
+            @Param("id") Long id
+    );
+
+    @Query("""
+            SELECT COUNT(v)
+            FROM VinculacionActividadesEntity v
+            WHERE v.idTipoVinculacion = :id
+            """)
+    long countAssociatedActivities(
+            @Param("id") Long id
+    );
+
+    @Query("""
+            SELECT COUNT(r)
+            FROM RestriccionActividadesEntity r
+            WHERE r.idTipoVinculacion = :id
+            """)
+    long countAssociatedRestrictions(
+            @Param("id") Long id
+    );
+
+    @Procedure(name = "TipoVinculacionEntity.deleteByProcedure")
+    BigDecimal deleteByProcedure(
+            @Param("P_TIVI_ID") Long id,
+            @Param("P_TIVI_REGISTRADOPOR") String registradoPor
+    );
+
 }
