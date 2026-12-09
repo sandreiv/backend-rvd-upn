@@ -1,6 +1,6 @@
 /**
  * Aplicación: rvd
- * Archivo: CdpExcelFileDTO.java
+ * Archivo: FileDTO.java
  * Paquete: co.edu.unipamplona.ciadti.rvd.model.dto
  * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
  * Fecha de creación: 01/09/2026

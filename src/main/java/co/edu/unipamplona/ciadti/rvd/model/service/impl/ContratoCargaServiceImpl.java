@@ -9,6 +9,7 @@
  * 05/11/2026 - Cálculo previo según tipo de vinculación.
  * 05/11/2026 - Horas mínima y máxima del tipo de vinculación.
  * 03/12/2026 - Liquidación de cátedra al salir de Registrado.
+ * 07/12/2026 - La cátedra de once meses no se liquida en el segundo periodo.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -73,8 +74,6 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
         }
         if (isPlanta(carga.getIdPersonaGeneral())) {
-            log.info("liquidar ===> Docente de planta. No se liquida contrato. idPersona={}",
-                    carga.getIdPersonaGeneral());
             return null;
         }
 
@@ -82,7 +81,7 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
         ContratoFormaPagoStrategy strategy = contratoFormaPagoFactory.get(formaPago);
         ValorContratacionDTO valor = strategy.calculate(toContext(carga));
         strategy.apply(carga, valor);
-        log.info("liquidar ===> Contrato liquidado. idCarga={} formaPago={}", carga.getId(), formaPago);
+
         return valor;
     }
 
@@ -104,6 +103,9 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
         }
         if (isPlanta(carga.getIdPersonaGeneral())) {
   
+            return;
+        }
+        if (esOnceMesesSegundoPeriodo(carga)) {
             return;
         }
 
@@ -173,8 +175,6 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "No existe el tipo de vinculación."));
-        log.info("findContractHours ===> Consultando horas del tipo de vinculación. idTipoVinculacion={}",
-                idTipoVinculacion);
         return new HorasContratoDTO(tipoVinculacion.getMinimo(), tipoVinculacion.getMaximo());
     }
 
@@ -226,6 +226,27 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
     }
 
     private Long anioConvocatoria(CargaDocenteEntity carga) {
+        PeriodoUniversidadEntity periodo = periodoDeCarga(carga);
+        if (periodo.getAno() == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "El periodo universitario no tiene año.");
+        }
+        return periodo.getAno();
+    }
+
+    private boolean esOnceMesesSegundoPeriodo(CargaDocenteEntity carga) {
+        if (carga.getOnceMeses() == null || !"1".equals(carga.getOnceMeses().trim())) {
+            return false;
+        }
+        String periodo = periodoDeCarga(carga).getPeriodo();
+        return periodo != null && "2".equals(periodo.trim());
+    }
+
+    private PeriodoUniversidadEntity periodoDeCarga(CargaDocenteEntity carga) {
+        if (carga.getIdTipoVinculacionConvocatoria() == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La carga docente no tiene tipo de vinculación.");
+        }
         TipoVinculacionConvocatoriaEntity relacion = tipoVinculacionConvocatoriaRepository
                 .findById(carga.getIdTipoVinculacionConvocatoria())
                 .orElseThrow(() -> new ApiException(
@@ -239,13 +260,9 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
         if (convocatoria.getIdPeriodoUniversidad() == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no tiene periodo universitario.");
         }
-        PeriodoUniversidadEntity periodo = periodoUniversidadRepository
+        return periodoUniversidadRepository
                 .findById(convocatoria.getIdPeriodoUniversidad())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el periodo universitario."));
-        if (periodo.getAno() == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "El periodo universitario no tiene año.");
-        }
-        return periodo.getAno();
     }
 
     private FormaPago resolveFormaPago(CargaDocenteEntity carga) {

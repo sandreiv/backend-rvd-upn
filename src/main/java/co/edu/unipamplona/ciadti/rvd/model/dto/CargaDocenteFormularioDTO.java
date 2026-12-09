@@ -18,6 +18,7 @@ public record CargaDocenteFormularioDTO(
     Long idPersonaGeneral,
     Long idTipoVinculacionConvocatoria,
     Long idCategoriaCatedratico,
+    Long idCategoriaEscalafon,
     Long idCoordinacion,
     LocalDate fechaInicio,
     LocalDate fechaFin,

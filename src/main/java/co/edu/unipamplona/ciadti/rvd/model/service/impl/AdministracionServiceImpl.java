@@ -11,7 +11,10 @@
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,10 +38,14 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoAsignadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoAsignadoListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaCoordinacionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaCoordinacionListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionProgramaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionProgramaListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CentroCostoCoordinacionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PersonaCoordinacionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.ProgramaCoordinacionEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.RestriccionProgramasEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaCoordinacionRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.RestriccionProgramasRepository;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
 import lombok.RequiredArgsConstructor;
@@ -56,6 +63,7 @@ public class AdministracionServiceImpl implements AdministracionService {
     private final PersonaCoordinacionRepository personaCoordinacionRepository;
     private final ProgramaCoordinacionRepository programaCoordinacionRepository;
     private final CentroCostoCoordinacionRepository centroCostoCoordinacionRepository;
+    private final RestriccionProgramasRepository restriccionProgramasRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -143,7 +151,6 @@ public class AdministracionServiceImpl implements AdministracionService {
     @Override
     @Transactional
     public void deleteCoordinationAssociation(Long id) {
-        // Cuando se implemente RestriccionProgramas se deben eliminar sus relaciones
         log.info("deleteCoordinationAssociation ===> Eliminando asociación de coordinación. id={}", id);
         if (id == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de asociación es obligatorio");
@@ -152,6 +159,7 @@ public class AdministracionServiceImpl implements AdministracionService {
         ProgramaCoordinacionEntity entity = programaCoordinacionRepository.findById(id)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la asociación con id " + id));
 
+        restriccionProgramasRepository.deleteByIdProgramaCoordinacion(entity.getId());
         programaCoordinacionRepository.delete(entity);
 
         log.info("deleteCoordinationAssociation ===> Asociación de coordinación eliminada. id={}", id);
@@ -438,7 +446,6 @@ public class AdministracionServiceImpl implements AdministracionService {
     @Override
     @Transactional
     public void deletePeopleCoordination(Long id) {
-        // Cuando se implemente RestriccionProgramas se deben eliminar sus relaciones
         log.info("deletePeopleCoordination ===> Eliminando persona asignada. id={}", id);
         if (id == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de asociación es obligatorio");
@@ -446,7 +453,8 @@ public class AdministracionServiceImpl implements AdministracionService {
 
         PersonaCoordinacionEntity entity = personaCoordinacionRepository.findById(id)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la asociación de persona con id " + id));
-        
+
+        restriccionProgramasRepository.deleteByIdPersonaCoordinacion(entity.getId());
         personaCoordinacionRepository.delete(entity);
 
         log.info("deletePeopleCoordination ===> Persona asignada eliminada. id={}", id);
@@ -506,5 +514,201 @@ public class AdministracionServiceImpl implements AdministracionService {
         if (!coordinacionRepository.existsById(dto.idCoordinacion())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "La coordinación no existe");
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RestriccionProgramaListadoDTO> listProgramRestrictions() {
+        log.debug("listProgramRestrictions ===> Listando restricciones de programas");
+
+        List<RestriccionProgramaListadoDTO> result = restriccionProgramasRepository.findAdministrationList()
+            .stream()
+            .map(item -> new RestriccionProgramaListadoDTO(
+                item.getId(),
+                item.getIdCoordinacion(),
+                item.getCoordinacion(),
+                item.getIdProgramaCoordinacion(),
+                item.getIdPrograma(),
+                item.getPrograma(),
+                item.getIdPersonaCoordinacion(),
+                item.getIdPersonaGeneral(),
+                item.getPersona(),
+                item.getDocumentoIdentidad(),
+                item.getEstado()
+            ))
+            .toList();
+
+        log.info("listProgramRestrictions ===> Restricciones de programas listadas. total={}", result.size());
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public void saveProgramRestriction(RestriccionProgramaFormularioDTO dto) {
+        if (dto == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La información de la restricción es obligatoria");
+        }
+        if (dto.idProgramaCoordinacion() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El programa de la coordinación es obligatorio");
+        }
+
+        ProgramaCoordinacionEntity programaCoordinacion = programaCoordinacionRepository
+            .findById(dto.idProgramaCoordinacion())
+            .orElseThrow(() -> new ApiException(
+                HttpStatus.NOT_FOUND,
+                "No existe la asociación programa-coordinación seleccionada"));
+
+        Set<Long> idsPersonas = resolveProgramRestrictionPersonIds(dto);
+        if (idsPersonas.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Debe seleccionar al menos una persona");
+        }
+
+        String estadoNormalizado = normalizeStatus(dto.estado());
+        String registradoPor = RegistradoPorUtils.value(Accion.INSERT);
+        Date fechaCambio = new Date();
+
+        for (Long idPersonaCoordinacion : idsPersonas) {
+            PersonaCoordinacionEntity personaCoordinacion = personaCoordinacionRepository
+                .findById(idPersonaCoordinacion)
+                .orElseThrow(() -> new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe la persona asociada a la coordinación seleccionada"));
+
+            if (!Objects.equals(programaCoordinacion.getIdCoordinacion(), personaCoordinacion.getIdCoordinacion())) {
+                throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El programa y las personas seleccionadas deben pertenecer a la misma coordinación");
+            }
+
+            if (restriccionProgramasRepository.existsByIdProgramaCoordinacionAndIdPersonaCoordinacion(
+                    programaCoordinacion.getId(),
+                    personaCoordinacion.getId())) {
+                throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Una o más personas seleccionadas ya tienen restricción registrada para este programa");
+            }
+
+            RestriccionProgramasEntity entity = new RestriccionProgramasEntity();
+            entity.setIdProgramaCoordinacion(programaCoordinacion.getId());
+            entity.setIdPersonaCoordinacion(personaCoordinacion.getId());
+            entity.setEstado(estadoNormalizado);
+            entity.setRegistradoPor(registradoPor);
+            entity.setFechaCambio(fechaCambio);
+            restriccionProgramasRepository.save(entity);
+        }
+
+        log.info("saveProgramRestriction ===> Restricciones de programa guardadas. idProgramaCoordinacion={}, totalPersonas={}",
+            programaCoordinacion.getId(), idsPersonas.size());
+    }
+
+    @Override
+    @Transactional
+    public void updateProgramRestriction(Long id, RestriccionProgramaFormularioDTO dto) {
+        if (id == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de la restricción es obligatorio");
+        }
+        if (dto == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La información de la restricción es obligatoria");
+        }
+        if (dto.idProgramaCoordinacion() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El programa de la coordinación es obligatorio");
+        }
+
+        Long idPersonaCoordinacion = dto.idPersonaCoordinacion();
+        if (idPersonaCoordinacion == null
+                && dto.idsPersonasCoordinacion() != null
+                && !dto.idsPersonasCoordinacion().isEmpty()) {
+            idPersonaCoordinacion = dto.idsPersonasCoordinacion().get(0);
+        }
+        if (idPersonaCoordinacion == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La persona asociada es obligatoria");
+        }
+
+        RestriccionProgramasEntity entity = restriccionProgramasRepository.findById(id)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la restricción con id " + id));
+
+        ProgramaCoordinacionEntity programaCoordinacion = programaCoordinacionRepository
+            .findById(dto.idProgramaCoordinacion())
+            .orElseThrow(() -> new ApiException(
+                HttpStatus.NOT_FOUND,
+                "No existe la asociación programa-coordinación seleccionada"));
+
+        PersonaCoordinacionEntity personaCoordinacion = personaCoordinacionRepository
+            .findById(idPersonaCoordinacion)
+            .orElseThrow(() -> new ApiException(
+                HttpStatus.NOT_FOUND,
+                "No existe la persona asociada a la coordinación seleccionada"));
+
+        if (!Objects.equals(programaCoordinacion.getIdCoordinacion(), personaCoordinacion.getIdCoordinacion())) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "El programa y la persona seleccionada deben pertenecer a la misma coordinación");
+        }
+
+        if (restriccionProgramasRepository.existsByIdProgramaCoordinacionAndIdPersonaCoordinacionAndIdNot(
+                programaCoordinacion.getId(),
+                personaCoordinacion.getId(),
+                id)) {
+            throw new ApiException(
+                HttpStatus.CONFLICT,
+                "Ya existe una restricción registrada para este programa y persona");
+        }
+
+        entity.setIdProgramaCoordinacion(programaCoordinacion.getId());
+        entity.setIdPersonaCoordinacion(personaCoordinacion.getId());
+        entity.setEstado(normalizeStatus(dto.estado()));
+        entity.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
+        entity.setFechaCambio(new Date());
+
+        restriccionProgramasRepository.save(entity);
+        log.info("updateProgramRestriction ===> Restricción de programa actualizada. id={}", id);
+    }
+
+    @Override
+    @Transactional
+    public void deleteProgramRestriction(Long id) {
+        log.info("deleteProgramRestriction ===> Eliminando restricción de programa. id={}", id);
+        if (id == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador de la restricción es obligatorio");
+        }
+
+        RestriccionProgramasEntity entity = restriccionProgramasRepository.findById(id)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la restricción con id " + id));
+
+        restriccionProgramasRepository.delete(entity);
+        log.info("deleteProgramRestriction ===> Restricción de programa eliminada. id={}", id);
+    }
+
+    @Override
+    @Transactional
+    public void deleteBulkProgramRestrictions(List<Long> ids) {
+        log.info("deleteBulkProgramRestrictions ===> Eliminación masiva de restricciones de programa. total={}",
+            ids != null ? ids.size() : 0);
+
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+
+        for (Long id : ids) {
+            deleteProgramRestriction(id);
+        }
+
+        log.info("deleteBulkProgramRestrictions ===> Eliminación masiva de restricciones de programa finalizada. total={}",
+            ids.size());
+    }
+
+    private Set<Long> resolveProgramRestrictionPersonIds(RestriccionProgramaFormularioDTO dto) {
+        Set<Long> ids = new LinkedHashSet<>();
+        if (dto.idsPersonasCoordinacion() != null) {
+            for (Long id : dto.idsPersonasCoordinacion()) {
+                if (id != null) {
+                    ids.add(id);
+                }
+            }
+        }
+        if (ids.isEmpty() && dto.idPersonaCoordinacion() != null) {
+            ids.add(dto.idPersonaCoordinacion());
+        }
+        return ids;
     }
 }

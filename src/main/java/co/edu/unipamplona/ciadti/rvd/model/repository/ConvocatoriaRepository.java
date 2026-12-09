@@ -25,7 +25,7 @@ public interface ConvocatoriaRepository extends JpaRepository<ConvocatoriaEntity
 
     List<ConvocatoriaEntity> findByIdPeriodoUniversidadAndEstado(Long idPeriodoUniversidad, String estado);
 
-    @Query("SELECT c FROM ConvocatoriaEntity c WHERE c.periodoUniversidad.ano = :year AND c.periodoUniversidad.periodo = '1' ORDER BY c.id")
+    @Query("SELECT c FROM ConvocatoriaEntity c LEFT JOIN FETCH c.periodoUniversidad p LEFT JOIN FETCH p.tipoPeriodoAcademico WHERE p.ano = :year AND p.periodo = '1' ORDER BY c.id")
     List<ConvocatoriaEntity> findByPeriodoYear(@Param("year") Long year);
 
     @Query("SELECT c.periodoUniversidad FROM ConvocatoriaEntity c WHERE c.id = :id")

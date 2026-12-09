@@ -40,6 +40,7 @@
  * 03/12/2026 - Los estados siguientes salen de una consulta por perfil y persona en sesión.
  * 03/12/2026 - La transición de estado delega en el servicio compartido por perfil.
  * 09/12/2026 - Andrés Hernández - Comprobación de horas mínimas al aprobar la precarga de un docente
+ * 07/12/2026 - Herencia de docentes de once meses al abrir la coordinación en el segundo periodo.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -115,6 +116,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.TotalHorasCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosPrecargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.ConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CoordinacionesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.DetalleCargaDocenteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EscalafonEntity;
@@ -148,6 +150,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.RestriccionActividadesRepo
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaActivaConvocatoriaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TitularGrupoProjection;
@@ -173,6 +176,7 @@ public class CargaServiceImpl implements CargaService {
 
     private static final String ORDEN_ESTADO_INICIAL = "1";
     private static final String PERFIL_FUNCIONALIDAD_CARGA = "DIRECTOR";
+    private static final String INDICADOR_ONCE_MESES = "1";
     private static final String TIPO_DOCENTE = "tipoDocente";
     private static final String TITULAR = "TITULAR";
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -437,6 +441,7 @@ public class CargaServiceImpl implements CargaService {
                 docente.documentoIdentidad(),
                 docente.nombreCompleto(),
                 docente.categoriaCatedratico(),
+                docente.categoriaEscalafon(),
                 docente.escalafon(),
                 docente.cargaDocente(),
                 valorPuntoEscalado,
@@ -485,29 +490,31 @@ public class CargaServiceImpl implements CargaService {
                     HttpStatus.BAD_REQUEST,
                     "El tipo de vinculación de la convocatoria es obligatorio.");
         }
-        if (!tipoVinculacionConvocatoriaRepository.existsById(dto.idTipoVinculacionConvocatoria())) {
-            throw new ApiException(
-                    HttpStatus.NOT_FOUND,
-                    "No existe el tipo de vinculación de la convocatoria.");
-        }
+        TipoVinculacionConvocatoriaEntity tipoVinculacionConvocatoria = tipoVinculacionConvocatoriaRepository
+                .findById(dto.idTipoVinculacionConvocatoria())
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe el tipo de vinculación de la convocatoria."));
         if (dto.idCoordinacion() != null && !coordinacionRepository.existsById(dto.idCoordinacion())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación.");
         }
-        if (dto.idPersonaGeneral() != null
-                && dto.idCoordinacion() != null
-                && cargaDocenteRepository.existsByIdPersonaGeneralAndIdTipoVinculacionConvocatoriaAndIdCoordinacion(
-                        dto.idPersonaGeneral(),
-                        dto.idTipoVinculacionConvocatoria(),
-                        dto.idCoordinacion())) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "El docente ya se encuentra registrado en esta vinculación y coordinación.");
+        if (dto.idPersonaGeneral() != null && tipoVinculacionConvocatoria.getIdConvocatoria() != null) {
+            List<CargaActivaConvocatoriaProjection> activeLoads = cargaDocenteRepository
+                    .findActiveLoadsByPersonAndConvocatoria(
+                            dto.idPersonaGeneral(),
+                            tipoVinculacionConvocatoria.getIdConvocatoria());
+            if (!activeLoads.isEmpty()) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        buildActiveLoadConflictMessage(activeLoads.get(0), dto));
+            }
         }
 
         CargaDocenteEntity entity = new CargaDocenteEntity();
         entity.setIdPersonaGeneral(dto.idPersonaGeneral());
         entity.setIdTipoVinculacionConvocatoria(dto.idTipoVinculacionConvocatoria());
         entity.setIdCategoriaCatedratico(dto.idCategoriaCatedratico());
+        entity.setIdCategoriaEscalafon(dto.idCategoriaEscalafon());
         entity.setIdCoordinacion(dto.idCoordinacion());
         entity.setFechaInicio(toDate(dto.fechaInicio()));
         entity.setFechaFin(toDate(dto.fechaFin()));
@@ -540,6 +547,52 @@ public class CargaServiceImpl implements CargaService {
         estadoCargaRepository.save(estadoInicial(saved.getId(), idEstado));
     }
 
+    private String buildActiveLoadConflictMessage(
+            CargaActivaConvocatoriaProjection existing,
+            CargaDocenteFormularioDTO dto) {
+        boolean sameLinkage = Objects.equals(
+                existing.getIdTipoVinculacionConvocatoria(),
+                dto.idTipoVinculacionConvocatoria());
+        boolean sameCoordination = Objects.equals(
+                existing.getIdCoordinacion(),
+                dto.idCoordinacion());
+
+        if (sameLinkage && sameCoordination) {
+            return "El docente ya se encuentra registrado en esta vinculación y coordinación.";
+        }
+
+        String coordinacion = formatConflictText(existing.getNombreCoordinacion());
+        if (sameLinkage) {
+            String coordSuffix = coordinacion.isEmpty() ? "otra coordinación" : coordinacion;
+            return "El docente ya se encuentra registrado en esta vinculación en "
+                    + coordSuffix
+                    + ". Para asignarle horas, utilice la opción Vincular docente compartido.";
+        }
+
+        String clasificacion = formatConflictText(existing.getClasificacionDocente());
+        String dedicacion = formatConflictText(existing.getDedicacionDocente());
+        String vinculacion;
+        if (!clasificacion.isEmpty() && !dedicacion.isEmpty()) {
+            vinculacion = clasificacion + " - " + dedicacion;
+        } else if (!clasificacion.isEmpty()) {
+            vinculacion = clasificacion;
+        } else if (!dedicacion.isEmpty()) {
+            vinculacion = dedicacion;
+        } else {
+            vinculacion = "otro tipo de vinculación";
+        }
+
+        String coordSuffix = coordinacion.isEmpty() ? "" : " (" + coordinacion + ")";
+        return "El docente ya tiene una carga activa en esta convocatoria en "
+                + vinculacion
+                + coordSuffix
+                + ". No se permite registrarlo en múltiples vinculaciones simultáneamente.";
+    }
+
+    private String formatConflictText(String value) {
+        return value == null ? "" : value.trim();
+    }
+
     private EstadoCargaEntity estadoInicial(Long idCargaDocente, Long idEstado) {
         EstadoCargaEntity estado = new EstadoCargaEntity();
         estado.setIdCargaDocente(idCargaDocente);
@@ -555,6 +608,115 @@ public class CargaServiceImpl implements CargaService {
                         HttpStatus.NOT_FOUND,
                         "No existe el estado con orden 1."));
         return estado.getId();
+    }
+
+    @Override
+    @Transactional
+    public void inheritOnceMesesProfessors(Long idCoordinacion, Long idConvocatoria) {
+        if (idCoordinacion == null || idConvocatoria == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La coordinación y la convocatoria son obligatorias.");
+        }
+        if (!coordinacionRepository.existsById(idCoordinacion)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación.");
+        }
+        ConvocatoriaEntity convocatoriaDestino = convocatoriaRepository.findById(idConvocatoria)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la convocatoria."));
+
+        if (cargaDocenteRepository.existsByIdCoordinacionAndIdConvocatoria(idCoordinacion, idConvocatoria)) {
+            return;
+        }
+        if (convocatoriaDestino.getIdRelacion() == null) {
+            return;
+        }
+
+        List<CargaDocenteEntity> docentesOnceMeses = cargaDocenteRepository
+                .findByIdCoordinacionAndIdConvocatoriaAndOnceMeses(
+                        idCoordinacion,
+                        convocatoriaDestino.getIdRelacion(),
+                        INDICADOR_ONCE_MESES);
+        if (docentesOnceMeses.isEmpty()) {
+            return;
+        }
+
+        Long idEstado = estadoInicialId();
+        int heredados = 0;
+        for (CargaDocenteEntity origen : docentesOnceMeses) {
+            if (origen.getIdTipoVinculacionConvocatoria() == null) {
+                throw new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "El docente de once meses no tiene tipo de vinculación.");
+            }
+            if (origen.getIdCategoriaCatedratico() == null) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "El docente de once meses no tiene categoría de catedrático.");
+            }
+            TipoVinculacionConvocatoriaEntity vinculacionOrigen = tipoVinculacionConvocatoriaRepository
+                    .findById(origen.getIdTipoVinculacionConvocatoria())
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.NOT_FOUND,
+                            "No existe el tipo de vinculación de la convocatoria origen."));
+            TipoVinculacionConvocatoriaEntity vinculacionDestino = tipoVinculacionConvocatoriaRepository
+                    .findFirstByIdConvocatoriaAndIdTipoVinculacion(
+                            idConvocatoria,
+                            vinculacionOrigen.getIdTipoVinculacion())
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.NOT_FOUND,
+                            "No existe el tipo de vinculación "
+                                    + vinculacionOrigen.getIdTipoVinculacion()
+                                    + " en la convocatoria destino."));
+            if (origen.getIdPersonaGeneral() != null
+                    && cargaDocenteRepository
+                            .existsByIdPersonaGeneralAndIdTipoVinculacionConvocatoriaAndIdCoordinacion(
+                                    origen.getIdPersonaGeneral(),
+                                    vinculacionDestino.getId(),
+                                    idCoordinacion)) {
+                continue;
+            }
+
+            CargaDocenteEntity copia = cloneCargaDocenteForInheritance(
+                    origen,
+                    idCoordinacion,
+                    vinculacionDestino.getId(),
+                    idEstado);
+            CargaDocenteEntity saved = cargaDocenteRepository.saveAndFlush(copia);
+            if (saved.getId() == null) {
+                throw new ApiException(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "No se obtuvo el identificador de la carga docente heredada.");
+            }
+            estadoCargaRepository.save(estadoInicial(saved.getId(), idEstado));
+            heredados++;
+        }
+
+    }
+
+    private CargaDocenteEntity cloneCargaDocenteForInheritance(
+            CargaDocenteEntity origen,
+            Long idCoordinacion,
+            Long idTipoVinculacionDestino,
+            Long idEstado) {
+        CargaDocenteEntity copia = new CargaDocenteEntity();
+        copia.setIdPersonaGeneral(origen.getIdPersonaGeneral());
+        copia.setIdTipoVinculacionConvocatoria(idTipoVinculacionDestino);
+        copia.setIdCategoriaCatedratico(origen.getIdCategoriaCatedratico());
+        copia.setIdCoordinacion(idCoordinacion);
+        copia.setFechaInicio(origen.getFechaInicio());
+        copia.setFechaFin(origen.getFechaFin());
+        copia.setEstado("0");
+        copia.setIdEstado(idEstado);
+        copia.setVigente(origen.getVigente());
+        copia.setHoras(origen.getHoras());
+        copia.setValorHora(origen.getValorHora());
+        copia.setPuntos(origen.getPuntos());
+        copia.setValorPunto(origen.getValorPunto());
+        copia.setSemanas(origen.getSemanas());
+        copia.setOnceMeses(INDICADOR_ONCE_MESES);
+        copia.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
+        copia.setFechaCambio(new Date());
+        return copia;
     }
 
     @Override
@@ -1058,7 +1220,7 @@ public class CargaServiceImpl implements CargaService {
 
         detalleCargaDocenteRepository.deleteByIdCargaDocente(idCargaDocente);
         cargaDocenteRepository.deleteByIdCargaDocente(idCargaDocente);
-        log.info("deleteProfessorLoad ===> Carga docente eliminada exitosamente. idCargaDocente={}", idCargaDocente);
+        
     }
 
     @Override
@@ -1081,8 +1243,6 @@ public class CargaServiceImpl implements CargaService {
 
         int eliminados = detalleCargaDocenteRepository.deleteByIdCargaDocenteAndIdCoordinacion(
                 idCargaDocente, idCoordinacion);
-        log.info("unlinkSharedProfessor ===> Actividades desvinculadas. idCargaDocente={}, idCoordinacion={}, total={}",
-                idCargaDocente, idCoordinacion, eliminados);
     }
 
     private void validarCargaEditable(CargaDocenteEntity carga) {

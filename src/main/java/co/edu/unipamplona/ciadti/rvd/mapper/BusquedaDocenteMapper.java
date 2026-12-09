@@ -8,6 +8,7 @@ import org.mapstruct.Mapper;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.BusquedaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CategoriaCatedraticoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CategoriaEscalafonDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EscalafonDTO;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DocentePreasignacionProjection;
 
@@ -27,6 +28,7 @@ public interface BusquedaDocenteMapper {
                 projection.getDocumentoIdentidad(),
                 nombreCompleto(projection),
                 toCategoria(projection),
+                toCategoriaEscalafon(projection),
                 toEscalafon(projection),
                 null,
                 null,
@@ -42,6 +44,15 @@ public interface BusquedaDocenteMapper {
                 projection.getDescripcionCategoriaCatedratico());
     }
 
+    private static CategoriaEscalafonDTO toCategoriaEscalafon(DocentePreasignacionProjection projection) {
+        if (projection.getIdCategoriaEscalafon() == null) {
+            return null;
+        }
+        return new CategoriaEscalafonDTO(
+                projection.getIdCategoriaEscalafon(),
+                projection.getDescripcionCategoriaEscalafon());
+    }
+
     private static EscalafonDTO toEscalafon(DocentePreasignacionProjection projection) {
         if (projection.getIdEscalafon() == null) {
             return null;
@@ -49,6 +60,7 @@ public interface BusquedaDocenteMapper {
         return new EscalafonDTO(
                 projection.getIdEscalafon(),
                 projection.getIdCategoriaCatedratico(),
+                projection.getIdCategoriaEscalafon(),
                 projection.getIdModalidadContratacion(),
                 projection.getIdPersonaGeneral(),
                 projection.getPuntos());

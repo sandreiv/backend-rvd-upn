@@ -37,6 +37,7 @@
  * 02/12/2026 - Endpoint compuesto de tipos de vinculación con docentes.
  * 02/12/2026 - Los estados siguientes de la carga usan el perfil Director.
  * 03/12/2026 - Los estados siguientes se listan para el Director de la persona en sesión.
+ * 07/12/2026 - Herencia de docentes de once meses al abrir la coordinación.
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
@@ -288,6 +289,27 @@ public class LoadController {
     @PostMapping("/add-professor")
     public ResponseEntity<Void> addProfessor(@RequestBody CargaDocenteFormularioDTO dto) {
         cargaService.addProfessor(dto);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Hereda los docentes de once meses del primer periodo",
+        description = """
+            Copia a RVDIES.CARGADOCENTE de esta coordinación y convocatoria destino los docentes
+            con CADO_ONCEMESES = 1 de la convocatoria relacionada (CONV_IDRELACION).
+            El tipo de vinculación se resuelve por el mismo TIVI_ID en la convocatoria destino.
+            Cada copia queda en el estado de orden 1, con una fila en RVDIES.ESTADOCARGA,
+            sin valores de contrato y sin filas en RVDIES.DETALLECARGADOCENTE.
+            Si la coordinación ya tiene docentes en la convocatoria destino, no vuelve a copiar.
+            Si no hay relación, no hay carga origen o no hay docentes de once meses, termina sin copiar.
+            La relación debe estar guardada antes de este llamado y antes de agregar docentes a mano.
+            """
+    )
+    @PostMapping("/inherit-once-meses-professors")
+    public ResponseEntity<Void> inheritOnceMesesProfessors(
+            @RequestParam Long idCoordinacion,
+            @RequestParam Long idConvocatoria) {
+        cargaService.inheritOnceMesesProfessors(idCoordinacion, idConvocatoria);
         return ResponseEntity.ok().build();
     }
 

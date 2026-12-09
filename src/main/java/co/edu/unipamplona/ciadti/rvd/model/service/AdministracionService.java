@@ -18,6 +18,8 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoAsignadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoAsignadoListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaCoordinacionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaCoordinacionListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionProgramaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionProgramaListadoDTO;
 
 public interface AdministracionService {
 
@@ -52,4 +54,14 @@ public interface AdministracionService {
     void deletePeopleCoordination(Long id);
 
     void deleteBulkPeopleCoordinations(List<Long> ids);
+
+    List<RestriccionProgramaListadoDTO> listProgramRestrictions();
+
+    void saveProgramRestriction(RestriccionProgramaFormularioDTO dto);
+
+    void updateProgramRestriction(Long id, RestriccionProgramaFormularioDTO dto);
+
+    void deleteProgramRestriction(Long id);
+
+    void deleteBulkProgramRestrictions(List<Long> ids);
 }

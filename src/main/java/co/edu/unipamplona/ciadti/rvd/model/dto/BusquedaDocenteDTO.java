@@ -7,6 +7,7 @@ public record BusquedaDocenteDTO(
     String documentoIdentidad,
     String nombreCompleto,
     CategoriaCatedraticoDTO categoriaCatedratico,
+    CategoriaEscalafonDTO categoriaEscalafon,
     EscalafonDTO escalafon,
     CargaDocenteBusquedaDTO cargaDocente,
     BigDecimal valorPunto,

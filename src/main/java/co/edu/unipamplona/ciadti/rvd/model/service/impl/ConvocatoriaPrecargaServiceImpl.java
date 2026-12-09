@@ -2,8 +2,10 @@ package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -21,6 +23,7 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.ConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PeriodoExtensionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PeriodoUniversidadEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEntity;
+import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PeriodoExtensionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PeriodoUniversidadRepository;
@@ -36,11 +39,15 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ConvocatoriaPrecargaServiceImpl implements ConvocatoriaPrecargaService {
 
+    private static final String PERIODO_PRIMERO = "1";
+    private static final String PERIODO_SEGUNDO = "2";
+
     private final ConvocatoriaRepository convocatoriaRepository;
     private final ConvocatoriaMapper convocatoriaMapper;
     private final PeriodoUniversidadRepository periodoUniversidadRepository;
     private final TipoVinculacionConvocatoriaRepository tipoVinculacionConvocatoriaRepository;
     private final PeriodoExtensionRepository periodoExtensionRepository;
+    private final CargaDocenteRepository cargaDocenteRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -109,11 +116,51 @@ public class ConvocatoriaPrecargaServiceImpl implements ConvocatoriaPrecargaServ
 
         convocatoriaRepository.save(convocatoria);
 
-        tipoVinculacionConvocatoriaRepository.deleteByIdConvocatoria(id);
-        guardarVinculaciones(id, dto.vinculaciones());
+        sincronizarVinculaciones(id, dto.vinculaciones());
 
         periodoExtensionRepository.deleteByIdConvocatoria(id);
         guardarPeriodosExtension(id, dto.periodosExtension());
+    }
+
+    private void sincronizarVinculaciones(Long convId, List<TipoVinculacionConvocatoriaDTO> nuevas) {
+        List<TipoVinculacionConvocatoriaEntity> actuales =
+                tipoVinculacionConvocatoriaRepository.findByIdConvocatoriaWithVinculacion(convId);
+        List<TipoVinculacionConvocatoriaDTO> solicitadas = nuevas != null ? nuevas : List.of();
+
+        Set<Long> idsSolicitados = solicitadas.stream()
+                .map(TipoVinculacionConvocatoriaDTO::idTipoVinculacion)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Set<Long> idsExistentes = new HashSet<>();
+        for (TipoVinculacionConvocatoriaEntity actual : actuales) {
+            Long idTivi = actual.getIdTipoVinculacion();
+            if (!idsSolicitados.contains(idTivi)) {
+                if (actual.getId() != null
+                        && cargaDocenteRepository.existsByIdTipoVinculacionConvocatoria(actual.getId())) {
+                    throw new ApiException(
+                            HttpStatus.CONFLICT,
+                            "No es posible quitar un tipo de vinculación que ya tiene docentes registrados en esta convocatoria.");
+                }
+                tipoVinculacionConvocatoriaRepository.delete(actual);
+            } else if (idTivi != null) {
+                idsExistentes.add(idTivi);
+            }
+        }
+
+        for (TipoVinculacionConvocatoriaDTO v : solicitadas) {
+            if (v.idTipoVinculacion() == null || idsExistentes.contains(v.idTipoVinculacion())) {
+                continue;
+            }
+            TipoVinculacionConvocatoriaEntity entity = new TipoVinculacionConvocatoriaEntity();
+            entity.setIdConvocatoria(convId);
+            entity.setIdTipoVinculacion(v.idTipoVinculacion());
+            entity.setEstado(normalizeEstado(v.estado()));
+            entity.setFechaCambio(new Date());
+            entity.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
+            tipoVinculacionConvocatoriaRepository.save(entity);
+            idsExistentes.add(v.idTipoVinculacion());
+        }
     }
 
     private void guardarVinculaciones(Long convId, List<TipoVinculacionConvocatoriaDTO> vinculaciones) {
@@ -245,9 +292,43 @@ public class ConvocatoriaPrecargaServiceImpl implements ConvocatoriaPrecargaServ
     public void updateRelation(Long idConvocatoria, Long idRelacion) {
         ConvocatoriaEntity convocatoria = convocatoriaRepository.findById(idConvocatoria)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Convocatoria no encontrada"));
+        if (idRelacion != null) {
+            if (idRelacion.equals(idConvocatoria)) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "Una convocatoria no se relaciona consigo misma.");
+            }
+            ConvocatoriaEntity relacionada = convocatoriaRepository.findById(idRelacion)
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.NOT_FOUND,
+                            "La convocatoria relacionada no existe."));
+            if (!PERIODO_SEGUNDO.equals(periodoUniversidad(convocatoria))) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "La convocatoria debe pertenecer al segundo periodo.");
+            }
+            if (!PERIODO_PRIMERO.equals(periodoUniversidad(relacionada))) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "La convocatoria relacionada debe pertenecer al primer periodo.");
+            }
+        }
         convocatoria.setIdRelacion(idRelacion);
         convocatoria.setFechaCambio(new Date());
         convocatoria.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
         convocatoriaRepository.save(convocatoria);
+    }
+
+    private String periodoUniversidad(ConvocatoriaEntity convocatoria) {
+        if (convocatoria.getIdPeriodoUniversidad() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La convocatoria no tiene periodo universitario.");
+        }
+        PeriodoUniversidadEntity periodo = periodoUniversidadRepository
+                .findById(convocatoria.getIdPeriodoUniversidad())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el periodo universitario."));
+        if (periodo.getPeriodo() == null || periodo.getPeriodo().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El periodo universitario no tiene periodo.");
+        }
+        return periodo.getPeriodo().trim();
     }
 }
