@@ -36,6 +36,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ConvocatoriaPrecargaServiceImpl implements ConvocatoriaPrecargaService {
 
+    private static final String PERIODO_PRIMERO = "1";
+    private static final String PERIODO_SEGUNDO = "2";
+
     private final ConvocatoriaRepository convocatoriaRepository;
     private final ConvocatoriaMapper convocatoriaMapper;
     private final PeriodoUniversidadRepository periodoUniversidadRepository;
@@ -245,9 +248,43 @@ public class ConvocatoriaPrecargaServiceImpl implements ConvocatoriaPrecargaServ
     public void updateRelation(Long idConvocatoria, Long idRelacion) {
         ConvocatoriaEntity convocatoria = convocatoriaRepository.findById(idConvocatoria)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Convocatoria no encontrada"));
+        if (idRelacion != null) {
+            if (idRelacion.equals(idConvocatoria)) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "Una convocatoria no se relaciona consigo misma.");
+            }
+            ConvocatoriaEntity relacionada = convocatoriaRepository.findById(idRelacion)
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.NOT_FOUND,
+                            "La convocatoria relacionada no existe."));
+            if (!PERIODO_SEGUNDO.equals(periodoUniversidad(convocatoria))) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "La convocatoria debe pertenecer al segundo periodo.");
+            }
+            if (!PERIODO_PRIMERO.equals(periodoUniversidad(relacionada))) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "La convocatoria relacionada debe pertenecer al primer periodo.");
+            }
+        }
         convocatoria.setIdRelacion(idRelacion);
         convocatoria.setFechaCambio(new Date());
         convocatoria.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
         convocatoriaRepository.save(convocatoria);
+    }
+
+    private String periodoUniversidad(ConvocatoriaEntity convocatoria) {
+        if (convocatoria.getIdPeriodoUniversidad() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La convocatoria no tiene periodo universitario.");
+        }
+        PeriodoUniversidadEntity periodo = periodoUniversidadRepository
+                .findById(convocatoria.getIdPeriodoUniversidad())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el periodo universitario."));
+        if (periodo.getPeriodo() == null || periodo.getPeriodo().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El periodo universitario no tiene periodo.");
+        }
+        return periodo.getPeriodo().trim();
     }
 }

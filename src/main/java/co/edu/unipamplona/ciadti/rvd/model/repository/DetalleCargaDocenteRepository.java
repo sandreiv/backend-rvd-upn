@@ -18,6 +18,7 @@
  * 26/11/2026 - Horas por tipo de actividad de la coordinación en una convocatoria.
  * 26/11/2026 - La consulta de horas incluye los padres para armar el árbol.
  * 03/12/2026 - Horas de las actividades de una carga para liquidar cátedra.
+ * 07/12/2026 - Las horas de presupuesto excluyen once meses heredados en el segundo periodo.
  */
 
 package co.edu.unipamplona.ciadti.rvd.model.repository;
@@ -683,10 +684,18 @@ public interface DetalleCargaDocenteRepository
                     ON TIVC.TIVC_ID = CADO.TIVC_ID
                 INNER JOIN RVDIES.DETALLECARGADOCENTE DECD
                     ON DECD.CADO_ID = CADO.CADO_ID
+                LEFT JOIN RVDIES.CONVOCATORIA CONV
+                    ON CONV.CONV_ID = TIVC.CONV_ID
+                LEFT JOIN ACADEMICO.PERIODOUNIVERSIDAD PEUN
+                    ON PEUN.PEUN_ID = CONV.PEUN_ID
                 WHERE CADO.COOR_ID = :idCoordinacion
                     AND TIVC.CONV_ID = :idConvocatoria
                     AND NVL(CADO.CADO_VIGENTE, '1') = '1'
                     AND NVL(CADO.CADO_ESNOVEDAD, '0') <> '1'
+                    AND NOT (
+                        NVL(CADO.CADO_ONCEMESES, '0') = '1'
+                        AND TRIM(PEUN.PEUN_PERIODO) = '2'
+                    )
                     AND DECD.TIAC_ID IS NOT NULL
                 GROUP BY
                     DECD.TIAC_ID

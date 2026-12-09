@@ -25,6 +25,8 @@
  * 30/11/2026 - Bloqueo de la carga al cambiar de estado.
  * 30/11/2026 - ESTA_ID de RVDIES.CARGADOCENTE en el listado de docentes.
  * 02/12/2026 - Listado de docentes de RVDIES.CARGADOCENTE por CONV_ID.
+ * 07/12/2026 - Docentes de once meses de una coordinación en una convocatoria.
+ * 07/12/2026 - El total de la coordinación excluye once meses heredados en el segundo periodo.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -57,6 +59,30 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
             Long idPersonaGeneral,
             Long idTipoVinculacionConvocatoria,
             Long idCoordinacion);
+
+    @Query("""
+            SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END
+            FROM CargaDocenteEntity c, TipoVinculacionConvocatoriaEntity t
+            WHERE c.idTipoVinculacionConvocatoria = t.id
+              AND c.idCoordinacion = :idCoordinacion
+              AND t.idConvocatoria = :idConvocatoria
+            """)
+    boolean existsByIdCoordinacionAndIdConvocatoria(
+            @Param("idCoordinacion") Long idCoordinacion,
+            @Param("idConvocatoria") Long idConvocatoria);
+
+    @Query("""
+            SELECT c
+            FROM CargaDocenteEntity c, TipoVinculacionConvocatoriaEntity t
+            WHERE c.idTipoVinculacionConvocatoria = t.id
+              AND c.idCoordinacion = :idCoordinacion
+              AND t.idConvocatoria = :idConvocatoria
+              AND c.onceMeses = :onceMeses
+            """)
+    List<CargaDocenteEntity> findByIdCoordinacionAndIdConvocatoriaAndOnceMeses(
+            @Param("idCoordinacion") Long idCoordinacion,
+            @Param("idConvocatoria") Long idConvocatoria,
+            @Param("onceMeses") String onceMeses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -1437,10 +1463,18 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
             FROM RVDIES.CARGADOCENTE CADO
             INNER JOIN RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
                 ON TIVC.TIVC_ID = CADO.TIVC_ID
+            LEFT JOIN RVDIES.CONVOCATORIA CONV
+                ON CONV.CONV_ID = TIVC.CONV_ID
+            LEFT JOIN ACADEMICO.PERIODOUNIVERSIDAD PEUN
+                ON PEUN.PEUN_ID = CONV.PEUN_ID
             WHERE CADO.COOR_ID = :idCoordinacion
                 AND TIVC.CONV_ID = :idConvocatoria
                 AND NVL(CADO.CADO_VIGENTE, '1') = '1'
                 AND NVL(CADO.CADO_ESNOVEDAD, '0') <> '1'
+                AND NOT (
+                    NVL(CADO.CADO_ONCEMESES, '0') = '1'
+                    AND TRIM(PEUN.PEUN_PERIODO) = '2'
+                )
             """, nativeQuery = true)
     TotalCargaProjection findTotalsByCoordinacionAndConvocatoria(
             @Param("idCoordinacion") Long idCoordinacion,

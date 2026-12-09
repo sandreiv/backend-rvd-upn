@@ -38,7 +38,10 @@ public class PreloadCallController {
     private final PersonaGeneralRepository personaGeneralRepository;
     private final PersonaAutorizaConvocatoriaMapper personaAutorizaConvocatoriaMapper;
 
-    @Operation(summary = "Obtiene la lista de convocatorias")
+    @Operation(
+        summary = "Obtiene la lista de convocatorias",
+        description = "Cada convocatoria incluye el periodo universitario. El campo periodo.periodo indica si es 1 o 2."
+    )
     @GetMapping("/list")
     public ResponseEntity<List<ConvocatoriaDTO>> callList(@RequestParam(required = false) Long idPeriodoUniversidad) {
         List<ConvocatoriaDTO> callList = convocatoriaPrecargaService.findCallListWithDates(idPeriodoUniversidad);
@@ -137,7 +140,15 @@ public class PreloadCallController {
         return new ResponseEntity<>(callList, HttpStatus.OK);
     }
 
-    @Operation(summary = "Relaciona una convocatoria con otra convocatoria padre")
+    @Operation(
+        summary = "Relaciona la convocatoria del segundo periodo con la del primero",
+        description = """
+            Guarda el id de la convocatoria del primer periodo en CONV_IDRELACION de la destino.
+            La convocatoria editada debe pertenecer a un periodo universitario 2 y la relacionada
+            a un periodo 1. No se relaciona consigo misma y la relacionada debe existir.
+            idRelacion nulo borra el vínculo. Guardar o borrar la relación no copia docentes.
+            """
+    )
     @PutMapping("/update-relation/{idConvocatoria}")
     public ResponseEntity<Void> updateRelation(@PathVariable Long idConvocatoria, @RequestBody ConvocatoriaRelacionDTO dto) {
         convocatoriaPrecargaService.updateRelation(idConvocatoria, dto.idRelacion());
