@@ -85,7 +85,7 @@ public interface CargaService {
 
     List<RestriccionActividadListadoDTO> listActivityRestrictions(Long idTipoVinculacion);
 
-    List<ProgramaDTO> listPrograms(Long idCoordinacion, Long idUnidadRegional, Long idPeriodoUniversidad);
+    List<ProgramaDTO> listPrograms(Long idCoordinacion, Long idUnidadRegional, Long idPeriodoUniversidad, Long idCargaDocente);
 
     List<PensumListadoDTO> listPensums(Long idPrograma);
 

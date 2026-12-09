@@ -348,9 +348,10 @@ public class LoadController {
         description = """
             Solo programas que existen en RVDIES.PROGRAMACOORDINACION para la coordinación
             y en ACADEMICO.UNIDADPROGRAMA de la unidad regional.
-            idPersona sale del JWT y debe tener PERSONACOORDINACION activa en esa coordinación.
+            idPersona sale de RVDIES.CARGADOCENTE.PEGE_ID de la carga indicada
+            y debe tener PERSONACOORDINACION activa en esa coordinación.
             Si el programa tiene restricción activa (RVDIES.RESTRICCIONPROGRAMAS.REPR_ESTADO = 1),
-            solo lo ve el director indicado en esa restricción. Sin restricción activa, lo ve
+            solo lo ve la persona de esa carga. Sin restricción activa, lo ve
             cualquier persona activa de la coordinación. Si no hay programas, responde lista vacía.
             """
     )
@@ -358,8 +359,10 @@ public class LoadController {
     public ResponseEntity<List<ProgramaDTO>> listPrograms(
             @RequestParam Long idCoordinacion,
             @RequestParam Long idUnidadRegional,
-            @RequestParam Long idPeriodoUniversidad) {
-        return ResponseEntity.ok(cargaService.listPrograms(idCoordinacion, idUnidadRegional, idPeriodoUniversidad));
+            @RequestParam Long idPeriodoUniversidad,
+            @RequestParam Long idCargaDocente) {
+        return ResponseEntity.ok(cargaService.listPrograms(
+                idCoordinacion, idUnidadRegional, idPeriodoUniversidad, idCargaDocente));
     }
 
     @Operation(

@@ -813,34 +813,30 @@ public class CargaServiceImpl implements CargaService {
     public List<ProgramaDTO> listPrograms(
             Long idCoordinacion,
             Long idUnidadRegional,
-            Long idPeriodoUniversidad) {
-        if (idCoordinacion == null || idUnidadRegional == null || idPeriodoUniversidad == null) {
-            throw new ApiException(
-                    HttpStatus.BAD_REQUEST,
-                    "La coordinación, la unidad regional y el periodo universitario son obligatorios.");
+            Long idPeriodoUniversidad,
+            Long idCargaDocente) {
+        if (idCoordinacion == null || idUnidadRegional == null || idPeriodoUniversidad == null || idCargaDocente == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La coordinación, la unidad regional, el periodo universitario y la carga docente son obligatorios.");
         }
-        Long idPersona;
-        try {
-            idPersona = SecurityUtils.requireIdPersona();
-        } catch (IllegalStateException ex) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        CargaDocenteEntity cargaDocente = cargaDocenteRepository.findById(idCargaDocente)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, "No existe la carga docente con id " + idCargaDocente));
+        if (cargaDocente.getIdPersonaGeneral() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente no tiene persona.");
         }
+        Long idPersona = cargaDocente.getIdPersonaGeneral();
         if (!coordinacionRepository.existsById(idCoordinacion)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación.");
         }
         if (!coordinacionRepository.existsByIdAndIdUnidadRegional(idCoordinacion, idUnidadRegional)) {
-            throw new ApiException(
-                    HttpStatus.BAD_REQUEST,
-                    "La coordinación no pertenece a la unidad regional indicada.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La coordinación no pertenece a la unidad regional indicada.");
         }
         if (!periodoUniversidadRepository.existsById(idPeriodoUniversidad)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe el periodo universitario.");
         }
-        if (!personaCoordinacionRepository.existsActiveByCoordinacionAndPersona(idCoordinacion, idPersona)) {
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "La persona no está activa en la coordinación indicada.");
-        }
+        /*if (!personaCoordinacionRepository.existsActiveByCoordinacionAndPersona(idCoordinacion, idPersona)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "La persona no está activa en la coordinación indicada.");
+        }*/
         return programaListadoMapper.toDtoList(
                 programaRepository.findByCoordinacionAndUnidadRegional(
                         idCoordinacion,
