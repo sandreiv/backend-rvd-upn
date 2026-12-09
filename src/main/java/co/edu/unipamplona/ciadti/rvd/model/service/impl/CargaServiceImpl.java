@@ -39,6 +39,7 @@
  * 02/12/2026 - La funcionalidad de carga usa el perfil Director en estados siguientes y cambio.
  * 03/12/2026 - Los estados siguientes salen de una consulta por perfil y persona en sesión.
  * 03/12/2026 - La transición de estado delega en el servicio compartido por perfil.
+ * 09/12/2026 - Andrés Hernández - Comprobación de horas mínimas al aprobar la precarga de un docente
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -565,7 +566,59 @@ public class CargaServiceImpl implements CargaService {
     @Override
     @Transactional
     public void changeProfessorLoadState(CambioEstadoCargaFormularioDTO dto) {
+        if (dto == null || dto.idCargaDocente() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
+        }
+
+        CargaDocenteEntity cargaDocente = cargaDocenteRepository.findById(dto.idCargaDocente())
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
+
+        validarHorasMinimas(cargaDocente);
+
         transicionCargaService.changeLoadState(dto, PERFIL_FUNCIONALIDAD_CARGA, this::validarAlcanceDirector);
+    }
+
+    private void validarHorasMinimas(CargaDocenteEntity cargaDocente) {
+        if (cargaDocente == null || cargaDocente.getIdTipoVinculacionConvocatoria() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente no tiene un tipo de vinculación asociado.");
+        }
+
+        TipoVinculacionConvocatoriaEntity vinculacion = tipoVinculacionConvocatoriaRepository.findById(cargaDocente.getIdTipoVinculacionConvocatoria())
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el tipo de vinculación de la convocatoria."));
+
+        TipoVinculacionEntity tipo = tipoVinculacionRepository.findById(vinculacion.getIdTipoVinculacion())
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el tipo de vinculación."));
+
+        if (tipo.getMinimo() == null || tipo.getMinimo().isBlank()) {
+            return;
+        }
+
+        BigDecimal horasMinimas;
+
+        try {
+            horasMinimas = new BigDecimal(tipo.getMinimo().trim());
+        } catch (NumberFormatException ex) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "El valor de horas mínimas del tipo de vinculación no es válido.");
+        }
+
+        BigDecimal horasAsignadas = calcularHorasRegistradas(cargaDocente.getId());
+
+        if (horasAsignadas.compareTo(horasMinimas) < 0) {
+            BigDecimal horasFaltantes = horasMinimas.subtract(horasAsignadas);
+
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                String.format(
+                    "La carga docente no cumple con las horas mínimas requeridas. "
+                        + "Horas mínimas: %s h, "
+                        + "Horas asignadas: %s h, "
+                        + "Horas faltantes: %s h.",
+                    horasMinimas.stripTrailingZeros().toPlainString(),
+                    horasAsignadas.stripTrailingZeros().toPlainString(),
+                    horasFaltantes.stripTrailingZeros().toPlainString()
+                )
+            );
+        }
     }
 
     private void validarAlcanceDirector(CargaDocenteEntity carga, EstadosEntity estadoActual, Long idPersona) {
