@@ -153,6 +153,7 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
             INNER JOIN ACADEMICO.MATERIA MATE
                 ON MATE.MATE_CODIGOMATERIA = PEMA.MATE_CODIGOMATERIA
             WHERE PEMA.PENS_ID = :idPensum
+                AND PEMA.PROG_ID = PENS.PROG_ID
                 AND NOT EXISTS (
                     SELECT 1
                     FROM RVDIES.MATERIAPARTICULAR MAPA
@@ -201,6 +202,7 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
             INNER JOIN ACADEMICO.MATERIA MATE
                 ON MATE.MATE_CODIGOMATERIA = PEMA.MATE_CODIGOMATERIA
             WHERE PEMA.PENS_ID = :idPensum
+                AND PEMA.PROG_ID = PENS.PROG_ID
                 AND EXISTS (
                     SELECT 1
                     FROM RVDIES.MATERIAPARTICULAR MAPA

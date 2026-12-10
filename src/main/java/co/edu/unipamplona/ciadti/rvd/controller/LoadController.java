@@ -38,6 +38,7 @@
  * 02/12/2026 - Los estados siguientes de la carga usan el perfil Director.
  * 03/12/2026 - Los estados siguientes se listan para el Director de la persona en sesión.
  * 07/12/2026 - Herencia de docentes de once meses al abrir la coordinación.
+ * 10/12/2026 - Materias del pensum solo del programa del pensum.
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
@@ -382,6 +383,7 @@ public class LoadController {
         summary = "Lista las materias de un pensum",
         description = """
             Lee ACADEMICO.PENSUMMATERIA y ACADEMICO.MATERIA del pensum indicado.
+            Solo incluye la fila cuyo PROG_ID es el programa de ACADEMICO.PENSUM.
             Excluye la materia si está en RVDIES.MATERIAPARTICULAR para el programa del pensum
             con un tipo distinto de MATERIACOMPARTIDA. Las materias compartidas sí se listan.
             esElectiva es true cuando el código está en ACADEMICO.BANCODEMATERIAS.
@@ -553,6 +555,7 @@ public class LoadController {
         summary = "Lista las materias de práctica educativa de un pensum",
         description = """
             Lee ACADEMICO.PENSUMMATERIA y ACADEMICO.MATERIA del pensum indicado.
+            Solo incluye la fila cuyo PROG_ID es el programa de ACADEMICO.PENSUM.
             Solo incluye la materia si existe en RVDIES.MATERIAPARTICULAR para el programa del pensum
             y MAPA_TIPOMATERIA es PRACTICAEDUCATIVA.
             La respuesta usa el mismo MateriaDTO del listado de materias del pensum,
