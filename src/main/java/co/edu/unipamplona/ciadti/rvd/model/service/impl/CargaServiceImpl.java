@@ -39,8 +39,9 @@
  * 02/12/2026 - La funcionalidad de carga usa el perfil Director en estados siguientes y cambio.
  * 03/12/2026 - Los estados siguientes salen de una consulta por perfil y persona en sesión.
  * 03/12/2026 - La transición de estado delega en el servicio compartido por perfil.
- * 09/12/2026 - Andrés Hernández - Comprobación de horas mínimas al aprobar la precarga de un docente
  * 07/12/2026 - Herencia de docentes de once meses al abrir la coordinación en el segundo periodo.
+ * 09/12/2026 - Andrés Hernández - Comprobación de horas mínimas al aprobar la precarga de un docente
+ * 10/12/2026 - Andrés Hernández - Validación única de categoría catedrático o escalafón para la carga docente
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -129,6 +130,8 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEnt
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.BancoMateriasRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.CategoriaCatedraticoRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.CategoriaEscalafonRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CentroCostoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.DetalleCargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ClaseSemanalRepository;
@@ -201,6 +204,8 @@ public class CargaServiceImpl implements CargaService {
     private final EstadoCargaRepository estadoCargaRepository;
     private final EstadosRepository estadosRepository;
     private final TransicionCargaService transicionCargaService;
+    private final CategoriaCatedraticoRepository categoriaCatedraticoRepository;
+    private final CategoriaEscalafonRepository categoriaEscalafonRepository;
     private final TipoActividadesRepository tipoActividadesRepository;
     private final TipoActividadListadoMapper tipoActividadListadoMapper;
     private final RestriccionActividadesRepository restriccionActividadesRepository;
@@ -488,6 +493,9 @@ public class CargaServiceImpl implements CargaService {
         if (dto == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
         }
+
+        validarUnicaRelacionCategoria(dto.idCategoriaCatedratico(), dto.idCategoriaEscalafon());
+
         if (dto.idTipoVinculacionConvocatoria() == null) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
@@ -646,15 +654,13 @@ public class CargaServiceImpl implements CargaService {
         Long idEstado = estadoInicialId();
         int heredados = 0;
         for (CargaDocenteEntity origen : docentesOnceMeses) {
+            // Comprobar que solo tenga una de las dos categorías
+            validarUnicaRelacionCategoria(origen.getIdCategoriaCatedratico(), origen.getIdCategoriaEscalafon());
+
             if (origen.getIdTipoVinculacionConvocatoria() == null) {
                 throw new ApiException(
                         HttpStatus.NOT_FOUND,
                         "El docente de once meses no tiene tipo de vinculación.");
-            }
-            if (origen.getIdCategoriaCatedratico() == null) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "El docente de once meses no tiene categoría de catedrático.");
             }
             TipoVinculacionConvocatoriaEntity vinculacionOrigen = tipoVinculacionConvocatoriaRepository
                     .findById(origen.getIdTipoVinculacionConvocatoria())
@@ -705,6 +711,7 @@ public class CargaServiceImpl implements CargaService {
         copia.setIdPersonaGeneral(origen.getIdPersonaGeneral());
         copia.setIdTipoVinculacionConvocatoria(idTipoVinculacionDestino);
         copia.setIdCategoriaCatedratico(origen.getIdCategoriaCatedratico());
+        copia.setIdCategoriaEscalafon(origen.getIdCategoriaEscalafon());
         copia.setIdCoordinacion(idCoordinacion);
         copia.setFechaInicio(origen.getFechaInicio());
         copia.setFechaFin(origen.getFechaFin());
@@ -1361,6 +1368,27 @@ public class CargaServiceImpl implements CargaService {
             }
         }
         return cargaTitularPorGrupo;
+    }
+
+    private void validarUnicaRelacionCategoria(Long idCategoriaCatedratico, Long idCategoriaEscalafon) {
+        boolean tieneCategoriaCatedratico = idCategoriaCatedratico != null;
+        boolean tieneCategoriaEscalafon = idCategoriaEscalafon != null;
+
+        if (tieneCategoriaCatedratico && tieneCategoriaEscalafon) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El docente no puede tener simultáneamente categoría de catedrático y de escalafón.");
+        }
+
+        if (!tieneCategoriaCatedratico && !tieneCategoriaEscalafon) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El docente debe tener una sola categoría registrada.");
+        }
+
+        if (tieneCategoriaCatedratico && !categoriaCatedraticoRepository.existsById(idCategoriaCatedratico)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe la categoría de catedrático.");
+        }
+
+        if (tieneCategoriaEscalafon && !categoriaEscalafonRepository.existsById(idCategoriaEscalafon)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe la categoría de escalafón.");
+        }
     }
 
     private static boolean esTitular(

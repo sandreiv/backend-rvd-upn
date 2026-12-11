@@ -13,8 +13,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.ParameterMode;
-import jakarta.persistence.StoredProcedureQuery;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -595,67 +593,61 @@ public class MateriaParticularServiceImpl
      */
 
     private void validateForm(
-            MateriaParticularFormularioDTO dto
-    ) {
+                MateriaParticularFormularioDTO dto
+        ) {
 
         if (dto == null) {
 
-            throw new ApiException(
-
-                    HttpStatus.BAD_REQUEST,
-
-                    "La información de la materia particular es obligatoria."
-
-            );
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "La información de la materia particular es obligatoria."
+                );
         }
+
+        // La materia académica es obligatoria.
+
+        if (dto.codigoMateria() == null
+                || dto.codigoMateria() <= 0
+                || dto.codigoMateria() > 9_007_199_254_740_991L) {
+
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "Debe seleccionar una materia académica válida."
+                );
+        }
+
+        // El programa académico es opcional.
 
         if (dto.idPrograma() != null
                 && dto.idPrograma() <= 0) {
 
-        throw new ApiException(
-
-                HttpStatus.BAD_REQUEST,
-
-                "El programa académico seleccionado no es válido."
-
-        );
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "El programa académico seleccionado no es válido."
+                );
         }
 
-        if (dto.idPrograma() == null
-                || dto.idPrograma() <= 0) {
-
-            throw new ApiException(
-
-                    HttpStatus.BAD_REQUEST,
-
-                    "Debe seleccionar un programa académico válido."
-
-            );
-        }
+        // El tipo de materia es obligatorio.
 
         if (dto.tipoMateria() == null) {
 
-            throw new ApiException(
-
-                    HttpStatus.BAD_REQUEST,
-
-                    "Debe seleccionar el tipo de materia."
-
-            );
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "Debe seleccionar el tipo de materia."
+                );
         }
+
+        // La cantidad de docentes por grupo es opcional.
 
         if (dto.docentesXgrupo() != null
                 && dto.docentesXgrupo() <= 0) {
 
-            throw new ApiException(
-
-                    HttpStatus.BAD_REQUEST,
-
-                    "La cantidad de docentes por grupo debe ser mayor que cero."
-
-            );
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "La cantidad de docentes por grupo debe ser mayor que cero."
+                );
         }
-    }
+     }
 
 
     /*
@@ -1126,76 +1118,19 @@ public class MateriaParticularServiceImpl
 
     private void executeDeleteProcedure(Long id) {
 
-        StoredProcedureQuery procedure =
-                entityManager.createStoredProcedureQuery(
-
-                        "RVDIES.PR_RVD_D_MATERIAPARTICULAR"
-
+        BigDecimal result =
+                materiaParticularRepository.deleteByProcedure(
+                        id,
+                        RegistradoPorUtils.value(Accion.DELETE)
                 );
 
-        procedure.registerStoredProcedureParameter(
+        if (result == null
+                || BigDecimal.ONE.compareTo(result) != 0) {
 
-                1,
-
-                Long.class,
-
-                ParameterMode.IN
-
-        );
-
-        procedure.registerStoredProcedureParameter(
-
-                2,
-
-                String.class,
-
-                ParameterMode.IN
-
-        );
-
-        procedure.registerStoredProcedureParameter(
-
-                3,
-
-                BigDecimal.class,
-
-                ParameterMode.OUT
-
-        );
-
-        procedure.setParameter(
-
-                1,
-
-                id
-
-        );
-
-        procedure.setParameter(
-
-                2,
-
-                RegistradoPorUtils.value(
-                        Accion.DELETE
-                )
-
-        );
-
-        procedure.execute();
-
-        Object result =
-                procedure.getOutputParameterValue(3);
-
-        if (!(result instanceof Number number)
-                || number.intValue() != 1) {
-
-            throw new ApiException(
-
-                    HttpStatus.CONFLICT,
-
-                    "No fue posible eliminar la materia particular."
-
-            );
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "No fue posible eliminar la materia particular."
+                );
         }
     }
 

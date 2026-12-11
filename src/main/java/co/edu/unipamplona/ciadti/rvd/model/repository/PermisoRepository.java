@@ -14,7 +14,9 @@ package co.edu.unipamplona.ciadti.rvd.model.repository;
 import java.util.Collection;
 
 import java.util.List;
+import java.math.BigDecimal;
 
+import org.springframework.data.jpa.repository.query.Procedure;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -67,4 +69,10 @@ public interface PermisoRepository
     boolean existsByIdPerfilAndIdEstadoSiguiente(Long idPerfil, Long idEstadoSiguiente);
 
     boolean existsByIdPerfilInAndIdEstadoSiguiente(Collection<Long> idsPerfil, Long idEstadoSiguiente);
+
+    @Procedure(name = "PermisoEntity.deleteByProcedure")
+    BigDecimal deleteByProcedure(
+            @Param("P_PERM_ID") Long id,
+            @Param("P_PERM_REGISTRADOPOR") String registradoPor
+    );
 }

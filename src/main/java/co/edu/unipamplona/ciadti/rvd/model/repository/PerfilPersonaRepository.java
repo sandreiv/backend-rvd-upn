@@ -1,7 +1,9 @@
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.List;
+import java.math.BigDecimal;
 
+import org.springframework.data.jpa.repository.query.Procedure;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -35,6 +37,12 @@ public interface PerfilPersonaRepository
     List<PerfilEntity> findPerfilesByPersonaAndEstado(
             @Param("idPersonaGeneral") Long idPersonaGeneral,
             @Param("estado") String estado
+    );
+
+    @Procedure(name = "PerfilPersonaEntity.deleteByProcedure")
+    BigDecimal deleteByProcedure(
+                @Param("P_PEPE_ID") Long id,
+                @Param("P_PEPE_REGISTRADOPOR") String registradoPor
     );
 
 }

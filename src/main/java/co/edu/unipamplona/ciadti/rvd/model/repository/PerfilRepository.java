@@ -1,6 +1,7 @@
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.Optional;
+import java.math.BigDecimal;
 
 import jakarta.persistence.LockModeType;
 
@@ -8,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.query.Procedure;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 
@@ -31,6 +33,12 @@ public interface PerfilRepository
             """)
     Optional<PerfilEntity> findByNombreIgnoreCase(
             @Param("nombre") String nombre
+    );
+
+    @Procedure(name = "PerfilEntity.deleteByProcedure")
+    BigDecimal deleteByProcedure(
+                @Param("P_PERF_ID") Long id,
+                @Param("P_PERF_REGISTRADOPOR") String registradoPor
     );
 
 }

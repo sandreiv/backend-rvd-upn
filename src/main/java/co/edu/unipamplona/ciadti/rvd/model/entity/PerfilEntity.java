@@ -12,7 +12,11 @@ package co.edu.unipamplona.ciadti.rvd.model.entity;
 
 import java.io.Serializable;
 import java.util.Date;
+import java.math.BigDecimal;
 
+import jakarta.persistence.NamedStoredProcedureQuery;
+import jakarta.persistence.ParameterMode;
+import jakarta.persistence.StoredProcedureParameter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -22,6 +26,28 @@ import jakarta.persistence.Table;
 
 import lombok.Getter;
 import lombok.Setter;
+
+@NamedStoredProcedureQuery(
+    name = "PerfilEntity.deleteByProcedure",
+    procedureName = "RVDIES.PR_RVD_D_PERFILES",
+    parameters = {
+        @StoredProcedureParameter(
+            name = "P_PERF_ID",
+            mode = ParameterMode.IN,
+            type = Long.class
+        ),
+        @StoredProcedureParameter(
+            name = "P_PERF_REGISTRADOPOR",
+            mode = ParameterMode.IN,
+            type = String.class
+        ),
+        @StoredProcedureParameter(
+            name = "P_EXITO",
+            mode = ParameterMode.OUT,
+            type = BigDecimal.class
+        )
+    }
+)
 
 @Getter
 @Setter
