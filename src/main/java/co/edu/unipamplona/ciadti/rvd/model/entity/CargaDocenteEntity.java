@@ -55,7 +55,7 @@ public class CargaDocenteEntity implements Serializable, Cloneable {
     @Column(name = "TIVC_ID", nullable = false)
     private Long idTipoVinculacionConvocatoria;
 
-    @Column(name = "CACA_ID", nullable = false)
+    @Column(name = "CACA_ID")
     private Long idCategoriaCatedratico;
 
     @Column(name = "CAES_ID")
