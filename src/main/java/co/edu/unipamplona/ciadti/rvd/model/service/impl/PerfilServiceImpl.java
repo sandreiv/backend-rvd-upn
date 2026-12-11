@@ -14,8 +14,6 @@ import java.util.Map;
 import java.util.HashMap;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.ParameterMode;
-import jakarta.persistence.StoredProcedureQuery;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -720,53 +718,21 @@ public class PerfilServiceImpl implements PerfilService {
 
     private void executeDeleteProcedure(Long id) {
 
-        StoredProcedureQuery procedure =
-                entityManager.createStoredProcedureQuery(
-                        "RVDIES.PR_RVD_D_PERFILES"
+        BigDecimal result =
+                perfilRepository.deleteByProcedure(
+                        id,
+                        RegistradoPorUtils.value(Accion.DELETE)
                 );
 
-        procedure.registerStoredProcedureParameter(
-                1,
-                Long.class,
-                ParameterMode.IN
-        );
+        if (result == null
+                || BigDecimal.ONE.compareTo(result) != 0) {
 
-        procedure.registerStoredProcedureParameter(
-                2,
-                String.class,
-                ParameterMode.IN
-        );
-
-        procedure.registerStoredProcedureParameter(
-                3,
-                BigDecimal.class,
-                ParameterMode.OUT
-        );
-
-        procedure.setParameter(
-                1,
-                id
-        );
-
-        procedure.setParameter(
-                2,
-                RegistradoPorUtils.value(Accion.DELETE)
-        );
-
-        procedure.execute();
-
-        Object result =
-                procedure.getOutputParameterValue(3);
-
-        if (!(result instanceof Number number)
-                || number.intValue() != 1) {
-
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "No fue posible eliminar el perfil."
-            );
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "No fue posible eliminar el perfil."
+                );
         }
-    }
+     }
 
     /*
      * CONVERTIR ENTIDAD A DTO
@@ -799,57 +765,25 @@ public class PerfilServiceImpl implements PerfilService {
     */
 
     private void executeDeleteProfileStateProcedure(
-            Long idRelacion
-    ) {
+                Long idRelacion
+        ) {
 
-        StoredProcedureQuery procedure =
-                entityManager.createStoredProcedureQuery(
-                        "RVDIES.PR_RVD_D_PERFILESTADO"
+        BigDecimal result =
+                perfilEstadoRepository.deleteByProcedure(
+                        idRelacion,
+                        RegistradoPorUtils.value(Accion.DELETE)
                 );
 
-        procedure.registerStoredProcedureParameter(
-                1,
-                Long.class,
-                ParameterMode.IN
-        );
+        if (result == null
+                || BigDecimal.ONE.compareTo(result) != 0) {
 
-        procedure.registerStoredProcedureParameter(
-                2,
-                String.class,
-                ParameterMode.IN
-        );
-
-        procedure.registerStoredProcedureParameter(
-                3,
-                BigDecimal.class,
-                ParameterMode.OUT
-        );
-
-        procedure.setParameter(
-                1,
-                idRelacion
-        );
-
-        procedure.setParameter(
-                2,
-                RegistradoPorUtils.value(Accion.DELETE)
-        );
-
-        procedure.execute();
-
-        Object result =
-                procedure.getOutputParameterValue(3);
-
-        if (!(result instanceof Number number)
-                || number.intValue() != 1) {
-
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "No fue posible eliminar la relación "
-                            + "entre el perfil y el estado."
-            );
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "No fue posible eliminar la relación "
+                                + "entre el perfil y el estado."
+                );
         }
-    }
+     }
 
     /*
     * CONVERTIR ESTADO A DTO
@@ -1265,84 +1199,25 @@ public class PerfilServiceImpl implements PerfilService {
     */
 
     private void executeDeleteProfilePersonProcedure(
+                Long idRelacion
+        ) {
 
-            Long idRelacion
-
-    ) {
-
-        StoredProcedureQuery procedure =
-                entityManager.createStoredProcedureQuery(
-
-                        "RVDIES.PR_RVD_D_PERFILPERSONA"
-
+        BigDecimal result =
+                perfilPersonaRepository.deleteByProcedure(
+                        idRelacion,
+                        RegistradoPorUtils.value(Accion.DELETE)
                 );
 
-        procedure.registerStoredProcedureParameter(
+        if (result == null
+                || BigDecimal.ONE.compareTo(result) != 0) {
 
-                1,
-
-                Long.class,
-
-                ParameterMode.IN
-
-        );
-
-        procedure.registerStoredProcedureParameter(
-
-                2,
-
-                String.class,
-
-                ParameterMode.IN
-
-        );
-
-        procedure.registerStoredProcedureParameter(
-
-                3,
-
-                BigDecimal.class,
-
-                ParameterMode.OUT
-
-        );
-
-        procedure.setParameter(
-
-                1,
-
-                idRelacion
-
-        );
-
-        procedure.setParameter(
-
-                2,
-
-                RegistradoPorUtils.value(
-                        Accion.DELETE
-                )
-
-        );
-
-        procedure.execute();
-
-        Object result =
-                procedure.getOutputParameterValue(3);
-
-        if (!(result instanceof Number number)
-                || number.intValue() != 1) {
-
-            throw new ApiException(
-
-                    HttpStatus.CONFLICT,
-
-                    "No fue posible eliminar la relación "
-                            + "entre el perfil y la persona."
-
-            );
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "No fue posible eliminar la relación "
+                                + "entre el perfil y la persona."
+                );
         }
-    }
+     }
 
     /*
     * CONVERTIR PERSONA A DTO
@@ -1770,80 +1645,22 @@ public class PerfilServiceImpl implements PerfilService {
      * ELIMINAR PERMISO MEDIANTE PROCEDIMIENTO ALMACENADO
      */
 
-        private void executeDeletePermissionProcedure(
+    private void executeDeletePermissionProcedure(
                 Long idPermiso
         ) {
 
-        StoredProcedureQuery procedure =
-                entityManager.createStoredProcedureQuery(
-
-                        "RVDIES.PR_RVD_D_PERMISOS"
-
+        BigDecimal result =
+                permisoRepository.deleteByProcedure(
+                        idPermiso,
+                        RegistradoPorUtils.value(Accion.DELETE)
                 );
 
-        procedure.registerStoredProcedureParameter(
-
-                1,
-
-                Long.class,
-
-                ParameterMode.IN
-
-        );
-
-        procedure.registerStoredProcedureParameter(
-
-                2,
-
-                String.class,
-
-                ParameterMode.IN
-
-        );
-
-        procedure.registerStoredProcedureParameter(
-
-                3,
-
-                BigDecimal.class,
-
-                ParameterMode.OUT
-
-        );
-
-        procedure.setParameter(
-
-                1,
-
-                idPermiso
-
-        );
-
-        procedure.setParameter(
-
-                2,
-
-                RegistradoPorUtils.value(
-                        Accion.DELETE
-                )
-
-        );
-
-        procedure.execute();
-
-        Object result =
-                procedure.getOutputParameterValue(3);
-
-        if (!(result instanceof Number number)
-                || number.intValue() != 1) {
+        if (result == null
+                || BigDecimal.ONE.compareTo(result) != 0) {
 
                 throw new ApiException(
-
                         HttpStatus.CONFLICT,
-
-                        "No fue posible eliminar el permiso "
-                                + "seleccionado."
-
+                        "No fue posible eliminar el permiso seleccionado."
                 );
         }
     }
