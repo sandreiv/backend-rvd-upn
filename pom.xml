@@ -181,6 +181,7 @@
 	</dependencies>
 
 	<build>
+		<finalName>rvd</finalName>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
