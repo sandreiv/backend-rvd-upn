@@ -9,6 +9,7 @@
  */
 package co.edu.unipamplona.ciadti.rvd.config.cors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -17,17 +18,26 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Configuration
 public class CorsConfig {
+
+    @Value("${cors.allowed-origins:http://localhost:*,http://127.0.0.1:*}")
+    private String allowedOrigins;
+
     @Primary
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList(
-                "http://localhost:4200",
-                "http://127.0.0.1:4200",
-                "https://dev-especifico.unipamplona.edu.co"));
+        List<String> origins = Arrays.stream((allowedOrigins != null ? allowedOrigins : "*").split(","))
+                .map(String::trim)
+                .map(s -> s.replaceAll("/+$", ""))
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
+
+        configuration.setAllowedOriginPatterns(origins.isEmpty() ? List.of("*") : origins);
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowCredentials(true);
         configuration.setAllowedHeaders(
@@ -42,8 +52,10 @@ public class CorsConfig {
                         "Access-Control-Request-Method",
                         "Access-Control-Request-Headers",
                         "Authorization",
-                        "sentry-trace", // Genera un identificador único para cada solicitud que se haga. Permite que Sentry pueda rastrear la solicitud por diferentes servicios.
-                        "baggage"       // Permite agregar información adicional a la solicitud, por ejemplo, información del usuario o información de contexto, por defecto se accede a la configuración definida arriba.
+                        "X-Skip-Toast",
+                        "x-skip-toast",
+                        "sentry-trace",
+                        "baggage"
                 ));
         configuration.setExposedHeaders(
                 Arrays.asList(

@@ -36,7 +36,7 @@ public class LogDirectorySizeMonitor {
     private final long thresholdBytes;
 
     public LogDirectorySizeMonitor(
-            @Value("${logging.file.path:C:/rvd/logs}") String logPath,
+            @Value("${logging.file.path:${user.home}/rvd/logs}") String logPath,
             @Value("${logging.size-alert.threshold-bytes:1073741824}")
                     long thresholdBytes) {
         this.logPath = Paths.get(logPath);
