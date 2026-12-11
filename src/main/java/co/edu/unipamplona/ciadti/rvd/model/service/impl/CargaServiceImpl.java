@@ -113,6 +113,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListado
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalHorasCargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ValidacionHorarioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosPrecargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
@@ -153,6 +154,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaActivaConvocatoriaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaHorarioResumenProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TitularGrupoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadArbolProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
@@ -215,6 +217,7 @@ public class CargaServiceImpl implements CargaService {
     private final GrupoCargaMapper grupoCargaMapper;
     private final ClaseSemanalRepository claseSemanalRepository;
     private final HorarioClaseMapper horarioClaseMapper;
+    private final ValidadorHorarioCargaService validadorHorarioCargaService;
     private final BancoMateriasRepository bancoMateriasRepository;
     private final MateriaComponenteBancoRepository materiaComponenteBancoRepository;
     private final MateriaComponenteBancoMapper materiaComponenteBancoMapper;
@@ -925,6 +928,25 @@ public class CargaServiceImpl implements CargaService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public ValidacionHorarioDTO checkScheduleConflict(Long idCargaDocente, Long idGrupo, List<Long> idsClaseSemanal) {
+        if (idCargaDocente == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
+        }
+        if (idGrupo == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El grupo es obligatorio.");
+        }
+        if (!cargaDocenteRepository.existsById(idCargaDocente)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente.");
+        }
+        if (!grupoRepository.existsById(idGrupo)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe el grupo.");
+        }
+
+        return validadorHorarioCargaService.validarSeleccion(idCargaDocente, idGrupo, idsClaseSemanal);
+    }
+
+    @Override
     @Transactional
     public void saveDetailProfessorPreload(DistribucionActividadFormularioDTO dto) {
         if (dto == null || dto.idCargaDocente() == null) {
@@ -937,9 +959,20 @@ public class CargaServiceImpl implements CargaService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
 
         validarCargaEditable(carga);
-        validarTopeHoras(carga, dto.idCargaDocente(), dto.detalles());
 
-        Long idConvocatoria = convocatoriaDeCarga(carga);
+        // Consultamos una sola vez la vinculación y el resumen de detalles para reutilizarlos en tope de horas y cruce.
+        TipoVinculacionConvocatoriaEntity vinculacion = resolverVinculacionConvocatoria(carga);
+        List<DetalleCargaHorarioResumenProjection> detallesExistentes =
+                detalleCargaDocenteRepository.findResumenHorarioYHorasByIdCargaDocente(dto.idCargaDocente());
+
+        validarTopeHoras(carga, vinculacion, detallesExistentes, dto.detalles());
+        validadorHorarioCargaService.validarDetallesAlGuardar(dto.detalles(), detallesExistentes);
+
+        Long idConvocatoria = vinculacion.getIdConvocatoria();
+        if (idConvocatoria == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe la convocatoria de la carga docente.");
+        }
+
         Map<Long, Long> cargaTitularPorGrupo = cargaTitularPorGrupo(dto.detalles(), idConvocatoria);
         for (DetalleCargaDocenteFormularioDTO detalle : dto.detalles()) {
             boolean titular = esTitular(detalle, dto.idCargaDocente(), cargaTitularPorGrupo);
@@ -947,13 +980,17 @@ public class CargaServiceImpl implements CargaService {
         }
     }
 
-    private void validarTopeHoras(CargaDocenteEntity carga, Long idCargaDocente, List<DetalleCargaDocenteFormularioDTO> nuevosDetalles) {
-        BigDecimal maxHoras = resolverMaximoHorasCarga(carga);
+    private void validarTopeHoras(
+            CargaDocenteEntity carga,
+            TipoVinculacionConvocatoriaEntity vinculacion,
+            List<DetalleCargaHorarioResumenProjection> detallesExistentes,
+            List<DetalleCargaDocenteFormularioDTO> nuevosDetalles) {
+        BigDecimal maxHoras = resolverMaximoHorasCarga(carga, vinculacion);
         if (maxHoras == null || maxHoras.compareTo(BigDecimal.ZERO) <= 0) {
             return;
         }
 
-        BigDecimal horasActuales = calcularHorasRegistradas(idCargaDocente);
+        BigDecimal horasActuales = sumarHorasResumen(detallesExistentes);
         BigDecimal horasNuevas = BigDecimal.ZERO;
         for (DetalleCargaDocenteFormularioDTO det : nuevosDetalles) {
             if (det != null && det.horas() != null) {
@@ -962,10 +999,7 @@ public class CargaServiceImpl implements CargaService {
         }
 
         if (horasActuales.add(horasNuevas).compareTo(maxHoras) > 0) {
-            BigDecimal disponibles = maxHoras.subtract(horasActuales);
-            if (disponibles.compareTo(BigDecimal.ZERO) < 0) {
-                disponibles = BigDecimal.ZERO;
-            }
+            BigDecimal disponibles = maxHoras.subtract(horasActuales).max(BigDecimal.ZERO);
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
                     String.format(
@@ -980,48 +1014,79 @@ public class CargaServiceImpl implements CargaService {
         }
     }
 
-    private BigDecimal resolverMaximoHorasCarga(CargaDocenteEntity carga) {
-        if (carga == null) {
-            return null;
+    private TipoVinculacionConvocatoriaEntity resolverVinculacionConvocatoria(CargaDocenteEntity carga) {
+        if (carga.getIdTipoVinculacionConvocatoria() == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "La carga docente no tiene tipo de vinculación.");
         }
-        if (carga.getIdTipoVinculacionConvocatoria() != null) {
-            TipoVinculacionConvocatoriaEntity vinculacion = tipoVinculacionConvocatoriaRepository
-                    .findById(carga.getIdTipoVinculacionConvocatoria()).orElse(null);
-            if (vinculacion != null && vinculacion.getIdTipoVinculacion() != null) {
-                TipoVinculacionEntity tipo = tipoVinculacionRepository
-                        .findById(vinculacion.getIdTipoVinculacion()).orElse(null);
-                if (tipo != null && tipo.getMaximo() != null && !tipo.getMaximo().isBlank()) {
-                    try {
-                        return new BigDecimal(tipo.getMaximo().trim());
-                    } catch (NumberFormatException ignored) {}
-                }
+        return tipoVinculacionConvocatoriaRepository
+                .findById(carga.getIdTipoVinculacionConvocatoria())
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, "No existe el tipo de vinculación de la convocatoria."));
+    }
+
+    private BigDecimal resolverMaximoHorasCarga(
+            CargaDocenteEntity carga,
+            TipoVinculacionConvocatoriaEntity vinculacion) {
+        if (vinculacion != null && vinculacion.getIdTipoVinculacion() != null) {
+            TipoVinculacionEntity tipo = tipoVinculacionRepository
+                    .findById(vinculacion.getIdTipoVinculacion()).orElse(null);
+            BigDecimal maximoTipo = parseHorasPositivas(tipo == null ? null : tipo.getMaximo());
+            if (maximoTipo != null) {
+                return maximoTipo;
             }
         }
-        if (carga.getHoras() != null && !carga.getHoras().isBlank()) {
-            try {
-                return new BigDecimal(carga.getHoras().trim());
-            } catch (NumberFormatException ignored) {}
-        }
-        return null;
+        return carga == null ? null : parseHorasPositivas(carga.getHoras());
     }
 
     private BigDecimal calcularHorasRegistradas(Long idCargaDocente) {
         if (idCargaDocente == null) {
             return BigDecimal.ZERO;
         }
-        List<DetalleCargaDocenteCargaProjection> detalles = detalleCargaDocenteRepository.findDetalleByIdCargaDocente(idCargaDocente);
+        return sumarHorasTexto(detalleCargaDocenteRepository.findHorasByIdCargaDocente(idCargaDocente));
+    }
+
+    private static BigDecimal sumarHorasResumen(List<DetalleCargaHorarioResumenProjection> detalles) {
         if (detalles == null || detalles.isEmpty()) {
             return BigDecimal.ZERO;
         }
         BigDecimal total = BigDecimal.ZERO;
-        for (DetalleCargaDocenteCargaProjection d : detalles) {
-            if (d.getHoras() != null && !d.getHoras().isBlank()) {
-                try {
-                    total = total.add(new BigDecimal(d.getHoras().trim()));
-                } catch (NumberFormatException ignored) {}
+        for (DetalleCargaHorarioResumenProjection d : detalles) {
+            BigDecimal horas = parseHoras(d == null ? null : d.getHoras());
+            if (horas != null) {
+                total = total.add(horas);
             }
         }
         return total;
+    }
+
+    private static BigDecimal sumarHorasTexto(List<String> horasLista) {
+        if (horasLista == null || horasLista.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (String valor : horasLista) {
+            BigDecimal horas = parseHoras(valor);
+            if (horas != null) {
+                total = total.add(horas);
+            }
+        }
+        return total;
+    }
+
+    private static BigDecimal parseHoras(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(valor.trim().replace(',', '.'));
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private static BigDecimal parseHorasPositivas(String valor) {
+        BigDecimal parsed = parseHoras(valor);
+        return parsed != null && parsed.compareTo(BigDecimal.ZERO) > 0 ? parsed : null;
     }
 
     @Override
@@ -1274,20 +1339,6 @@ public class CargaServiceImpl implements CargaService {
                         "No tiene permisos para modificar o eliminar actividades registradas por otra coordinación.");
             }
         }
-    }
-
-    private Long convocatoriaDeCarga(CargaDocenteEntity carga) {
-        if (carga.getIdTipoVinculacionConvocatoria() == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "La carga docente no tiene tipo de vinculación.");
-        }
-        TipoVinculacionConvocatoriaEntity vinculacion = tipoVinculacionConvocatoriaRepository
-                .findById(carga.getIdTipoVinculacionConvocatoria())
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.NOT_FOUND, "No existe el tipo de vinculación de la convocatoria."));
-        if (vinculacion.getIdConvocatoria() == null) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "No existe la convocatoria de la carga docente.");
-        }
-        return vinculacion.getIdConvocatoria();
     }
 
     private Map<Long, Long> cargaTitularPorGrupo(

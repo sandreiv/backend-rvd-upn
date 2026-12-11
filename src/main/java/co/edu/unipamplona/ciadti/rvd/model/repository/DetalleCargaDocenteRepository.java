@@ -34,6 +34,7 @@ import org.springframework.data.repository.query.Param;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.DetalleCargaDocenteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaHorarioResumenProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.MateriaProgramaCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TitularGrupoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalHorasCargaProjection;
@@ -239,6 +240,17 @@ public interface DetalleCargaDocenteRepository
             ORDER BY decd.DECD_ID
             """, nativeQuery = true)
     List<String> findHorasByIdCargaDocente(@Param("idCargaDocente") Long idCargaDocente);
+
+    @Query(value = """
+            SELECT
+                decd.DECD_HORAS AS horas,
+                decd.GRUP_ID AS idGrupo,
+                decd.DECD_DATA AS data
+            FROM RVDIES.DETALLECARGADOCENTE decd
+            WHERE decd.CADO_ID = :idCargaDocente
+            ORDER BY decd.DECD_ID
+            """, nativeQuery = true)
+    List<DetalleCargaHorarioResumenProjection> findResumenHorarioYHorasByIdCargaDocente(@Param("idCargaDocente") Long idCargaDocente);
 
     @Query(value = """
             SELECT

@@ -81,6 +81,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ValidacionHorarioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.BusquedaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.ContratoCargaService;
@@ -441,6 +442,19 @@ public class LoadController {
     @GetMapping("/list-group-schedule")
     public ResponseEntity<List<HorarioClaseDTO>> listGroupSchedule(@RequestParam Long idGrupo) {
         return ResponseEntity.ok(cargaService.listGroupSchedule(idGrupo));
+    }
+
+    @Operation(
+        summary = "Valida si un grupo o sus clases semanales presentan cruce de horario con la carga actual",
+        description = """
+            Compara los horarios en ACADEMICO.CLASESEMANAL del grupo (o los idsClaseSemanal seleccionados)
+            contra las materias ya registradas en RVDIES.DETALLECARGADOCENTE para la misma carga docente.
+            También indica cuando el grupo no tiene horarios configurados.
+            """
+    )
+    @GetMapping("/check-schedule-conflict")
+    public ResponseEntity<ValidacionHorarioDTO> checkScheduleConflict(@RequestParam Long idCargaDocente, @RequestParam Long idGrupo, @RequestParam(required = false) List<Long> idsClaseSemanal) {
+        return ResponseEntity.ok(cargaService.checkScheduleConflict(idCargaDocente, idGrupo, idsClaseSemanal));
     }
 
     @Operation(
