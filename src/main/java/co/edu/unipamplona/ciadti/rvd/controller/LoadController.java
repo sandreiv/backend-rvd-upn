@@ -176,7 +176,7 @@ public class LoadController {
         description = """
             Busca en GENERAL.PERSONAGENERAL por documento y/o fragmento de nombre o apellido.
             Solo devuelve personas que existen en COMITES.ESCALAFON e incluye categoría y puntos.
-            anio es obligatorio: con RVD.PUNTOSVIGENCIA calcula valorPunto y la asignación salarial
+            anio es obligatorio: con RVDIES.PUNTOSVIGENCIA calcula valorPunto y la asignación salarial
             (puntos del escalafón × valor del punto). Si no hay vigencia para ese año, responde 404.
             """
     )
@@ -246,7 +246,7 @@ public class LoadController {
             Busca en GENERAL.PERSONAGENERAL por documento y/o fragmento de nombre o apellido.
             Solo devuelve personas que existen en COMITES.ESCALAFON y en TALENTOV3.TRABAJADORLABOR
             con TRLA_FECHAFINAL nulo. Incluye categoría y puntos.
-            anio es obligatorio: con RVD.PUNTOSVIGENCIA calcula valorPunto y la asignación salarial
+            anio es obligatorio: con RVDIES.PUNTOSVIGENCIA calcula valorPunto y la asignación salarial
             (puntos del escalafón × valor del punto). Si no hay vigencia para ese año, responde 404.
             """
     )
