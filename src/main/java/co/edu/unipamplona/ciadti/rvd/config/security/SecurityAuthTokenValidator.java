@@ -51,8 +51,9 @@ public class SecurityAuthTokenValidator {
 
     private NimbusJwtDecoder buildDecoder() throws Exception {
         if (StringUtils.hasText(properties.jwkSetUri())) {
-            log.info("SecurityAuth JWT: decoder JWKS activo ({})", properties.jwkSetUri());
-            return NimbusJwtDecoder.withJwkSetUri(properties.jwkSetUri()).build();
+            String normalizedUri = normalizeJwkSetUri(properties.jwkSetUri());
+            log.info("SecurityAuth JWT: decoder JWKS activo ({})", normalizedUri);
+            return NimbusJwtDecoder.withJwkSetUri(normalizedUri).build();
         }
         if (StringUtils.hasText(properties.publicKeyPem())) {
             RSAPublicKey publicKey = parseRsaPublicKeyFromPem(properties.publicKeyPem());
@@ -64,8 +65,13 @@ public class SecurityAuthTokenValidator {
 
     private void applyIssuer(NimbusJwtDecoder d) {
         if (StringUtils.hasText(properties.issuer())) {
-            d.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.issuer()));
+            String normalizedIssuer = properties.issuer().trim().replaceAll("/+$", "");
+            d.setJwtValidator(JwtValidators.createDefaultWithIssuer(normalizedIssuer));
         }
+    }
+
+    private static String normalizeJwkSetUri(String uri) {
+        return uri.trim().replaceAll("(?<!:)//+", "/");
     }
 
     public boolean isActive() {

@@ -52,6 +52,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.GrupoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.HorarioClaseDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ValidacionHorarioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
@@ -98,6 +99,8 @@ public interface CargaService {
     List<GrupoDTO> listSubjectGroups(Long idConvocatoria, String codigoMateria);
 
     List<HorarioClaseDTO> listGroupSchedule(Long idGrupo);
+
+    ValidacionHorarioDTO checkScheduleConflict(Long idCargaDocente, Long idGrupo, List<Long> idsClaseSemanal);
 
     void saveDetailProfessorPreload(DistribucionActividadFormularioDTO dto);
 

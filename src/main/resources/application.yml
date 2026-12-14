@@ -1,4 +1,13 @@
 spring:
+  application:
+    name: rvd
+  config:
+    # Carga opcional del archivo de infraestructura en Tomcat.
+    # En Spring Boot gana el último de la lista, por eso catalina.base (instancia) va después de catalina.home.
+    # En local se ignora automáticamente y se usan los valores por defecto de este archivo.
+    import:
+      - "optional:file:${catalina.home:.}/conf/rvd/rvd.properties"
+      - "optional:file:${catalina.base:.}/conf/rvd/rvd.properties"
   main:
     allow-bean-definition-overriding: true
 
@@ -20,7 +29,7 @@ spring:
 
 file:
   storage:
-    root-path: C:/rvd/uploads
+    root-path: ${user.home}/rvd/uploads
 
   ptd:
     root-path: ${file.storage.root-path}
@@ -36,8 +45,12 @@ springdoc:
     enabled: true
   show-actuator: false
 
+# Orígenes CORS permitidos por defecto en entorno local (en servidor se sobrescribe desde rvd.properties)
+cors:
+  allowed-origins: http://localhost:*,http://127.0.0.1:*,https://dev-especifico.unipamplona.edu.co
+
 # JWT SecurityAuth: RVD solo entra desde Vortal (sin login local).
-# - jwk-set-uri / issuer: deben coincidir con el AS.
+# - jwk-set-uri / issuer: por defecto se derivan de base-url (pueden sobrescribirse en rvd.properties).
 # - application-id: 55200 (RVD Nuevo en Vortal) -- pruebas --
 # - base-url: para resolver permisos METHOD:URL por rol.
 # - enforce-funcionalidad: false = endpoints sin catálogo pasan si hay JWT válido;
@@ -46,9 +59,9 @@ springdoc:
 rvd:
   security:
     security-auth:
-      jwk-set-uri: http://127.0.0.1:8171/oauth2/jwks
-      issuer: http://127.0.0.1:8171
       base-url: http://127.0.0.1:8171
+      jwk-set-uri: ${rvd.security.security-auth.base-url}/oauth2/jwks
+      issuer: ${rvd.security.security-auth.base-url}
       application-id: 55200 #### NO ES EL ID REAL.
       enforce-funcionalidad: true
       public-key-pem: |
@@ -76,7 +89,11 @@ logging:
     root: INFO
     co.edu.unipamplona.ciadti.rvd: DEBUG
   file:
-    path: C:/rvd/logs #TODO: Cambiar a la ruta de logs !!!!!!
+    path: ${user.home}/rvd/logs
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      max-history: 30
   size-alert:
     threshold-bytes: 1073741824 # 1 GB
     check-ms: 3600000 # cada 1 hora

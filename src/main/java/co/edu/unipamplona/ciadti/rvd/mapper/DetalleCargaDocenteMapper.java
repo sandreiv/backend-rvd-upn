@@ -15,7 +15,6 @@ package co.edu.unipamplona.ciadti.rvd.mapper;
 
 import java.sql.Clob;
 import java.sql.Date;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -41,6 +40,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.TerminoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.UnidadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
+import co.edu.unipamplona.ciadti.rvd.util.DetalleCargaDataUtils;
 
 @Mapper(componentModel = "spring")
 public interface DetalleCargaDocenteMapper {
@@ -223,40 +223,11 @@ public interface DetalleCargaDocenteMapper {
     }
 
     private static List<Long> idsClaseSemanal(String json) {
-        if (json == null || json.isBlank()) {
-            return List.of();
-        }
-        try {
-            JsonNode nodos = JSON.readTree(json).get("idsClaseSemanal");
-            if (nodos == null || !nodos.isArray()) {
-                return List.of();
-            }
-            List<Long> ids = new ArrayList<>();
-            for (JsonNode nodo : nodos) {
-                if (nodo != null && nodo.isNumber()) {
-                    ids.add(nodo.longValue());
-                }
-            }
-            return ids;
-        } catch (Exception ex) {
-            return List.of();
-        }
+        return DetalleCargaDataUtils.extractIdsClaseSemanal(json);
     }
 
     private static String texto(Clob clob) {
-        if (clob == null) {
-            return null;
-        }
-        try {
-            long length = clob.length();
-            if (length == 0) {
-                return "";
-            }
-            int size = length > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) length;
-            return clob.getSubString(1, size);
-        } catch (SQLException ex) {
-            throw new IllegalStateException("No se pudo leer DECD_DATA.", ex);
-        }
+        return DetalleCargaDataUtils.readClob(clob);
     }
 
     private static PensumDTO pensum(DetalleCargaDocenteCargaProjection projection) {
