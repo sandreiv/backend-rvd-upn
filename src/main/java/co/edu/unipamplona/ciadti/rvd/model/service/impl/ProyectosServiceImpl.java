@@ -895,9 +895,16 @@ public class ProyectosServiceImpl implements ProyectosService {
         }
 
         EstudiantesEntity entity = new EstudiantesEntity();
+
         entity.setIdProyecto(dto.idProyecto());
         entity.setIdPersonaGeneral(dto.idPersonaGeneral());
         entity.setIdEstudiantePensum(dto.idEstudiantePensum());
+
+        entity.setRegistradoPor(
+                RegistradoPorUtils.value(Accion.INSERT)
+        );
+
+        entity.setFechaCambio(new Date());
 
         estudiantesRepository.save(entity);
     }

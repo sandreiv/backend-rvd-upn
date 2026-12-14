@@ -8,6 +8,7 @@
 package co.edu.unipamplona.ciadti.rvd.model.entity;
 
 import java.io.Serializable;
+import java.util.Date;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -40,6 +41,12 @@ public class EstudiantesEntity implements Serializable, Cloneable {
 
     @Column(name = "ESTP_ID")
     private Long idEstudiantePensum;
+
+    @Column(name = "ESTU_REGISTRADOPOR")
+    private String registradoPor;
+
+    @Column(name = "ESTU_FECHACAMBIO")
+    private Date fechaCambio;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "PROY_ID", insertable = false, updatable = false)
