@@ -40,7 +40,7 @@ public interface PuntosVigenciaRepository
     @Query(value = """
             SELECT
                 PUVI.*
-            FROM RVD.PUNTOSVIGENCIA PUVI
+            FROM RVDIES.PUNTOSVIGENCIA PUVI
             ORDER BY PUVI.PUVI_ANIO DESC
             """, nativeQuery = true)
     List<PuntosVigenciaEntity> findAllPointsValidity();
