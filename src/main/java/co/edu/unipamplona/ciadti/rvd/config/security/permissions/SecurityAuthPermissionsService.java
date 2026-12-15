@@ -25,6 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
@@ -96,6 +98,50 @@ public class SecurityAuthPermissionsService {
         log.debug("Permisos SecurityAuth app={} roles={} size={}",
                 idAplicacion, roles, immutable.size());
         return immutable;
+    }
+
+    /**
+     * Consulta el árbol de funcionalidades en SecurityAuth desde el backend
+     * para evitar llamadas directas del navegador (CORS / red interna).
+     */
+    public JsonNode obtenerArbolRoles(
+            Long idAplicacion,
+            List<String> roles,
+            String accessToken) {
+        if (idAplicacion == null || roles == null || roles.isEmpty() || !StringUtils.hasText(accessToken)) {
+            return JsonNodeFactory.instance.arrayNode();
+        }
+
+        List<String> normalizedRoles = roles.stream()
+                .filter(StringUtils::hasText)
+                .map(String::trim)
+                .toList();
+
+        if (normalizedRoles.isEmpty()) {
+            return JsonNodeFactory.instance.arrayNode();
+        }
+
+        try {
+            JsonNode body = restClient.get()
+                    .uri(uriBuilder -> {
+                        uriBuilder
+                                .path("/funcionalidad/arbol-roles")
+                                .queryParam("idAplicacion", idAplicacion);
+                        for (String rol : normalizedRoles) {
+                            uriBuilder.queryParam("roles", rol);
+                        }
+                        return uriBuilder.build();
+                    })
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .body(JsonNode.class);
+            return body != null ? body : JsonNodeFactory.instance.arrayNode();
+        } catch (Exception ex) {
+            log.warn("No se pudo obtener el árbol de menú de SecurityAuth app={} roles={}: {}",
+                    idAplicacion, normalizedRoles, ex.getMessage());
+            return JsonNodeFactory.instance.arrayNode();
+        }
     }
 
     private Set<String> fetchAndTransform(
