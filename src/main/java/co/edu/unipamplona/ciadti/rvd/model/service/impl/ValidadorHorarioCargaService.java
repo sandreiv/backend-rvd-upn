@@ -14,8 +14,11 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CruceHorarioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValidacionHorarioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.entity.TipoActividadesEntity;
+import co.edu.unipamplona.ciadti.rvd.model.enums.TipoActividadComponenteEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ClaseSemanalRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.DetalleCargaDocenteRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaHorarioResumenProjection;
 import co.edu.unipamplona.ciadti.rvd.util.DetalleCargaDataUtils;
 import co.edu.unipamplona.ciadti.rvd.util.HorarioCruceValidator;
@@ -30,8 +33,13 @@ public class ValidadorHorarioCargaService {
 
     private final ClaseSemanalRepository claseSemanalRepository;
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
+    private final TipoActividadesRepository tipoActividadesRepository;
 
-    private record SeleccionHorario(Long idGrupo, List<Long> idsClaseSemanal) {
+    private record SeleccionHorario(Long idGrupo, List<Long> idsClaseSemanal, boolean permiteSinHorario) {
+        SeleccionHorario(Long idGrupo, List<Long> idsClaseSemanal) {
+            this(idGrupo, idsClaseSemanal, false);
+        }
+
         boolean usaClasesEspecificas() {
             return idsClaseSemanal != null && !idsClaseSemanal.isEmpty();
         }
@@ -74,6 +82,9 @@ public class ValidadorHorarioCargaService {
         for (SeleccionHorario seleccion : nuevasSelecciones) {
             List<FranjaHoraria> franjasDetalle = resolverFranjas(seleccion, indice);
             if (franjasDetalle.isEmpty()) {
+                if (seleccion.permiteSinHorario()) {
+                    continue;
+                }
                 return ValidacionHorarioDTO.withoutSchedule(MSG_GRUPO_SIN_HORARIO);
             }
             nuevasFranjas.addAll(franjasDetalle);
@@ -158,7 +169,7 @@ public class ValidadorHorarioCargaService {
         return indice.porGrupo().getOrDefault(seleccion.idGrupo(), List.of());
     }
 
-    private static List<SeleccionHorario> extraerSeleccionesNuevas(
+    private List<SeleccionHorario> extraerSeleccionesNuevas(
             List<DetalleCargaDocenteFormularioDTO> detalles) {
         if (detalles == null || detalles.isEmpty()) {
             return List.of();
@@ -170,10 +181,34 @@ public class ValidadorHorarioCargaService {
             }
             List<Long> idsClase = DetalleCargaDataUtils.extractIdsClaseSemanal(detalle.data());
             if (!idsClase.isEmpty() || detalle.idGrupo() != null) {
-                result.add(new SeleccionHorario(detalle.idGrupo(), idsClase));
+                result.add(new SeleccionHorario(
+                        detalle.idGrupo(),
+                        idsClase,
+                        esPracticaEducativa(detalle.idTipoActividad())));
             }
         }
         return result;
+    }
+
+    private boolean esPracticaEducativa(Long idTipoActividad) {
+        if (idTipoActividad == null) {
+            return false;
+        }
+
+        TipoActividadesEntity tipo = tipoActividadesRepository.findById(idTipoActividad).orElse(null);
+        if (tipo == null) {
+            return false;
+        }
+
+        String componente = tipo.getComponente();
+        if ((componente == null || componente.isBlank()) && tipo.getIdPadre() != null) {
+            componente = tipoActividadesRepository.findById(tipo.getIdPadre())
+                    .map(TipoActividadesEntity::getComponente)
+                    .orElse(null);
+        }
+
+        TipoActividadComponenteEnum tipoComponente = TipoActividadComponenteEnum.fromComponente(componente);
+        return tipoComponente == TipoActividadComponenteEnum.PRACTICAEDUCATIVA;
     }
 
     private static List<SeleccionHorario> extraerSeleccionesExistentes(List<DetalleCargaHorarioResumenProjection> detalles) {
