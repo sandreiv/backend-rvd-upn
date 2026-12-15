@@ -18,7 +18,7 @@ import lombok.Setter;
 
 @NamedStoredProcedureQuery(
     name = "PuntosVigenciaEntity.deleteByProcedure",
-    procedureName = "RVD.PR_RVD_D_PUNTOSVIGENCIA",
+    procedureName = "RVDIES.PR_RVD_D_PUNTOSVIGENCIA",
     parameters = {
         @StoredProcedureParameter(
             name = "P_PUVI_ID",
@@ -40,7 +40,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Entity
-@Table(name = "PUNTOSVIGENCIA", schema = "RVD")
+@Table(name = "PUNTOSVIGENCIA", schema = "RVDIES")
 public class PuntosVigenciaEntity
         implements Serializable, Cloneable {
 
