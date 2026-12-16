@@ -34,15 +34,7 @@ import lombok.Setter;
 public class VinculacionActividadesEntity implements Serializable, Cloneable {
 
     @Id
-    @GeneratedValue(
-        strategy = GenerationType.SEQUENCE,
-        generator = "vinculacionactividades_seq"
-    )
-    @SequenceGenerator(
-        name = "vinculacionactividades_seq",
-        sequenceName = "RVDIES.SEQ_VINCULACIONACTIVIDADES",
-        allocationSize = 1
-    )
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "VIAC_ID", nullable = false)
     private Long id;
 
@@ -61,10 +53,10 @@ public class VinculacionActividadesEntity implements Serializable, Cloneable {
     @Column(name = "VIAC_MAXIMOHORAS")
     private String maximoHoras;
 
-    @Column(name = "TIDC_REGISTRADOPOR")
+    @Column(name = "VIAC_REGISTRADOPOR")
     private String registradoPor;
 
-    @Column(name = "TIDC_FECHACAMBIO")
+    @Column(name = "VIAC_FECHACAMBIO")
     private Date fechaCambio;
 
     @ManyToOne(fetch = FetchType.LAZY)

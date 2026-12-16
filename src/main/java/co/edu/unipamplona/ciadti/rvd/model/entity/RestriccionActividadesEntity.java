@@ -33,17 +33,8 @@ import lombok.Setter;
 @Entity
 @Table(name = "RESTRICCIONACTIVIDADES", schema = "RVDIES")
 public class RestriccionActividadesEntity implements Serializable, Cloneable {
-
     @Id
-    @GeneratedValue(
-        strategy = GenerationType.SEQUENCE,
-        generator = "restriccionactividades_seq"
-    )
-    @SequenceGenerator(
-        name = "restriccionactividades_seq",
-        sequenceName = "RVDIES.SEQ_RESTRICCIONACTIVIDADES",
-        allocationSize = 1
-    )
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "REAC_ID", nullable = false)
     private Long id;
 
@@ -53,10 +44,10 @@ public class RestriccionActividadesEntity implements Serializable, Cloneable {
     @Column(name = "TIAC_ID", nullable = false)
     private Long idTipoActividad;
 
-    @Column(name = "TIDC_REGISTRADOPOR")
+    @Column(name = "REAC_REGISTRADOPOR")
     private String registradoPor;
 
-    @Column(name = "TIDC_FECHACAMBIO")
+    @Column(name = "REAC_FECHACAMBIO")
     private Date fechaCambio;
 
     @ManyToOne(fetch = FetchType.LAZY)

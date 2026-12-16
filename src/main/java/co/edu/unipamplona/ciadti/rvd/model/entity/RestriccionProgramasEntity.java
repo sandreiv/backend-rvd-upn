@@ -44,10 +44,10 @@ public class RestriccionProgramasEntity implements Serializable, Cloneable {
     @Column(name = "REPR_ESTADO")
     private String estado;
 
-    @Column(name = "PRCO_REGISTRADOPOR")
+    @Column(name = "REPR_REGISTRADOPOR")
     private String registradoPor;
 
-    @Column(name = "PRCO_FECHACAMBIO")
+    @Column(name = "REPR_FECHACAMBIO")
     private Date fechaCambio;
 
     @ManyToOne(fetch = FetchType.LAZY)

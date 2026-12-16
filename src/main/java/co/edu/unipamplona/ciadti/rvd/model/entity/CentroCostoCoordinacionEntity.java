@@ -44,10 +44,10 @@ public class CentroCostoCoordinacionEntity implements Serializable, Cloneable {
     @Column(name = "CCCO_ESTADO")
     private String estado;
 
-    @Column(name = "PRCO_REGISTRADOPOR")
+    @Column(name = "CCCO_REGISTRADOPOR")
     private String registradoPor;
 
-    @Column(name = "PRCO_FECHACAMBIO")
+    @Column(name = "CCCO_FECHACAMBIO")
     private Date fechaCambio;
 
     @ManyToOne(fetch = FetchType.LAZY)

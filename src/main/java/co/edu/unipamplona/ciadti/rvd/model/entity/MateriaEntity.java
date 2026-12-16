@@ -125,9 +125,6 @@ public class MateriaEntity implements Serializable, Cloneable {
     @Column(name = "MATE_ESED")
     private String esEd;
 
-    @Column(name = "MATE_ESCOMPETENCIA")
-    private String esCompetencia;
-
     @Override
     public Object clone() throws CloneNotSupportedException {
         return super.clone();
@@ -169,7 +166,6 @@ public class MateriaEntity implements Serializable, Cloneable {
                 ", codigoSnies=" + codigoSnies +
                 ", esPropedeutica=" + esPropedeutica +
                 ", esEd=" + esEd +
-                ", esCompetencia=" + esCompetencia +
                 '}';
     }
 }

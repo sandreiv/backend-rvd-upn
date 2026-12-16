@@ -47,10 +47,10 @@ public class CargaDocumentoEntity implements Serializable, Cloneable {
     @Column(name = "CDOC_ESTADO")
     private String estado;
 
-    @Column(name = "PRCO_REGISTRADOPOR")
+    @Column(name = "CDOC_REGISTRADOPOR")
     private String registradoPor;
 
-    @Column(name = "PRCO_FECHACAMBIO")
+    @Column(name = "CDOC_FECHACAMBIO")
     private Date fechaCambio;
 
     @ManyToOne(fetch = FetchType.LAZY)

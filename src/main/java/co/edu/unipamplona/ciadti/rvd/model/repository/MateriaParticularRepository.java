@@ -14,9 +14,28 @@ import jakarta.persistence.LockModeType;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.MateriaParticularEntity;
 import co.edu.unipamplona.ciadti.rvd.model.enums.TipoMateriaEnum;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.MateriaParticularListadoProjection;
 
 public interface MateriaParticularRepository
         extends JpaRepository<MateriaParticularEntity, Long> {
+
+    @Query(value = """
+            SELECT
+                MAPA.MAPA_ID AS id,
+                MAPA.MATE_CODIGOMATERIA AS codigoMateria,
+                MATE.MATE_NOMBRE AS nombreMateria,
+                MAPA.PROG_ID AS idPrograma,
+                PROG.PROG_NOMBRE AS nombrePrograma,
+                MAPA.MAPA_TIPOMATERIA AS tipoMateria,
+                MAPA.MAPA_DOCENTESXGRUPO AS docentesXgrupo
+            FROM RVDIES.MATERIAPARTICULAR MAPA
+            LEFT JOIN ACADEMICO.MATERIA MATE
+                ON MATE.MATE_CODIGOMATERIA = TO_CHAR(MAPA.MATE_CODIGOMATERIA)
+            LEFT JOIN ACADEMICO.PROGRAMA PROG
+                ON PROG.PROG_ID = MAPA.PROG_ID
+            ORDER BY MAPA.MAPA_ID ASC
+            """, nativeQuery = true)
+    List<MateriaParticularListadoProjection> findAllListado();
 
     List<MateriaParticularEntity> findAllByOrderByIdAsc();
 

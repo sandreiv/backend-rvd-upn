@@ -41,10 +41,10 @@ public class EstadoSiguienteEntity implements Serializable, Cloneable {
     @Column(name = "ESTA_IDDESTINO", nullable = false)
     private Long idEstadoDestino;
 
-    @Column(name = "ESTA_REGISTRADOPOR")
+    @Column(name = "ESSI_REGISTRADOPOR")
     private String registradoPor;
 
-    @Column(name = "ESTA_FECHACAMBIO")
+    @Column(name = "ESSI_FECHACAMBIO")
     private Date fechaCambio;
 
     @ManyToOne(fetch = FetchType.LAZY)

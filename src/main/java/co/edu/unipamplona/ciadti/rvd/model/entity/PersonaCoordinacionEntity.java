@@ -45,10 +45,10 @@ public class PersonaCoordinacionEntity implements Serializable, Cloneable {
     @Column(name = "PECO_ESTADO")
     private String estado;
 
-    @Column(name = "PRCO_REGISTRADOPOR")
+    @Column(name = "PECO_REGISTRADOPOR")
     private String registradoPor;
 
-    @Column(name = "PRCO_FECHACAMBIO")
+    @Column(name = "PECO_FECHACAMBIO")
     private Date fechaCambio;
 
     @ManyToOne(fetch = FetchType.LAZY)

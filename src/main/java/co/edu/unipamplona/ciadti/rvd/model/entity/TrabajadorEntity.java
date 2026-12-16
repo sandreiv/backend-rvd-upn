@@ -27,7 +27,6 @@ import lombok.Setter;
 @Entity
 @Table(name = "TRABAJADOR", schema = "TALENTOV3")
 public class TrabajadorEntity implements Serializable, Cloneable {
-
     @Id
     @Column(name = "PEGE_ID", nullable = false)
     private Long idPersonaGeneral;

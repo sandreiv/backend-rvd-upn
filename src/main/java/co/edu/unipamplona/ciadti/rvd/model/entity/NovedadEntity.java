@@ -36,15 +36,7 @@ import lombok.Setter;
 public class NovedadEntity implements Serializable, Cloneable {
 
     @Id
-    @GeneratedValue(
-        strategy = GenerationType.SEQUENCE,
-        generator = "novedades_seq"
-    )
-    @SequenceGenerator(
-        name = "novedades_seq",
-        sequenceName = "RVDIES.SEQ_NOVEDADES",
-        allocationSize = 1
-    )
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "NOVE_ID", nullable = false)
     private Long id;
 

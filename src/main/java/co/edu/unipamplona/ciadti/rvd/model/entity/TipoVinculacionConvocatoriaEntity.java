@@ -36,10 +36,10 @@ public class TipoVinculacionConvocatoriaEntity implements Serializable, Cloneabl
     @Column(name = "TIVC_ESTADO")
     private String estado;
 
-    @Column(name = "TIAM_REGISTRADOPOR")
+    @Column(name = "TIVC_REGISTRADOPOR")
     private String registradoPor;
 
-    @Column(name = "TIAM_FECHACAMBIO")
+    @Column(name = "TIVC_FECHACAMBIO")
     private Date fechaCambio;
 
     @ManyToOne(fetch = FetchType.LAZY)

@@ -9,8 +9,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import jakarta.persistence.EntityManager;
 
@@ -35,6 +33,7 @@ import co.edu.unipamplona.ciadti.rvd.model.enums.TipoMateriaEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaParticularRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ProgramaRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.MateriaParticularListadoProjection;
 
 import co.edu.unipamplona.ciadti.rvd.model.service.MateriaParticularService;
 
@@ -70,90 +69,8 @@ public class MateriaParticularServiceImpl
     @Override
     @Transactional(readOnly = true)
     public List<MateriaParticularAdministracionDTO> listSubjects() {
-
-        List<MateriaParticularEntity> registros =
-                materiaParticularRepository
-                        .findAllByOrderByIdAsc();
-
-        if (registros.isEmpty()) {
-
-            return List.of();
-        }
-
-        // Obtener los códigos académicos requeridos.
-
-        List<String> codigosMaterias = registros.stream()
-
-                .map(MateriaParticularEntity::getCodigoMateria)
-
-                .filter(Objects::nonNull)
-
-                .map(String::valueOf)
-
-                .distinct()
-
-                .toList();
-
-        // Obtener los identificadores de programas.
-
-        List<Long> idsProgramas = registros.stream()
-
-                .map(MateriaParticularEntity::getIdPrograma)
-
-                .filter(Objects::nonNull)
-
-                .distinct()
-
-                .toList();
-
-        // Consultar las materias correspondientes.
-
-        Map<String, MateriaEntity> materiasPorCodigo =
-                materiaRepository.findAllById(codigosMaterias)
-
-                        .stream()
-
-                        .collect(Collectors.toMap(
-
-                                MateriaEntity::getCodigoMateria,
-
-                                Function.identity()
-
-                        ));
-
-        // Consultar los programas correspondientes.
-
-        Map<Long, ProgramaEntity> programasPorId =
-                programaRepository.findAllById(idsProgramas)
-
-                        .stream()
-
-                        .collect(Collectors.toMap(
-
-                                ProgramaEntity::getId,
-
-                                Function.identity()
-
-                        ));
-
-        return registros.stream()
-
-                .map(registro -> mapToDTO(
-
-                        registro,
-
-                        materiasPorCodigo.get(
-                                String.valueOf(
-                                        registro.getCodigoMateria()
-                                )
-                        ),
-
-                        programasPorId.get(
-                                registro.getIdPrograma()
-                        )
-
-                ))
-
+        return materiaParticularRepository.findAllListado().stream()
+                .map(this::mapProjectionToDTO)
                 .toList();
     }
 
@@ -812,29 +729,14 @@ public class MateriaParticularServiceImpl
 
 
     /*
-     * BLOQUEAR MATERIA ACADEMICA
+     * VALIDAR EXISTENCIA DE MATERIA ACADEMICA (TABLA EXTERNA SOLO LECTURA)
      */
 
     private void lockAcademicSubject(Long codigoMateria) {
-
-        MateriaEntity materia = entityManager.find(
-
-                MateriaEntity.class,
-
-                String.valueOf(codigoMateria),
-
-                jakarta.persistence.LockModeType.PESSIMISTIC_WRITE
-
-        );
-
-        if (materia == null) {
-
+        if (!materiaRepository.existsById(String.valueOf(codigoMateria))) {
             throw new ApiException(
-
                     HttpStatus.NOT_FOUND,
-
                     "La materia académica seleccionada no existe."
-
             );
         }
     }
@@ -1020,6 +922,31 @@ public class MateriaParticularServiceImpl
         }
     }
 
+
+    private MateriaParticularAdministracionDTO mapProjectionToDTO(MateriaParticularListadoProjection row) {
+        TipoMateriaEnum tipo = parseTipoMateria(row.getTipoMateria());
+        return new MateriaParticularAdministracionDTO(
+                row.getId(),
+                row.getCodigoMateria(),
+                row.getNombreMateria(),
+                row.getIdPrograma(),
+                row.getNombrePrograma(),
+                tipo,
+                tipo == null ? null : tipo.getDescripcion(),
+                row.getDocentesXgrupo()
+        );
+    }
+
+    private static TipoMateriaEnum parseTipoMateria(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        try {
+            return TipoMateriaEnum.valueOf(valor.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
 
     /*
      * CONVERTIR REGISTRO A DTO
