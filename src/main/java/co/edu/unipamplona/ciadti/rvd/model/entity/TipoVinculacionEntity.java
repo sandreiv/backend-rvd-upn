@@ -22,7 +22,7 @@ import lombok.Setter;
 
 @NamedStoredProcedureQuery(
     name = "TipoVinculacionEntity.deleteByProcedure",
-    procedureName = "RVDIES.PR_RVD_D_TIPOVINCULACION",
+    procedureName = "RVDIES.PR_RVDIES_D_TIPOVINCULACION",
     parameters = {
         @StoredProcedureParameter(
             name = "P_TIVI_ID",
