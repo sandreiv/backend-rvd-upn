@@ -30,7 +30,7 @@ import lombok.Setter;
 
 @NamedStoredProcedureQuery(
     name = "PermisoEntity.deleteByProcedure",
-    procedureName = "RVDIES.PR_RVD_D_PERMISOS",
+    procedureName = "RVDIES.PR_RVDIES_D_PERMISOS",
     parameters = {
         @StoredProcedureParameter(
             name = "P_PERM_ID",
