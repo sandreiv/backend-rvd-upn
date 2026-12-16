@@ -34,6 +34,10 @@ public interface ProgramaListadoMapper {
         CentroCostoDTO centroCosto = projection.getIdCentroCosto() == null
                 ? null
                 : new CentroCostoDTO(projection.getIdCentroCosto(), projection.getDescripcionCentroCosto());
-        return new ProgramaDTO(projection.getId(), projection.getNombre(), centroCosto);
+        return new ProgramaDTO(
+                projection.getId(),
+                projection.getCodigo(),
+                projection.getNombre(),
+                centroCosto);
     }
 }

@@ -30,6 +30,7 @@ public interface RestriccionProgramasRepository extends JpaRepository<Restriccio
                 UNID_AREA.UNID_NOMBRE AS coordinacion,
                 REPR.PRCO_ID AS idProgramaCoordinacion,
                 PROG.PROG_ID AS idPrograma,
+                PROG.PROG_CODIGOPROGRAMA AS codigoPrograma,
                 PROG.PROG_NOMBRE AS programa,
                 REPR.PECO_ID AS idPersonaCoordinacion,
                 PECO.PEGE_ID AS idPersonaGeneral,
