@@ -18,7 +18,7 @@ import lombok.Setter;
 
 @NamedStoredProcedureQuery(
     name = "PuntosVigenciaEntity.deleteByProcedure",
-    procedureName = "RVDIES.PR_RVD_D_PUNTOSVIGENCIA",
+    procedureName = "RVDIES.PR_RVDIES_D_PUNTOSVIGENCIA",
     parameters = {
         @StoredProcedureParameter(
             name = "P_PUVI_ID",
