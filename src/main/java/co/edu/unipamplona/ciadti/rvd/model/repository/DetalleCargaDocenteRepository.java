@@ -19,6 +19,7 @@
  * 26/11/2026 - La consulta de horas incluye los padres para armar el árbol.
  * 03/12/2026 - Horas de las actividades de una carga para liquidar cátedra.
  * 07/12/2026 - Las horas de presupuesto excluyen once meses heredados en el segundo periodo.
+ * 17/12/2026 - MATE_CODIGOMATERIA y MATE_MATERIABANCO se comparan como texto.
  */
 
 package co.edu.unipamplona.ciadti.rvd.model.repository;
@@ -165,10 +166,10 @@ public interface DetalleCargaDocenteRepository
                 grup.GRUP_ID AS idGrupo,
                 grup.GRUP_NOMBRE AS nombreGrupo,
                 grup.GRUP_CAPACIDAD AS capacidadGrupo,
-                NVL(TO_CHAR(decd.MATE_CODIGOMATERIA), grup.MATE_CODIGOMATERIA) AS codigoMateria,
+                NVL(decd.MATE_CODIGOMATERIA, grup.MATE_CODIGOMATERIA) AS codigoMateria,
                 mate.MATE_NOMBRE AS nombreMateria,
                 mate.MATE_PONDERACIONACADEMICA AS ponderacionAcademica,
-                TO_CHAR(decd.MATE_MATERIABANCO) AS codigoMateriaBanco,
+                decd.MATE_MATERIABANCO AS codigoMateriaBanco,
                 mate_banco.MATE_NOMBRE AS nombreMateriaBanco,
                 mate_banco.MATE_PONDERACIONACADEMICA AS ponderacionAcademicaBanco,
                 ceco.CECO_ID AS idCentroCosto,
@@ -190,9 +191,9 @@ public interface DetalleCargaDocenteRepository
             LEFT JOIN ACADEMICO.GRUPO grup
                 ON grup.GRUP_ID = decd.GRUP_ID
             LEFT JOIN ACADEMICO.MATERIA mate
-                ON mate.MATE_CODIGOMATERIA = NVL(TO_CHAR(decd.MATE_CODIGOMATERIA), grup.MATE_CODIGOMATERIA)
+                ON mate.MATE_CODIGOMATERIA = NVL(decd.MATE_CODIGOMATERIA, grup.MATE_CODIGOMATERIA)
             LEFT JOIN ACADEMICO.MATERIA mate_banco
-                ON mate_banco.MATE_CODIGOMATERIA = TO_CHAR(decd.MATE_MATERIABANCO)
+                ON mate_banco.MATE_CODIGOMATERIA = decd.MATE_MATERIABANCO
             LEFT JOIN ACADEMICO.UNIDAD unid
                 ON unid.UNID_ID = grup.UNID_IDREGIONAL
             LEFT JOIN ACADEMICO.PROGRAMA prog
@@ -210,8 +211,8 @@ public interface DetalleCargaDocenteRepository
                         ON pensum.PENS_ID = pema.PENS_ID
                     WHERE pensum.PROG_ID = decd.PROG_ID
                     AND pema.MATE_CODIGOMATERIA = NVL(
-                        TO_CHAR(decd.MATE_MATERIABANCO),
-                        NVL(TO_CHAR(decd.MATE_CODIGOMATERIA), grup.MATE_CODIGOMATERIA)
+                        decd.MATE_MATERIABANCO,
+                        NVL(decd.MATE_CODIGOMATERIA, grup.MATE_CODIGOMATERIA)
                     )
                 )
             LEFT JOIN CONTABLEV3.CENTROCOSTO ceco
@@ -272,7 +273,7 @@ public interface DetalleCargaDocenteRepository
 
     @Query(value = """
             SELECT DISTINCT
-                TO_CHAR(decd.MATE_CODIGOMATERIA) AS codigoMateria,
+                decd.MATE_CODIGOMATERIA AS codigoMateria,
                 mate.MATE_NOMBRE AS nombreMateria,
                 mate.MATE_PONDERACIONACADEMICA AS ponderacionAcademica,
                 prog.PROG_ID AS idPrograma,
@@ -288,7 +289,7 @@ public interface DetalleCargaDocenteRepository
             INNER JOIN ACADEMICO.PROGRAMA prog
                 ON prog.PROG_ID = decd.PROG_ID
             LEFT JOIN ACADEMICO.MATERIA mate
-                ON mate.MATE_CODIGOMATERIA = TO_CHAR(decd.MATE_CODIGOMATERIA)
+                ON mate.MATE_CODIGOMATERIA = decd.MATE_CODIGOMATERIA
             LEFT JOIN ACADEMICO.GRUPO grup
                 ON grup.GRUP_ID = decd.GRUP_ID
             LEFT JOIN RVDIES.PROGRAMACOORDINACION prco

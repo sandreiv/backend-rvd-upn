@@ -42,6 +42,7 @@
  * 07/12/2026 - Herencia de docentes de once meses al abrir la coordinación en el segundo periodo.
  * 09/12/2026 - Andrés Hernández - Comprobación de horas mínimas al aprobar la precarga de un docente
  * 10/12/2026 - Andrés Hernández - Validación única de categoría catedrático o escalafón para la carga docente
+ * 17/12/2026 - Código de materia y materia banco como texto, igual que ACADEMICO.MATERIA.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -1446,15 +1447,15 @@ public class CargaServiceImpl implements CargaService {
         return entity;
     }
 
-    private static Long codigoMateria(DetalleMateriaFormularioDTO materia) {
+    private static String codigoMateria(DetalleMateriaFormularioDTO materia) {
         if (materia == null || materia.codigoMateria() == null || materia.codigoMateria().isBlank()) {
             return null;
         }
-        try {
-            return Long.valueOf(materia.codigoMateria().trim());
-        } catch (NumberFormatException ex) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "El código de la materia debe ser numérico.");
+        String codigo = materia.codigoMateria().trim();
+        if (codigo.length() > 30) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El código de la materia admite hasta 30 caracteres.");
         }
+        return codigo;
     }
 
     private static Long centroCosto(DetalleMateriaFormularioDTO materia) {

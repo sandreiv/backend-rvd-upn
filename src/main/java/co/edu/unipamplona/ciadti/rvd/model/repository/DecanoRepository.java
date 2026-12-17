@@ -11,6 +11,7 @@
  * 01/12/2026 - Tipos de vinculación con docentes en CARGADOCENTE.
  * 01/12/2026 - Detalles de resumen de carga docente.
  * 03/12/2026 - Tipos de vinculación y docentes filtrados por estados del perfil.
+ * 17/12/2026 - MATE_CODIGOMATERIA del detalle se compara como texto.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -349,7 +350,7 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 grup.GRUP_ID AS idGrupo,
                 grup.GRUP_NOMBRE AS nombreGrupo,
                 grup.GRUP_CAPACIDAD AS capacidadGrupo,
-                NVL(TO_CHAR(decd.MATE_CODIGOMATERIA), grup.MATE_CODIGOMATERIA) AS codigoMateria,
+                NVL(decd.MATE_CODIGOMATERIA, grup.MATE_CODIGOMATERIA) AS codigoMateria,
                 mate.MATE_NOMBRE AS nombreMateria,
                 ceco.CECO_ID AS idCentroCosto,
                 ceco.CECO_DESCRIPCION AS descripcionCentroCosto,
@@ -368,7 +369,7 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
             LEFT JOIN ACADEMICO.GRUPO grup
                 ON grup.GRUP_ID = decd.GRUP_ID
             LEFT JOIN ACADEMICO.MATERIA mate
-                ON mate.MATE_CODIGOMATERIA = NVL(TO_CHAR(decd.MATE_CODIGOMATERIA), grup.MATE_CODIGOMATERIA)
+                ON mate.MATE_CODIGOMATERIA = NVL(decd.MATE_CODIGOMATERIA, grup.MATE_CODIGOMATERIA)
             LEFT JOIN ACADEMICO.UNIDAD unid
                 ON unid.UNID_ID = grup.UNID_IDREGIONAL
             LEFT JOIN ACADEMICO.PROGRAMA prog

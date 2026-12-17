@@ -9,6 +9,7 @@
  * 03/11/2026 - Alineación con RVDIES.DETALLECARGADOCENTE
  * 12/11/2026 - MATE_MATERIABANCO como número, igual que la columna.
  * 13/11/2026 - DECD_DATA como CLOB.
+ * 17/12/2026 - MATE_CODIGOMATERIA y MATE_MATERIABANCO como texto, igual que ACADEMICO.MATERIA.
  */
 package co.edu.unipamplona.ciadti.rvd.model.entity;
 
@@ -71,8 +72,8 @@ public class DetalleCargaDocenteEntity implements Serializable, Cloneable {
     @Column(name = "PEPR_ID")
     private Long idPersonaProyecto;
 
-    @Column(name = "MATE_CODIGOMATERIA")
-    private Long codigoMateria;
+    @Column(name = "MATE_CODIGOMATERIA", length = 30)
+    private String codigoMateria;
 
     @Column(name = "COOR_ID")
     private Long idCoordinacion;
@@ -83,8 +84,8 @@ public class DetalleCargaDocenteEntity implements Serializable, Cloneable {
     @Column(name = "DECD_DESCRIPCION")
     private String descripcion;
 
-    @Column(name = "MATE_MATERIABANCO")
-    private Long materiaBanco;
+    @Column(name = "MATE_MATERIABANCO", length = 30)
+    private String materiaBanco;
 
     @Column(name = "DECD_EXTRAS")
     private String extras;
