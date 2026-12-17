@@ -10,6 +10,7 @@
  * 09/11/2026 - Leonel Antonio Perez Rios - Adaptación de consultas sin campos inexistentes (TIAC_CODIGO, PEPR_ESTADO, PROY_ESTADO)
  * 10/11/2026 - Leonel Antonio Perez Rios - Remoción de PEPR_ROL inexistente en BD
  * 17/11/2026 - Proyectos de la persona por PEGE_ID.
+ * 17/12/2026 - MATE_CODIGOMATERIA de materia particular se compara como texto.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -88,7 +89,7 @@ public interface PersonaProyectoRepository
                 tiac.TIAC_APLICAPROYECTOS AS aplicaProyectosTipoActividad,
                 proy.COOR_ID AS idCoordinacion,
                 mapa.MAPA_ID AS idMateriaParticular,
-                TO_CHAR(mapa.MATE_CODIGOMATERIA) AS codigoMateriaParticular,
+                mapa.MATE_CODIGOMATERIA AS codigoMateriaParticular,
                 mate_mapa.MATE_NOMBRE AS nombreMateriaParticular,
                 mate_mapa.MATE_HORASPRACTICAS AS horasPracticasMateriaParticular,
                 mate_mapa.MATE_HORASTEORICAS AS horasTeoricasMateriaParticular,
@@ -134,7 +135,7 @@ public interface PersonaProyectoRepository
             LEFT JOIN RVDIES.MATERIAPARTICULAR mapa
                 ON mapa.MAPA_ID = proy.MAPA_ID
             LEFT JOIN ACADEMICO.MATERIA mate_mapa
-                ON mate_mapa.MATE_CODIGOMATERIA = TO_CHAR(mapa.MATE_CODIGOMATERIA)
+                ON mate_mapa.MATE_CODIGOMATERIA = mapa.MATE_CODIGOMATERIA
             LEFT JOIN ACADEMICO.PROGRAMA prog_mapa
                 ON prog_mapa.PROG_ID = mapa.PROG_ID
             LEFT JOIN RVDIES.PROGRAMACOORDINACION prco_mapa

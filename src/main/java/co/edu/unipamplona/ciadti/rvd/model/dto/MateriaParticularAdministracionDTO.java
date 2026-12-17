@@ -6,7 +6,7 @@ public record MateriaParticularAdministracionDTO(
 
         Long id,
 
-        Long codigoMateria,
+        String codigoMateria,
 
         String nombreMateria,
 

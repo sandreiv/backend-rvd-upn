@@ -106,7 +106,7 @@ public class MateriaParticularServiceImpl
         // Serializar modificaciones de configuraciones
         // relacionadas con la misma materia académica.
 
-        lockAcademicSubject(dto.codigoMateria());
+        lockAcademicSubject(codigoMateria(dto));
 
         validateAcademicReferences(dto);
 
@@ -151,7 +151,7 @@ public class MateriaParticularServiceImpl
 
         validateForm(dto);
 
-        lockAcademicSubject(dto.codigoMateria());
+        lockAcademicSubject(codigoMateria(dto));
 
         MateriaParticularEntity entity =
                 findSubjectForUpdate(id);
@@ -164,7 +164,7 @@ public class MateriaParticularServiceImpl
 
                 !Objects.equals(
                         entity.getCodigoMateria(),
-                        dto.codigoMateria()
+                        codigoMateria(dto)
                 )
 
                 || !Objects.equals(
@@ -401,7 +401,7 @@ public class MateriaParticularServiceImpl
                 return List.of();
         }
 
-        Map<Long, MateriaParticularMateriaDTO> materias =
+        Map<String, MateriaParticularMateriaDTO> materias =
                 new LinkedHashMap<>();
 
         // Busqueda general, sin programa academico.
@@ -411,12 +411,11 @@ public class MateriaParticularServiceImpl
                 for (var materia :
                         materiaRepository.searchAdministrationSubjects(search)) {
 
-                Long codigo = parseAcademicCode(
+                String codigo = codigoAcademico(
                         materia.getCodigoMateria()
                 );
 
-                if (codigo == null
-                        || codigo > 9_007_199_254_740_991L) {
+                if (codigo == null) {
 
                         continue;
                 }
@@ -458,12 +457,11 @@ public class MateriaParticularServiceImpl
         for (var materia :
                 materiaRepository.findByPrograma(idPrograma)) {
 
-                Long codigo = parseAcademicCode(
+                String codigo = codigoAcademico(
                         materia.getCodigoMateria()
                 );
 
-                if (codigo == null
-                        || codigo > 9_007_199_254_740_991L) {
+                if (codigo == null) {
 
                 continue;
                 }
@@ -474,7 +472,7 @@ public class MateriaParticularServiceImpl
                                 materia.getNombre()
                         ).contains(search)
 
-                        || String.valueOf(codigo)
+                        || normalize(codigo)
                                 .contains(search);
 
                 if (!matches) {
@@ -523,9 +521,9 @@ public class MateriaParticularServiceImpl
 
         // La materia académica es obligatoria.
 
-        if (dto.codigoMateria() == null
-                || dto.codigoMateria() <= 0
-                || dto.codigoMateria() > 9_007_199_254_740_991L) {
+        String codigo = codigoMateria(dto);
+
+        if (codigo == null || codigo.length() > 30) {
 
                 throw new ApiException(
                         HttpStatus.BAD_REQUEST,
@@ -575,8 +573,7 @@ public class MateriaParticularServiceImpl
                 MateriaParticularFormularioDTO dto
         ) {
 
-        String codigoMateria =
-                String.valueOf(dto.codigoMateria());
+        String codigoMateria = codigoMateria(dto);
 
         // La materia siempre es obligatoria.
 
@@ -666,7 +663,7 @@ public class MateriaParticularServiceImpl
 
                     .existsByCodigoMateriaAndIdProgramaAndTipoMateria(
 
-                            dto.codigoMateria(),
+                            codigoMateria(dto),
 
                             dto.idPrograma(),
 
@@ -680,7 +677,7 @@ public class MateriaParticularServiceImpl
 
                     .existsByCodigoMateriaAndIdProgramaAndTipoMateriaAndIdNot(
 
-                            dto.codigoMateria(),
+                            codigoMateria(dto),
 
                             dto.idPrograma(),
 
@@ -732,8 +729,8 @@ public class MateriaParticularServiceImpl
      * VALIDAR EXISTENCIA DE MATERIA ACADEMICA (TABLA EXTERNA SOLO LECTURA)
      */
 
-    private void lockAcademicSubject(Long codigoMateria) {
-        if (!materiaRepository.existsById(String.valueOf(codigoMateria))) {
+    private void lockAcademicSubject(String codigoMateria) {
+        if (codigoMateria == null || !materiaRepository.existsById(codigoMateria)) {
             throw new ApiException(
                     HttpStatus.NOT_FOUND,
                     "La materia académica seleccionada no existe."
@@ -755,7 +752,7 @@ public class MateriaParticularServiceImpl
     ) {
 
         entity.setCodigoMateria(
-                dto.codigoMateria()
+                codigoMateria(dto)
         );
 
         entity.setIdPrograma(
@@ -887,39 +884,18 @@ public class MateriaParticularServiceImpl
     }
 
 
-    /*
-     * CONVERTIR CODIGO ACADEMICO
-     */
-
-    private Long parseAcademicCode(String codigo) {
-
-        if (codigo == null) {
-
+    private String codigoMateria(MateriaParticularFormularioDTO dto) {
+        if (dto == null) {
             return null;
         }
+        return codigoAcademico(dto.codigoMateria());
+    }
 
-        try {
-
-            Long value = Long.valueOf(codigo);
-
-            if (value <= 0) {
-
-                return null;
-            }
-
-            // Evitar perder ceros iniciales u otros caracteres.
-
-            if (!codigo.equals(String.valueOf(value))) {
-
-                return null;
-            }
-
-            return value;
-
-        } catch (NumberFormatException exception) {
-
+    private String codigoAcademico(String codigo) {
+        if (codigo == null || codigo.isBlank()) {
             return null;
         }
+        return codigo.trim();
     }
 
 
@@ -963,11 +939,7 @@ public class MateriaParticularServiceImpl
                 ? null
 
                 : materiaRepository.findById(
-
-                        String.valueOf(
-                                entity.getCodigoMateria()
-                        )
-
+                        entity.getCodigoMateria()
                 ).orElse(null);
 
         ProgramaEntity programa =

@@ -4,7 +4,7 @@ public interface MateriaParticularListadoProjection {
 
     Long getId();
 
-    Long getCodigoMateria();
+    String getCodigoMateria();
 
     String getNombreMateria();
 

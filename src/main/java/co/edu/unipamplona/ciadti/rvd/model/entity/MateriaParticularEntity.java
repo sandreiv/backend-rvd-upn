@@ -6,6 +6,7 @@
  * Fecha de creación: 03/11/2026
  * Modificaciones:
  * 03/11/2026 - Creación según RVDIES.MATERIATDG
+ * 17/12/2026 - MATE_CODIGOMATERIA como texto, igual que ACADEMICO.MATERIA.
  */
 package co.edu.unipamplona.ciadti.rvd.model.entity;
 import co.edu.unipamplona.ciadti.rvd.model.enums.TipoMateriaEnum;
@@ -62,8 +63,8 @@ public class MateriaParticularEntity implements Serializable, Cloneable {
     @Column(name = "MAPA_ID", nullable = false)
     private Long id;
 
-    @Column(name = "MATE_CODIGOMATERIA")
-    private Long codigoMateria;
+    @Column(name = "MATE_CODIGOMATERIA", length = 30)
+    private String codigoMateria;
 
     @Column(name = "PROG_ID")
     private Long idPrograma;

@@ -30,7 +30,7 @@ public interface MateriaParticularRepository
                 MAPA.MAPA_DOCENTESXGRUPO AS docentesXgrupo
             FROM RVDIES.MATERIAPARTICULAR MAPA
             LEFT JOIN ACADEMICO.MATERIA MATE
-                ON MATE.MATE_CODIGOMATERIA = TO_CHAR(MAPA.MATE_CODIGOMATERIA)
+                ON MATE.MATE_CODIGOMATERIA = MAPA.MATE_CODIGOMATERIA
             LEFT JOIN ACADEMICO.PROGRAMA PROG
                 ON PROG.PROG_ID = MAPA.PROG_ID
             ORDER BY MAPA.MAPA_ID ASC
@@ -58,13 +58,13 @@ public interface MateriaParticularRepository
         );
 
         boolean existsByCodigoMateriaAndIdProgramaAndTipoMateria(
-            Long codigoMateria,
+            String codigoMateria,
             Long idPrograma,
             TipoMateriaEnum tipoMateria
     );
 
     boolean existsByCodigoMateriaAndIdProgramaAndTipoMateriaAndIdNot(
-            Long codigoMateria,
+            String codigoMateria,
             Long idPrograma,
             TipoMateriaEnum tipoMateria,
             Long id

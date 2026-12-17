@@ -135,7 +135,7 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
                         SELECT 1
                         FROM RVDIES.MATERIAPARTICULAR MAPA
                         WHERE MAPA.PROG_ID = PENS.PROG_ID
-                            AND TO_CHAR(MAPA.MATE_CODIGOMATERIA) = PEMA.MATE_CODIGOMATERIA
+                            AND MAPA.MATE_CODIGOMATERIA = PEMA.MATE_CODIGOMATERIA
                             AND UPPER(TRIM(MAPA.MAPA_TIPOMATERIA)) = 'MATERIACOMPARTIDA'
                     ) THEN 1
                     ELSE 0
@@ -144,7 +144,7 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
                     SELECT MAX(MAPA_DOC.MAPA_DOCENTESXGRUPO)
                     FROM RVDIES.MATERIAPARTICULAR MAPA_DOC
                     WHERE MAPA_DOC.PROG_ID = PENS.PROG_ID
-                        AND TO_CHAR(MAPA_DOC.MATE_CODIGOMATERIA) = PEMA.MATE_CODIGOMATERIA
+                        AND MAPA_DOC.MATE_CODIGOMATERIA = PEMA.MATE_CODIGOMATERIA
                         AND UPPER(TRIM(MAPA_DOC.MAPA_TIPOMATERIA)) = 'MATERIACOMPARTIDA'
                 ) AS docentesPorGrupo
             FROM ACADEMICO.PENSUMMATERIA PEMA
@@ -158,7 +158,7 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
                     SELECT 1
                     FROM RVDIES.MATERIAPARTICULAR MAPA
                     WHERE MAPA.PROG_ID = PENS.PROG_ID
-                        AND TO_CHAR(MAPA.MATE_CODIGOMATERIA) = PEMA.MATE_CODIGOMATERIA
+                        AND MAPA.MATE_CODIGOMATERIA = PEMA.MATE_CODIGOMATERIA
                         AND UPPER(TRIM(MAPA.MAPA_TIPOMATERIA)) <> 'MATERIACOMPARTIDA'
                 )
             ORDER BY PEMA.PEMA_PERIODO, MATE.MATE_NOMBRE
@@ -190,7 +190,7 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
                         SELECT 1
                         FROM RVDIES.MATERIAPARTICULAR MAPA_COMPARTIDA
                         WHERE MAPA_COMPARTIDA.PROG_ID = PENS.PROG_ID
-                            AND TO_CHAR(MAPA_COMPARTIDA.MATE_CODIGOMATERIA) = PEMA.MATE_CODIGOMATERIA
+                            AND MAPA_COMPARTIDA.MATE_CODIGOMATERIA = PEMA.MATE_CODIGOMATERIA
                             AND UPPER(TRIM(MAPA_COMPARTIDA.MAPA_TIPOMATERIA)) = 'MATERIACOMPARTIDA'
                     ) THEN 1
                     ELSE 0
@@ -207,7 +207,7 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
                     SELECT 1
                     FROM RVDIES.MATERIAPARTICULAR MAPA
                     WHERE MAPA.PROG_ID = PENS.PROG_ID
-                        AND TO_CHAR(MAPA.MATE_CODIGOMATERIA) = PEMA.MATE_CODIGOMATERIA
+                        AND MAPA.MATE_CODIGOMATERIA = PEMA.MATE_CODIGOMATERIA
                         AND UPPER(TRIM(MAPA.MAPA_TIPOMATERIA)) = 'PRACTICAEDUCATIVA'
                 )
             ORDER BY PEMA.PEMA_PERIODO, MATE.MATE_NOMBRE
