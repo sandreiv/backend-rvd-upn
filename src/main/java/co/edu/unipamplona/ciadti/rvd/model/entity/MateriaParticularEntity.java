@@ -31,7 +31,7 @@ import lombok.Setter;
 
 @NamedStoredProcedureQuery(
     name = "MateriaParticularEntity.deleteByProcedure",
-    procedureName = "RVDIES.PR_RVD_D_MATERIAPARTICULAR",
+    procedureName = "RVDIES.PR_RVDIES_D_MATERIAPARTICULAR",
     parameters = {
         @StoredProcedureParameter(
             name = "P_MAPA_ID",

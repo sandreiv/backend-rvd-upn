@@ -31,7 +31,7 @@ import lombok.Setter;
 
 @NamedStoredProcedureQuery(
     name = "PerfilPersonaEntity.deleteByProcedure",
-    procedureName = "RVDIES.PR_RVD_D_PERFILPERSONA",
+    procedureName = "RVDIES.PR_RVDIES_D_PERFILPERSONA",
     parameters = {
         @StoredProcedureParameter(
             name = "P_PEPE_ID",

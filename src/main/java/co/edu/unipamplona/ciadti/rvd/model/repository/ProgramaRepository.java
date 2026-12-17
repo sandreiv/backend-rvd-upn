@@ -16,6 +16,7 @@ public interface ProgramaRepository extends JpaRepository<ProgramaEntity, Long> 
     @Query(value = """
             SELECT DISTINCT
                 prog.PROG_ID AS id,
+                prog.PROG_CODIGOPROGRAMA AS codigo,
                 prog.PROG_NOMBRE AS nombre,
                 ceco.CECO_ID AS idCentroCosto,
                 ceco.CECO_DESCRIPCION AS descripcionCentroCosto
@@ -45,6 +46,7 @@ public interface ProgramaRepository extends JpaRepository<ProgramaEntity, Long> 
     @Query(value = """
             SELECT DISTINCT
                 prog.PROG_ID AS id,
+                prog.PROG_CODIGOPROGRAMA AS codigo,
                 prog.PROG_NOMBRE AS nombre,
                 CAST(NULL AS NUMBER) AS idCentroCosto,
                 CAST(NULL AS VARCHAR2(255)) AS descripcionCentroCosto
@@ -66,6 +68,7 @@ public interface ProgramaRepository extends JpaRepository<ProgramaEntity, Long> 
     @Query(value = """
             SELECT DISTINCT
                 PROG.PROG_ID AS id,
+                PROG.PROG_CODIGOPROGRAMA AS codigo,
                 PROG.PROG_NOMBRE AS nombre,
                 CECO.CECO_ID AS idCentroCosto,
                 CECO.CECO_DESCRIPCION AS descripcionCentroCosto

@@ -31,6 +31,7 @@ public interface ProgramaCoordinacionRepository extends JpaRepository<ProgramaCo
                 COOR.COOR_ID AS idCoordinacion,
                 UNID_AREA.UNID_NOMBRE AS coordinacion,
                 PROG.PROG_ID AS idPrograma,
+                PROG.PROG_CODIGOPROGRAMA AS codigoPrograma,
                 PROG.PROG_NOMBRE AS programa,
                 CECO.CECO_ID AS idCentroCosto,
                 CASE

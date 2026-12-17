@@ -6,6 +6,7 @@ public record RestriccionProgramaListadoDTO(
         String coordinacion,
         Long idProgramaCoordinacion,
         Long idPrograma,
+        String codigoPrograma,
         String programa,
         Long idPersonaCoordinacion,
         Long idPersonaGeneral,

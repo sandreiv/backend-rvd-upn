@@ -14,6 +14,7 @@ public interface AsociacionCoordinacionListadoProjection {
     Long getIdCoordinacion();
     String getCoordinacion();
     Long getIdPrograma();
+    String getCodigoPrograma();
     String getPrograma();
     Long getIdCentroCosto();
     String getCentroCosto();
