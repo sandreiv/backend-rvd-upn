@@ -758,10 +758,8 @@ public class ProyectosServiceImpl implements ProyectosService {
     private void mapDtoToEntity(ProyectosFormularioDTO dto, ProyectosEntity entity) {
         entity.setCodigo(StringUtils.hasText(dto.codigo()) ? dto.codigo().trim() : null);
         entity.setNombre(dto.nombre().trim());
-        entity.setDescripcion(dto.descripcion() != null ? dto.descripcion().trim() : null);
         entity.setNumeroActa(StringUtils.hasText(dto.numeroActa()) ? dto.numeroActa().trim() : null);
         entity.setFechaActa(dto.fechaActa());
-        entity.setActaConsejo(dto.actaConsejo() != null ? dto.actaConsejo().trim() : dto.numeroActa());
         entity.setActivo(StringUtils.hasText(dto.activo()) ? dto.activo().trim() : "1");
         entity.setIdTipoActividad(dto.idTipoActividad());
         entity.setIdCoordinacion(dto.idCoordinacion());

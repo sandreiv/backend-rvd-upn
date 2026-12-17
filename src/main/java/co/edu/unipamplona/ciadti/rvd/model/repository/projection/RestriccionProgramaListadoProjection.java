@@ -12,6 +12,8 @@ public interface RestriccionProgramaListadoProjection {
 
     Long getIdPrograma();
 
+    String getCodigoPrograma();
+
     String getPrograma();
 
     Long getIdPersonaCoordinacion();

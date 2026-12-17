@@ -55,9 +55,6 @@ public class ProyectosEntity implements Serializable, Cloneable {
     @Column(name = "PROY_NOMBRE")
     private String nombre;
 
-    @Column(name = "PROY_DESCRIPCION")
-    private String descripcion;
-
     @Column(name = "PROY_CODIGO")
     private String codigo;
 
@@ -69,9 +66,6 @@ public class ProyectosEntity implements Serializable, Cloneable {
 
     @Column(name = "PROY_ACTIVO")
     private String activo;
-
-    @Column(name = "PROY_ACTACONSEJO")
-    private String actaConsejo;
 
     @Column(name = "PROY_REGISTRADOPOR")
     private String registradoPor;
@@ -113,8 +107,6 @@ public class ProyectosEntity implements Serializable, Cloneable {
                 + ", idCoordinacion=" + idCoordinacion
                 + ", idMateriaParticular=" + idMateriaParticular
                 + ", nombre=" + nombre
-                + ", descripcion=" + descripcion
-                + ", actaConsejo=" + actaConsejo
                 + '}';
     }
 }

@@ -14,6 +14,7 @@ public record ProgramaCoordinacionListadoDTO(
         Long idCoordinacion,
         String coordinacion,
         Long idPrograma,
+        String codigoPrograma,
         String programa,
         Long idCentroCosto,
         String centroCosto,
