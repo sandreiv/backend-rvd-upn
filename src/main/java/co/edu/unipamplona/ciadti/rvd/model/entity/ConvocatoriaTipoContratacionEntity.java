@@ -32,7 +32,7 @@ import lombok.Setter;
 
 @NamedStoredProcedureQuery(
     name = "ConvocatoriaTipoContratacionEntity.deleteByProcedure",
-    procedureName = "RVDIES.PR_RVD_D_CONVOCATORIATIPOCONTRATACION",
+    procedureName = "RVDIES.PR_RVDIES_D_CONVOCATORIATIPOCONTRATACION",
     parameters = {
         @StoredProcedureParameter(name = "P_COTC_ID", mode = ParameterMode.IN, type = Long.class),
         @StoredProcedureParameter(name = "P_COTC_REGISTRADOPOR", mode = ParameterMode.IN, type = String.class),
