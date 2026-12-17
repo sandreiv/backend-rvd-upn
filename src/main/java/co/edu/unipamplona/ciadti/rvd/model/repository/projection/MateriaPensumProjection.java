@@ -11,6 +11,8 @@ package co.edu.unipamplona.ciadti.rvd.model.repository.projection;
 
 public interface MateriaPensumProjection {
 
+    String getUnidadRegional();
+
     String getCodigoMateria();
 
     String getNombre();
