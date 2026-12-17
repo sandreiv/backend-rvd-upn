@@ -160,8 +160,10 @@ public class PuntosCategoriaServiceImpl implements PuntosCategoriaService {
     private void fill(PuntosCategoriaEntity entity, PuntosCategoriaFormularioDTO dto) {
         entity.setIdNivelEducativo(dto.idNivelEducativo());
         entity.setIdCategoriaCatedratico(dto.idCategoriaCatedratico());
-        entity.setPuntos(String.valueOf(dto.puntos()));
-        entity.setValorPunto(normalizeValorPunto(dto.valorPunto()));
+        entity.setPuntos(normalizeDecimal(dto.puntos(), "La cantidad de puntos"));
+        entity.setValorPunto(dto.valorPunto() != null
+            ? normalizeDecimal(dto.valorPunto(), "El valor del punto")
+            : "0");
         entity.setEstado(normalizeStatus(dto.estado()));
 
         entity.setRegistradoPor(
@@ -179,27 +181,23 @@ public class PuntosCategoriaServiceImpl implements PuntosCategoriaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La información del punto por categoría es obligatoria");
         }
 
-        if (dto.puntos() == null || dto.puntos() < 0) {
+        if (dto.puntos() == null || dto.puntos().compareTo(BigDecimal.ZERO) < 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La cantidad de puntos debe ser un número positivo");
         }
 
-        if (dto.valorPunto().compareTo(BigDecimal.ZERO) < 0) {
+        if (dto.valorPunto() != null && dto.valorPunto().compareTo(BigDecimal.ZERO) < 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El valor del punto debe ser un número positivo");
         }
     }
 
-    private String normalizeValorPunto(BigDecimal valor) {
-        try {
-            String normalized = valor.stripTrailingZeros().toPlainString();
+    private String normalizeDecimal(BigDecimal valor, String campo) {
+        String normalized = valor.stripTrailingZeros().toPlainString();
 
-            if (normalized.length() > 30) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "El valor del punto no puede superar 30 caracteres");
-            }
-
-            return normalized;
-        } catch (NumberFormatException ex) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "El valor del punto debe ser númerico");
+        if (normalized.length() > 30) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, campo + " no puede superar 30 caracteres");
         }
+
+        return normalized;
     }
     
     private String normalizeStatus(String status) {

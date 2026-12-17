@@ -1288,6 +1288,7 @@ public class CargaServiceImpl implements CargaService {
         }
 
         detalleCargaDocenteRepository.deleteByIdCargaDocente(idCargaDocente);
+        estadoCargaRepository.deleteByIdCargaDocente(idCargaDocente);
         cargaDocenteRepository.deleteByIdCargaDocente(idCargaDocente);
         
     }

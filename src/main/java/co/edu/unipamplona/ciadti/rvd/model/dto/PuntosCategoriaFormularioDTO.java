@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 public record PuntosCategoriaFormularioDTO(
     Long idNivelEducativo,
     Long idCategoriaCatedratico,
-    Integer puntos,
+    BigDecimal puntos,
     BigDecimal valorPunto,
     String estado
 ) {}
