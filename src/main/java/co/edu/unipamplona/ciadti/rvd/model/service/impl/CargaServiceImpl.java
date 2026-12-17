@@ -282,8 +282,7 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no existe");
         }
 
-        List<DocenteCargaDTO> docentes = docenteCargaMapper.toDtoList(
-                cargaDocenteRepository.findProfessorsByConvocatoria(idConvocatoria));
+        List<DocenteCargaDTO> docentes = docenteCargaMapper.toDtoList(cargaDocenteRepository.findProfessorsByConvocatoria(idConvocatoria));
         Map<Long, List<DocenteCargaDTO>> docentesPorTipo = docentes.stream()
                 .filter(docente -> docente.idTipoVinculacionConvocatoria() != null)
                 .collect(Collectors.groupingBy(
@@ -411,13 +410,18 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe escalafon para la persona.");
         }
 
-        BigDecimal puntosDocente = ParseUtils.parseBigDecimal(escalafon.getPuntos(), "puntos del docente (escalafon)");
-        BigDecimal asignacionSalarial = asignacionSalarial(puntosDocente, valorPunto);
+        BigDecimal puntosDocente = null;
+        BigDecimal asignacionSalarial = null;
+        if (escalafon.getPuntos() != null && !escalafon.getPuntos().isBlank()) {
+            BigDecimal puntosRaw = ParseUtils.parseBigDecimal(escalafon.getPuntos(), "puntos del docente (escalafon)");
+            asignacionSalarial = asignacionSalarial(puntosRaw, valorPunto);
+            puntosDocente = puntosRaw.setScale(2, RoundingMode.HALF_UP);
+        }
 
         return new ValorPuntosCargaDTO(
                 valorHora,
                 valorPuntoEscalado,
-                puntosDocente.setScale(2, RoundingMode.HALF_UP),
+                puntosDocente,
                 asignacionSalarial,
                 formaPago);
     }
@@ -439,7 +443,9 @@ public class CargaServiceImpl implements CargaService {
             BigDecimal valorPunto,
             BigDecimal valorPuntoEscalado) {
         BigDecimal asignacion = null;
-        if (docente.escalafon() != null) {
+        if (docente.escalafon() != null
+                && docente.escalafon().puntos() != null
+                && !docente.escalafon().puntos().isBlank()) {
             BigDecimal puntosDocente = ParseUtils.parseBigDecimal(
                     docente.escalafon().puntos(),
                     "puntos del docente (escalafon)");
