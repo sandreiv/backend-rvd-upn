@@ -150,6 +150,7 @@ public interface PersonaProyectoMapper {
                 && projection.getNombreMateriaParticular() == null
                         ? null
                         : new MateriaDTO(
+                                null,
                                 projection.getCodigoMateriaParticular(),
                                 projection.getNombreMateriaParticular(),
                                 practicas,
@@ -173,7 +174,8 @@ public interface PersonaProyectoMapper {
                                 ? null
                                 : new CentroCostoDTO(
                                         projection.getIdCentroCostoProgramaMateriaParticular(),
-                                        projection.getDescripcionCentroCostoProgramaMateriaParticular()));
+                                        projection.getDescripcionCentroCostoProgramaMateriaParticular(),
+                                        projection.getCodigoCentroCostoProgramaMateriaParticular()));
         return new MateriaParticularDTO(
                 projection.getIdMateriaParticular(),
                 materia,

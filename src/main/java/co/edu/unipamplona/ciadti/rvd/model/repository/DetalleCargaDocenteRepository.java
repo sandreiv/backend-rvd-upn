@@ -174,6 +174,7 @@ public interface DetalleCargaDocenteRepository
                 mate_banco.MATE_PONDERACIONACADEMICA AS ponderacionAcademicaBanco,
                 ceco.CECO_ID AS idCentroCosto,
                 ceco.CECO_DESCRIPCION AS descripcionCentroCosto,
+                ceco.CECO_CODIGO AS codigoCentroCosto,
                 pepr.PEPR_ID AS idPersonaProyecto,
                 pepr.PROY_ID AS idProyecto,
                 proy.PROY_IDPROYECTO AS idProyectoPadre,
@@ -280,6 +281,7 @@ public interface DetalleCargaDocenteRepository
                 prog.PROG_NOMBRE AS nombrePrograma,
                 ceco.CECO_ID AS idCentroCosto,
                 ceco.CECO_DESCRIPCION AS descripcionCentroCosto,
+                ceco.CECO_CODIGO AS codigoCentroCosto,
                 grup.GRUP_ID AS idGrupo,
                 grup.GRUP_NOMBRE AS nombreGrupo,
                 grup.GRUP_CAPACIDAD AS capacidadGrupo

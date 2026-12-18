@@ -119,6 +119,7 @@ public interface PersonaProyectoRepository
                 prog_mapa.PROG_NOMBRE AS nombreProgramaMateriaParticular,
                 ceco_mapa.CECO_ID AS idCentroCostoProgramaMateriaParticular,
                 ceco_mapa.CECO_DESCRIPCION AS descripcionCentroCostoProgramaMateriaParticular,
+                ceco_mapa.CECO_CODIGO AS codigoCentroCostoProgramaMateriaParticular,
                 proy.PRGR_ID AS idProyectoGrupo,
                 proy.PROY_NOMBRE AS nombre,
                 proy.PROY_DESCRIPCION AS descripcion,

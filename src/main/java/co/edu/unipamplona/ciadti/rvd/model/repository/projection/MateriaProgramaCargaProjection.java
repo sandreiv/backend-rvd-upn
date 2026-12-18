@@ -26,6 +26,8 @@ public interface MateriaProgramaCargaProjection {
 
     String getDescripcionCentroCosto();
 
+    String getCodigoCentroCosto();
+
     Long getIdGrupo();
 
     String getNombreGrupo();

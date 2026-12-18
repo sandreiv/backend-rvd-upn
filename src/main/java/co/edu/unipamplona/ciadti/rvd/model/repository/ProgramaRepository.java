@@ -15,63 +15,12 @@ public interface ProgramaRepository extends JpaRepository<ProgramaEntity, Long> 
 
     @Query(value = """
             SELECT DISTINCT
-                prog.PROG_ID AS id,
-                prog.PROG_CODIGOPROGRAMA AS codigo,
-                prog.PROG_NOMBRE AS nombre,
-                ceco.CECO_ID AS idCentroCosto,
-                ceco.CECO_DESCRIPCION AS descripcionCentroCosto
-            FROM RVD.ASOCIACIONCOORDINACION asco
-            INNER JOIN ACADEMICO.PROGRAMA prog
-                ON prog.PROG_ID = asco.PROG_ID
-            INNER JOIN ACADEMICO.UNIDADPROGRAMA unpr
-                ON prog.PROG_ID = unpr.PROG_ID
-            INNER JOIN ACADEMICO.MODALIDAD moda
-                ON prog.MODA_ID = moda.MODA_ID
-            INNER JOIN ACADEMICO.NIVELEDUCATIVO nied
-                ON moda.NIED_ID = nied.NIED_ID
-            LEFT JOIN CONTABLEV3.CENTROCOSTO ceco
-                ON ceco.CECO_ID = asco.CECO_ID
-            WHERE asco.COOR_ID = :idCoordinacion
-                AND asco.MATE_CODIGOMATERIA IS NULL
-                AND asco.PROG_ID IS NOT NULL
-                AND unpr.UNID_ID = :idUnidadRegional
-                AND nied.NIED_ID = :idNivelEducativo
-            ORDER BY prog.PROG_NOMBRE
-            """, nativeQuery = true)
-    List<ProgramaListadoProjection> findByCoordinacionUnidadRegionalAndNivelEducativo(
-            @Param("idCoordinacion") Long idCoordinacion,
-            @Param("idUnidadRegional") Long idUnidadRegional,
-            @Param("idNivelEducativo") Long idNivelEducativo);
-
-    @Query(value = """
-            SELECT DISTINCT
-                prog.PROG_ID AS id,
-                prog.PROG_CODIGOPROGRAMA AS codigo,
-                prog.PROG_NOMBRE AS nombre,
-                CAST(NULL AS NUMBER) AS idCentroCosto,
-                CAST(NULL AS VARCHAR2(255)) AS descripcionCentroCosto
-            FROM ACADEMICO.UNIDADPROGRAMA unpr
-            INNER JOIN ACADEMICO.PROGRAMA prog
-                ON prog.PROG_ID = unpr.PROG_ID
-            INNER JOIN ACADEMICO.MODALIDAD moda
-                ON prog.MODA_ID = moda.MODA_ID
-            INNER JOIN ACADEMICO.NIVELEDUCATIVO nied
-                ON moda.NIED_ID = nied.NIED_ID
-            WHERE unpr.UNID_ID = :idUnidadRegional
-                AND nied.NIED_ID = :idNivelEducativo
-            ORDER BY prog.PROG_NOMBRE
-            """, nativeQuery = true)
-    List<ProgramaListadoProjection> findByUnidadRegionalAndNivelEducativo(
-            @Param("idUnidadRegional") Long idUnidadRegional,
-            @Param("idNivelEducativo") Long idNivelEducativo);
-
-    @Query(value = """
-            SELECT DISTINCT
                 PROG.PROG_ID AS id,
                 PROG.PROG_CODIGOPROGRAMA AS codigo,
                 PROG.PROG_NOMBRE AS nombre,
                 CECO.CECO_ID AS idCentroCosto,
-                CECO.CECO_DESCRIPCION AS descripcionCentroCosto
+                CECO.CECO_DESCRIPCION AS descripcionCentroCosto,
+                CECO.CECO_CODIGO AS codigoCentroCosto
             FROM RVDIES.PROGRAMACOORDINACION PRCO
             INNER JOIN RVDIES.COORDINACIONES COOR
                 ON COOR.COOR_ID = PRCO.COOR_ID
@@ -130,7 +79,8 @@ public interface ProgramaRepository extends JpaRepository<ProgramaEntity, Long> 
                 PROG.PROG_ID AS idPrograma,
                 PROG.PROG_NOMBRE AS nombrePrograma,
                 CECO.CECO_ID AS idCentroCosto,
-                CECO.CECO_DESCRIPCION AS descripcionCentroCosto
+                CECO.CECO_DESCRIPCION AS descripcionCentroCosto,
+                CECO.CECO_CODIGO AS codigoCentroCosto
             FROM RVDIES.PROGRAMACOORDINACION PRCO
             INNER JOIN ACADEMICO.PROGRAMA PROG
                 ON PROG.PROG_ID = PRCO.PROG_ID
@@ -149,6 +99,7 @@ public interface ProgramaRepository extends JpaRepository<ProgramaEntity, Long> 
                 PROG.PROG_NOMBRE AS nombrePrograma,
                 CECO.CECO_ID AS idCentroCosto,
                 CECO.CECO_DESCRIPCION AS descripcionCentroCosto,
+                CECO.CECO_CODIGO AS codigoCentroCosto,
                 NVL(UNID_AREA.UNID_NOMBRE, 'Programas de la coordinación') AS nombreGrupo
             FROM RVDIES.PROGRAMACOORDINACION PRCO
             INNER JOIN RVDIES.COORDINACIONES COOR ON COOR.COOR_ID = PRCO.COOR_ID
@@ -172,6 +123,7 @@ public interface ProgramaRepository extends JpaRepository<ProgramaEntity, Long> 
                 PROG.PROG_NOMBRE AS nombrePrograma,
                 CECO.CECO_ID AS idCentroCosto,
                 CECO.CECO_DESCRIPCION AS descripcionCentroCosto,
+                CECO.CECO_CODIGO AS codigoCentroCosto,
                 'Estudiantes del proyecto' AS nombreGrupo
             FROM RVDIES.ESTUDIANTES ESTU
             INNER JOIN ACADEMICO.ESTUDIANTEPENSUM ESTP ON (ESTP.ESTP_ID = ESTU.ESTP_ID OR (ESTU.ESTP_ID IS NULL AND ESTP.PEGE_ID = ESTU.PEGE_ID))

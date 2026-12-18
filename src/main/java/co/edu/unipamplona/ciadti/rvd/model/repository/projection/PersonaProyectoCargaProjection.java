@@ -93,6 +93,8 @@ public interface PersonaProyectoCargaProjection {
 
     String getDescripcionCentroCostoProgramaMateriaParticular();
 
+    String getCodigoCentroCostoProgramaMateriaParticular();
+
     Long getIdProyectoGrupo();
 
     String getNombre();

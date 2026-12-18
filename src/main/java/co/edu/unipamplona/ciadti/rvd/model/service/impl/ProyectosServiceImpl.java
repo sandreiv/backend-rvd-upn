@@ -284,7 +284,7 @@ public class ProyectosServiceImpl implements ProyectosService {
         }
 
         return centroCostoRepository.findByTexto(normalized).stream()
-                .map(item -> new CentroCostoDTO(item.getId(), item.getLabel()))
+                .map(item -> new CentroCostoDTO(item.getId(), item.getLabel(), item.getCodigo()))
                 .toList();
     }
 

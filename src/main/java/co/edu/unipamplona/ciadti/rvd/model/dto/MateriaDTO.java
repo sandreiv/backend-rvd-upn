@@ -11,6 +11,7 @@
 package co.edu.unipamplona.ciadti.rvd.model.dto;
 
 public record MateriaDTO(
+    String unidadRegional,
     String codigoMateria,
     String nombre,
     Long horasPracticas,

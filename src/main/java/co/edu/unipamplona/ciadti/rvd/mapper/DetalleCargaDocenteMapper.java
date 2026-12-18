@@ -118,7 +118,7 @@ public interface DetalleCargaDocenteMapper {
                                 null),
                 projection.getIdCentroCosto() == null
                         ? null
-                        : new CentroCostoDTO(projection.getIdCentroCosto(), projection.getDescripcionCentroCosto()),
+                        : new CentroCostoDTO(projection.getIdCentroCosto(), projection.getDescripcionCentroCosto(), projection.getCodigoCentroCosto()),
                 projection.getHoras(),
                 pensum(projection),
                 materiaBanco(projection),
