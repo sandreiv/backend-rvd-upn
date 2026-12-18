@@ -16,6 +16,10 @@ public record ValidacionHorarioDTO(
         return new ValidacionHorarioDTO(false, true, mensaje, List.of());
     }
 
+    public static ValidacionHorarioDTO withoutScheduleWarning(String mensaje) {
+        return new ValidacionHorarioDTO(true, true, mensaje, List.of());
+    }
+
     public static ValidacionHorarioDTO withConflicts(String mensaje, List<CruceHorarioDTO> cruces) {
         return new ValidacionHorarioDTO(false, false, mensaje, cruces == null ? List.of() : List.copyOf(cruces));
     }
