@@ -174,7 +174,8 @@ public interface PersonaProyectoMapper {
                                 ? null
                                 : new CentroCostoDTO(
                                         projection.getIdCentroCostoProgramaMateriaParticular(),
-                                        projection.getDescripcionCentroCostoProgramaMateriaParticular()));
+                                        projection.getDescripcionCentroCostoProgramaMateriaParticular(),
+                                        projection.getCodigoCentroCostoProgramaMateriaParticular()));
         return new MateriaParticularDTO(
                 projection.getIdMateriaParticular(),
                 materia,

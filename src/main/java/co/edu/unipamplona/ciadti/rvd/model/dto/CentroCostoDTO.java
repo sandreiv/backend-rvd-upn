@@ -12,7 +12,8 @@ package co.edu.unipamplona.ciadti.rvd.model.dto;
 
 public record CentroCostoDTO(
     Long id,
-    String descripcion
+    String descripcion,
+    String codigo
 ) {}
 
 /* 17/07/2026 @:Daniel Arias */
