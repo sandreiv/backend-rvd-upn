@@ -7,4 +7,5 @@ public interface ProgramaListadoProjection {
     String getNombre();
     Long getIdCentroCosto();
     String getDescripcionCentroCosto();
+    String getCodigoCentroCosto();
 }

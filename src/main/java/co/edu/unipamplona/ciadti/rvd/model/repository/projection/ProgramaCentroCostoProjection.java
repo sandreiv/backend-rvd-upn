@@ -19,6 +19,8 @@ public interface ProgramaCentroCostoProjection {
 
     String getDescripcionCentroCosto();
 
+    String getCodigoCentroCosto();
+
     default String getNombreGrupo() {
         return null;
     }

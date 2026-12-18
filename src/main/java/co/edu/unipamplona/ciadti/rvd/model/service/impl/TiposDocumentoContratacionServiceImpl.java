@@ -6,18 +6,22 @@
  * Fecha de creación: 27/11/2026
  * Modificaciones:
  * 27/11/2026 - Andrés Hernández - Creación inicial
+ * 16/12/2026 - Andrés Hernández - Adición método de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TiposDocumentoContratacionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TiposDocumentoContratacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoDocumentoContratacionEntity;
@@ -52,6 +56,37 @@ public class TiposDocumentoContratacionServiceImpl implements TiposDocumentoCont
         
         log.info("listDocumentTypes ===> Tipos de documentos para la contratación listados. total={}", result.size());
         return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<TiposDocumentoContratacionListadoDTO> listDocumentTypesPaginated(Pageable pageable) {
+        log.info("listDocumentTypesPaginated ===> Listando tipos de documentos para la contratación. page={}, size={}",
+            pageable.getPageNumber(),
+            pageable.getPageSize()
+        );
+
+        Page<TipoDocumentoContratacionEntity> result = tipoDocumentoContratacionRepository.findAllDocumentTypesPaginated(pageable);
+
+        List<TiposDocumentoContratacionListadoDTO> content = result.getContent()
+            .stream()
+            .map(tipoDoc -> new TiposDocumentoContratacionListadoDTO(
+                tipoDoc.getId(),
+                tipoDoc.getNombre(),
+                tipoDoc.getDescripcion(),
+                tipoDoc.getObligatorio()
+            ))
+            .toList();
+        
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
     @Override

@@ -11,6 +11,8 @@ package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
@@ -26,4 +28,15 @@ public interface TipoDocumentoContratacionRepository extends JpaRepository<TipoD
             ORDER BY TIDC.TIDC_NOMBRE ASC
         """, nativeQuery = true)
     List<TipoDocumentoContratacionEntity> findAllDocumentTypes();
+
+    @Query(value = """
+            SELECT TIDC.*
+            FROM RVDIES.TIPODOCUMENTOCONTRATACION TIDC
+            ORDER BY TIDC.TIDC_NOMBRE ASC
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.TIPODOCUMENTOCONTRATACION TIDC
+        """, nativeQuery = true)
+    Page<TipoDocumentoContratacionEntity> findAllDocumentTypesPaginated(Pageable pageable);
 }

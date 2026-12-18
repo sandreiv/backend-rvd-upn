@@ -105,6 +105,7 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
 
     @Query(value = """
             SELECT
+                UNID.UNID_NOMBRE AS unidadRegional,
                 MATE.MATE_CODIGOMATERIA AS codigoMateria,
                 MATE.MATE_NOMBRE AS nombre,
                 MATE.MATE_HORASPRACTICAS AS horasPracticas,
@@ -152,6 +153,11 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
                 ON PENS.PENS_ID = PEMA.PENS_ID
             INNER JOIN ACADEMICO.MATERIA MATE
                 ON MATE.MATE_CODIGOMATERIA = PEMA.MATE_CODIGOMATERIA
+            LEFT JOIN ACADEMICO.UNIDADPROGRAMA UNPR
+                ON UNPR.PROG_ID = PENS.PROG_ID
+                AND UNPR.UNPR_RELACION = 'L'
+            LEFT JOIN ACADEMICO.UNIDAD UNID
+                ON UNID.UNID_ID = UNPR.UNID_ID
             WHERE PEMA.PENS_ID = :idPensum
                 AND PEMA.PROG_ID = PENS.PROG_ID
                 AND NOT EXISTS (
@@ -167,6 +173,7 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
 
     @Query(value = """
             SELECT
+                UNID.UNID_NOMBRE AS unidadRegional,
                 MATE.MATE_CODIGOMATERIA AS codigoMateria,
                 MATE.MATE_NOMBRE AS nombre,
                 MATE.MATE_HORASPRACTICAS AS horasPracticas,
@@ -201,6 +208,11 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
                 ON PENS.PENS_ID = PEMA.PENS_ID
             INNER JOIN ACADEMICO.MATERIA MATE
                 ON MATE.MATE_CODIGOMATERIA = PEMA.MATE_CODIGOMATERIA
+            LEFT JOIN ACADEMICO.UNIDADPROGRAMA UNPR
+                ON UNPR.PROG_ID = PENS.PROG_ID
+                AND UNPR.UNPR_RELACION = 'L'
+            LEFT JOIN ACADEMICO.UNIDAD UNID
+                ON UNID.UNID_ID = UNPR.UNID_ID
             WHERE PEMA.PENS_ID = :idPensum
                 AND PEMA.PROG_ID = PENS.PROG_ID
                 AND EXISTS (

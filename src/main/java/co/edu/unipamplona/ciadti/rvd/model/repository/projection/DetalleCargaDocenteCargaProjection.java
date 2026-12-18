@@ -103,6 +103,8 @@ public interface DetalleCargaDocenteCargaProjection {
     Long getIdCentroCosto();
 
     String getDescripcionCentroCosto();
+    
+    String getCodigoCentroCosto();
 
     Long getIdPersonaProyecto();
 

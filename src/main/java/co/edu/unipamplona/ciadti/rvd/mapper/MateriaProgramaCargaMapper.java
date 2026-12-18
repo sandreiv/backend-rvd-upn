@@ -37,7 +37,7 @@ public interface MateriaProgramaCargaMapper {
         }
         CentroCostoDTO centroCosto = projection.getIdCentroCosto() == null
                 ? null
-                : new CentroCostoDTO(projection.getIdCentroCosto(), projection.getDescripcionCentroCosto());
+                : new CentroCostoDTO(projection.getIdCentroCosto(), projection.getDescripcionCentroCosto(), projection.getCodigoCentroCosto());
         return new MateriaProgramaCargaDTO(
                 new MateriaDetalleDTO(
                         projection.getCodigoMateria(),

@@ -32,6 +32,7 @@ public interface MateriaComponenteBancoMapper {
             return null;
         }
         MateriaDTO materia = new MateriaDTO(
+                null,
                 projection.getCodigoMateria(),
                 projection.getNombre(),
                 projection.getHorasPracticas(),

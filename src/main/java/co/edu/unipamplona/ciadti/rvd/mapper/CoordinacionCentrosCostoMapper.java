@@ -43,7 +43,7 @@ public interface CoordinacionCentrosCostoMapper {
         }
         return centrosCosto.stream()
                 .filter(centro -> centro.getId() != null)
-                .map(centro -> new CentroCostoDTO(centro.getId(), centro.getLabel()))
+                .map(centro -> new CentroCostoDTO(centro.getId(), centro.getLabel(), centro.getCodigo()))
                 .toList();
     }
 
@@ -62,7 +62,7 @@ public interface CoordinacionCentrosCostoMapper {
             if (fila.getIdCentroCosto() != null && programa.centrosCosto().stream()
                     .noneMatch(centro -> fila.getIdCentroCosto().equals(centro.id()))) {
                 programa.centrosCosto().add(
-                        new CentroCostoDTO(fila.getIdCentroCosto(), fila.getDescripcionCentroCosto()));
+                        new CentroCostoDTO(fila.getIdCentroCosto(), fila.getDescripcionCentroCosto(), fila.getCodigoCentroCosto()));
             }
         }
         return List.copyOf(agrupados.values());
