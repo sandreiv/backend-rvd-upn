@@ -4,6 +4,8 @@
  * Paquete: co.edu.unipamplona.ciadti.rvd.model.service.impl
  * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
  * Fecha de creación: 17/11/2026
+ * 
+ * 18/12/2026 - Andrés Hernández - Implementación de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -16,6 +18,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +27,7 @@ import org.springframework.util.StringUtils;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaOpcionDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProyectoGrupoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProyectoGrupoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProyectoGrupoListaDTO;
@@ -39,9 +44,11 @@ import co.edu.unipamplona.ciadti.rvd.model.service.ProyectoGrupoService;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ProyectoGrupoServiceImpl implements ProyectoGrupoService {
 
     private final ProyectoGrupoRepository proyectoGrupoRepository;
@@ -76,6 +83,46 @@ public class ProyectoGrupoServiceImpl implements ProyectoGrupoService {
         }
 
         return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<ProyectoGrupoListaDTO> listProjectGroupsPaginated(Pageable pageable) {
+        log.info("listProjectGroupsPaginated ===> Listando puntos por categoría. page={}, size={}",
+            pageable.getPageNumber(),
+            pageable.getPageSize()
+        );
+
+        Page<ProyectoGrupoListaProjection> result = proyectoGrupoRepository.findAllProjectGroupsListPaginated(pageable);
+
+        List<ProyectoGrupoListaDTO> content = new ArrayList<>(result.getContent().size());
+        for (ProyectoGrupoListaProjection p : result.getContent()) {
+            List<GrupoConvocatoriaEntity> convocatoriasGrupo = grupoConvocatoriaRepository.findByIdProyectoGrupoWithConvocatoria(p.getId());
+            List<ConvocatoriaOpcionDTO> convocatoriasDTO = convocatoriasGrupo.stream()
+                    .map(gc -> mapConvocatoriaToOption(gc.getConvocatoria()))
+                    .filter(c -> c != null)
+                    .toList();
+
+            content.add(new ProyectoGrupoListaDTO(
+                    p.getId(),
+                    p.getNombre(),
+                    p.getDescripcion(),
+                    p.getEstado(),
+                    p.getTotalProyectos(),
+                    p.getTotalConvocatorias(),
+                    convocatoriasDTO
+            ));
+        }
+
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
     @Override

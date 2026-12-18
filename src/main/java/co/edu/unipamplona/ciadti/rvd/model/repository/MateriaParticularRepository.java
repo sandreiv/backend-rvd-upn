@@ -5,6 +5,8 @@ import java.util.Optional;
 import java.math.BigDecimal;
 
 import org.springframework.data.jpa.repository.query.Procedure;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -36,6 +38,28 @@ public interface MateriaParticularRepository
             ORDER BY MAPA.MAPA_ID ASC
             """, nativeQuery = true)
     List<MateriaParticularListadoProjection> findAllListado();
+
+    @Query(value = """
+            SELECT
+                MAPA.MAPA_ID AS id,
+                MAPA.MATE_CODIGOMATERIA AS codigoMateria,
+                MATE.MATE_NOMBRE AS nombreMateria,
+                MAPA.PROG_ID AS idPrograma,
+                PROG.PROG_NOMBRE AS nombrePrograma,
+                MAPA.MAPA_TIPOMATERIA AS tipoMateria,
+                MAPA.MAPA_DOCENTESXGRUPO AS docentesXgrupo
+            FROM RVDIES.MATERIAPARTICULAR MAPA
+            LEFT JOIN ACADEMICO.MATERIA MATE
+                ON MATE.MATE_CODIGOMATERIA = MAPA.MATE_CODIGOMATERIA
+            LEFT JOIN ACADEMICO.PROGRAMA PROG
+                ON PROG.PROG_ID = MAPA.PROG_ID
+            ORDER BY MAPA.MAPA_ID ASC
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.MATERIAPARTICULAR MAPA
+        """, nativeQuery = true)
+    Page<MateriaParticularListadoProjection> findAllListadoPaginated(Pageable pageable);
 
     List<MateriaParticularEntity> findAllByOrderByIdAsc();
 

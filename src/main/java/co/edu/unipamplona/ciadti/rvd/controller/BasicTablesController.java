@@ -12,11 +12,14 @@
  *              controlador: tabla básica de restricciones de actividades por
  *              tipo de vinculación
  *              clase baja a /basic-tables y cada tabla queda como subruta
+ * 18/12/2026 - Andrés Hernández - Implementación de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.EliminacionMasivaDTO;
@@ -32,6 +36,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.NovedadFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.NovedadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionAgrupadaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionArbolDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadAdministracionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadAdministracionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.VinculacionActividadFormularioDTO;
@@ -76,6 +81,18 @@ public class BasicTablesController {
         return ResponseEntity.ok(
                 novedadAdministracionService.listNovedades()
         );
+    }
+
+    @Operation(
+            summary = "Lista las novedades mediante paginación",
+            description = "Lista las novedades registradas en RVDIES.NOVEDADES mediante paginación"
+    )
+    @GetMapping("/novedades/list-paginated")
+    public ResponseEntity<PageResponseDTO<NovedadListadoDTO>> listNovedadesPaginated(
+        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(novedadAdministracionService.listNovedadesPaginated(pageable));
     }
 
     @Operation(
@@ -141,6 +158,18 @@ public class BasicTablesController {
                 vinculacionActividadAdministracionService
                         .listVinculacionActividades()
         );
+    }
+
+    @Operation(
+            summary = "Lista las vinculaciones de actividades mediante paginación",
+            description = "Lista RVDIES.VINCULACIONACTIVIDADES con el tipo de vinculación y la actividad mediante paginación"
+    )
+    @GetMapping("/vinculacion-actividades/list-paginated")
+    public ResponseEntity<PageResponseDTO<VinculacionActividadListadoDTO>> listVinculacionActividadesPaginated(
+        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(vinculacionActividadAdministracionService.listVinculacionActividadesPaginated(pageable));
     }
 
     @Operation(
@@ -234,6 +263,18 @@ public class BasicTablesController {
         return ResponseEntity.ok(
                 restriccionActividadAdministracionService.listRestricciones()
         );
+    }
+
+    @Operation(
+            summary = "Lista las restricciones de actividades mediante paginación",
+            description = "Lista RVDIES.RESTRICCIONACTIVIDADES con el tipo de vinculación y la actividad mediante paginación"
+    )
+    @GetMapping("/restricciones-actividades/list-paginated")
+    public ResponseEntity<PageResponseDTO<RestriccionActividadAdministracionListadoDTO>> listRestriccionesPaginated(
+        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(restriccionActividadAdministracionService.listRestriccionesPaginated(pageable));
     }
 
     @Operation(

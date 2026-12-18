@@ -2,6 +2,8 @@ package co.edu.unipamplona.ciadti.rvd.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaParticularAdministracionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaParticularFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaParticularProgramaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaParticularMateriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoMateriaDTO;
 
@@ -47,6 +50,17 @@ public class MateriaParticularController {
                 materiaParticularService.listSubjects()
 
         );
+    }
+
+    @Operation(
+            summary = "Lista todas las materias particulares mediante paginación"
+    )
+    @GetMapping("/list-paginated")
+    public ResponseEntity<PageResponseDTO<MateriaParticularAdministracionDTO>> listSubjectsPaginated(
+        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(materiaParticularService.listSubjectsPaginated(pageable));
     }
 
 

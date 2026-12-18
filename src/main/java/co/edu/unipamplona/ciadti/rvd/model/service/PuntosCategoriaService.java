@@ -11,6 +11,9 @@ package co.edu.unipamplona.ciadti.rvd.model.service;
 
 import java.util.List;
 
+import org.springframework.data.domain.Pageable;
+
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PuntosCategoriaCatalogoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PuntosCategoriaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PuntosCategoriaListadoDTO;
@@ -20,6 +23,8 @@ public interface PuntosCategoriaService {
     PuntosCategoriaCatalogoDTO getCatalogs();
     
     List<PuntosCategoriaListadoDTO> listCategoryPoints();
+
+    PageResponseDTO<PuntosCategoriaListadoDTO> listCategoryPointsPaginated(Pageable pageable);
 
     void saveCategoryPoints(PuntosCategoriaFormularioDTO dto);
 

@@ -4,11 +4,15 @@
  * Paquete: co.edu.unipamplona.ciadti.rvd.controller
  * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
  * Fecha de creación: 17/11/2026
+ * 
+ * 18/12/2026 - Andrés Hernández - Implementación de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,9 +22,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaOpcionDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProyectoGrupoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProyectoGrupoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProyectoGrupoListaDTO;
@@ -40,6 +46,15 @@ public class ProyectoGrupoController {
     @GetMapping({"", "/list"})
     public ResponseEntity<List<ProyectoGrupoListaDTO>> listProjectGroups() {
         return ResponseEntity.ok(proyectoGrupoService.listProjectGroups());
+    }
+
+    @Operation(summary = "Lista todos los grupos de proyectos mediante paginación", description = "Lista los grupos de proyectos con sus convocatorias asociadas mediante paginación")
+    @GetMapping("/list-paginated")
+    public ResponseEntity<PageResponseDTO<ProyectoGrupoListaDTO>> listProjectGroupsPaginated(
+        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(proyectoGrupoService.listProjectGroupsPaginated(pageable));
     }
 
     @Operation(summary = "Obtiene un grupo de proyectos por ID", description = "Obtiene los detalles del grupo de proyectos y sus convocatorias asignadas")

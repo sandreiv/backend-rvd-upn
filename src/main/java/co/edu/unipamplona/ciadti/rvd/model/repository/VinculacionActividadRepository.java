@@ -13,6 +13,8 @@ package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -57,6 +59,38 @@ public interface VinculacionActividadRepository
                 TIAC.TIAC_NOMBRE
             """, nativeQuery = true)
     List<VinculacionActividadProjection> findAllVinculacionActividades();
+
+    @Query(value = """
+            SELECT
+                VIAC.VIAC_ID AS id,
+                VIAC.TIVI_ID AS idTipoVinculacion,
+                CL.CLDO_DESCRIPCION || ' - ' || DE.DEDO_DESCRIPCION
+                    AS tipoVinculacion,
+                VIAC.TIAC_ID AS idTipoActividad,
+                TIAC.TIAC_NOMBRE AS tipoActividad,
+                VIAC.VIAC_ESTADO AS estado,
+                VIAC.VIAC_MINIMOHORAS AS minimoHoras,
+                VIAC.VIAC_MAXIMOHORAS AS maximoHoras
+            FROM RVDIES.VINCULACIONACTIVIDADES VIAC
+            INNER JOIN RVDIES.TIPOVINCULACION TIVI
+                ON TIVI.TIVI_ID = VIAC.TIVI_ID
+            INNER JOIN ACADEMICO.CLASIFICACIONDOCENTE CL
+                ON CL.CLDO_ID = TIVI.CLDO_ID
+            INNER JOIN ACADEMICO.DEDICACIONDOCENTE DE
+                ON DE.DEDO_ID = TIVI.DEDO_ID
+            INNER JOIN RVDIES.TIPOACTIVIDADES TIAC
+                ON TIAC.TIAC_ID = VIAC.TIAC_ID
+            ORDER BY
+                CL.CLDO_DESCRIPCION,
+                DE.DEDO_DESCRIPCION,
+                TIAC.TIAC_ORDEN,
+                TIAC.TIAC_NOMBRE
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.VINCULACIONACTIVIDADES VIAC
+        """, nativeQuery = true)
+    Page<VinculacionActividadProjection> findAllVinculacionActividadesPaginated(Pageable pageable);
 
     @Query(value = """
             SELECT

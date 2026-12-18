@@ -8,12 +8,15 @@
  * 24/11/2026 - Creación inicial para administración de tablas básicas (NOVEDADES)
  * 24/11/2026 - Ajuste a RVDIES.NOVEDADES: solo tipo y descripción; el borrado
  *              es directo porque el esquema no tiene procedimiento PR_RVD_D_*
+ * 18/12/2026 - Andrés Hernández - Implementación de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +26,7 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.NovedadMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.NovedadFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.NovedadListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.NovedadEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.NovedadRepository;
 import co.edu.unipamplona.ciadti.rvd.model.service.NovedadAdministracionService;
@@ -61,6 +65,28 @@ public class NovedadAdministracionServiceImpl
         );
 
         return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<NovedadListadoDTO> listNovedadesPaginated(Pageable pageable) {
+        log.info("listNovedadesPaginated ===> Listando novedades. page={}, size={}",
+            pageable.getPageNumber(),
+            pageable.getPageSize()
+        );
+
+        Page<NovedadEntity> result = novedadRepository.findAllNovedadesPaginated(pageable);
+        List<NovedadListadoDTO> content = novedadMapper.toListadoDTOList(result.getContent());
+
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
     @Override
