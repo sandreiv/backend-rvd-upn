@@ -358,7 +358,7 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 pepr.PROY_ID AS idProyecto,
                 proy.PROY_IDPROYECTO AS idProyectoPadre,
                 proy.PROY_NOMBRE AS nombreProyecto,
-                CAST(NULL AS VARCHAR2(250)) AS descripcionProyecto
+                proy.PROY_DESCRIPCION AS descripcionProyecto
             FROM RVDIES.CARGADOCENTE cado
             INNER JOIN RVDIES.DETALLECARGADOCENTE decd
                 ON decd.CADO_ID = cado.CADO_ID
