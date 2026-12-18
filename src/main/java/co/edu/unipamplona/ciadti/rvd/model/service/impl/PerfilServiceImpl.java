@@ -20,12 +20,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
@@ -88,6 +91,27 @@ public class PerfilServiceImpl implements PerfilService {
         ).stream()
                 .map(this::mapToDTO)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<PerfilDTO> listProfilesPaginated(Pageable pageable) {
+
+        Page<PerfilEntity> result = perfilRepository.findAll(pageable);
+        List<PerfilDTO> content = result.getContent()
+            .stream()
+            .map(this::mapToDTO)
+            .toList();
+        
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
     /*

@@ -11,13 +11,18 @@ package co.edu.unipamplona.ciadti.rvd.model.service;
 
 import java.util.List;
 
+import org.springframework.data.domain.Pageable;
+
 import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionAgrupadaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadAdministracionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadAdministracionListadoDTO;
 
 public interface RestriccionActividadAdministracionService {
 
     List<RestriccionActividadAdministracionListadoDTO> listRestricciones();
+
+    PageResponseDTO<RestriccionActividadAdministracionListadoDTO> listRestriccionesPaginated(Pageable pageable);
 
     List<OpcionAgrupadaDTO> listTiposVinculacion();
 

@@ -12,6 +12,8 @@ import java.util.Objects;
 
 import jakarta.persistence.EntityManager;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaParticularAdministracionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaParticularFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaParticularProgramaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaParticularMateriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoMateriaDTO;
 
@@ -72,6 +75,27 @@ public class MateriaParticularServiceImpl
         return materiaParticularRepository.findAllListado().stream()
                 .map(this::mapProjectionToDTO)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<MateriaParticularAdministracionDTO> listSubjectsPaginated(Pageable pageable) {
+        Page<MateriaParticularListadoProjection> result = materiaParticularRepository.findAllListadoPaginated(pageable);
+
+        List<MateriaParticularAdministracionDTO> content = result.getContent()
+            .stream()
+            .map(this::mapProjectionToDTO)
+            .toList();
+        
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
 

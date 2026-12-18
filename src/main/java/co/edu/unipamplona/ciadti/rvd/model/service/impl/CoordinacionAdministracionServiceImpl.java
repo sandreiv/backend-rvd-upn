@@ -6,12 +6,15 @@
  * Fecha de creación: 25/11/2026
  * Modificaciones:
  * 25/11/2026 - Andrés Hernández - Creación inicial
+ * 18/12/2026 - Andrés Hernández - Implementación de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +24,7 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CatalogoAdministracionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionAdministracionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionAdministracionListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CoordinacionesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CentroCostoCoordinacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CoordinacionRepository;
@@ -79,6 +83,31 @@ public class CoordinacionAdministracionServiceImpl implements CoordinacionAdmini
 
     @Override
     @Transactional(readOnly = true)
+    public PageResponseDTO<CoordinacionAdministracionListadoDTO> listParentCoordinationsPaginated(Pageable pageable) {
+        log.info("listParentCoordinationsPaginated ===> Listando coordinaciones padre. page={}, size={}",
+            pageable.getPageNumber(),
+            pageable.getPageSize()
+        );
+
+        Page<CoordinacionAdministracionListadoProjection> result = coordinacionRepository.findAdministrationParentCoordinationsPaginated(pageable);
+        List<CoordinacionAdministracionListadoDTO> content = result.getContent()
+            .stream()
+            .map(this::mapToDto)
+            .toList();
+        
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<CoordinacionAdministracionListadoDTO> listChildCoordinations(Long idPadre) {
         log.debug("listChildCoordinations ===> Listando coordinaciones hijas. idPadre={}", idPadre);
 
@@ -96,6 +125,37 @@ public class CoordinacionAdministracionServiceImpl implements CoordinacionAdmini
             idPadre, result.size());
 
         return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<CoordinacionAdministracionListadoDTO> listChildCoordinationsPaginated(Long idPadre, Pageable pageable) {
+        log.info("listChildCoordinationsPaginated ===> Listando coordinaciones hijas. idPadre={}, page={}, size={}",
+            idPadre,
+            pageable.getPageNumber(),
+            pageable.getPageSize()
+        );
+
+        if (idPadre == null || !coordinacionRepository.existsById(idPadre)) {
+            log.warn("listChildCoordinations ===> Coordinación padre no encontrada. idPadre={}", idPadre);
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación padre");
+        }
+
+        Page<CoordinacionAdministracionListadoProjection> result = coordinacionRepository.findAdministrationChildCoordinationsPaginated(idPadre, pageable);
+        List<CoordinacionAdministracionListadoDTO> content = result.getContent()
+            .stream()
+            .map(this::mapToDto)
+            .toList();
+        
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
     @Override

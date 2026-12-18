@@ -15,6 +15,8 @@ package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,6 +33,18 @@ public interface NovedadRepository
             ORDER BY NOVE.NOVE_TIPO
             """, nativeQuery = true)
     List<NovedadEntity> findAllNovedades();
+
+    @Query(value = """
+            SELECT
+                NOVE.*
+            FROM RVDIES.NOVEDADES NOVE
+            ORDER BY NOVE.NOVE_TIPO ASC
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.NOVEDADES NOVE
+        """, nativeQuery = true)
+    Page<NovedadEntity> findAllNovedadesPaginated(Pageable pageable);
 
     @Query(value = """
             SELECT

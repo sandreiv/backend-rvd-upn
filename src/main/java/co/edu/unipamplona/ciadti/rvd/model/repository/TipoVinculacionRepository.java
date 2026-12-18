@@ -5,6 +5,8 @@ import java.util.Optional;
 import java.math.BigDecimal;
 
 import org.springframework.data.jpa.repository.query.Procedure;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -27,6 +29,8 @@ public interface TipoVinculacionRepository
     List<TipoVinculacionEntity> findAllWithDetails();
 
     List<TipoVinculacionEntity> findAllByOrderByIdAsc();
+
+    Page<TipoVinculacionEntity> findAllByOrderByIdAsc(Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

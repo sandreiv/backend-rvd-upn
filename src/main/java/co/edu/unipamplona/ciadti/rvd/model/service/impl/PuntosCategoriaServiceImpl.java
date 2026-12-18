@@ -6,6 +6,7 @@
  * Fecha de creación: 01/12/2026
  * Modificaciones:
  * 01/12/2026 - Andrés Hernández - Creación inicial
+ * 18/12/2026 - Andrés Hernández - Implementación de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -13,6 +14,8 @@ import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +23,7 @@ import org.springframework.util.StringUtils;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CatalogoAdministracionDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PuntosCategoriaCatalogoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PuntosCategoriaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PuntosCategoriaListadoDTO;
@@ -28,6 +32,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.CategoriaCatedraticoReposi
 import co.edu.unipamplona.ciadti.rvd.model.repository.NivelEducativoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PuntosCategoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CatalogoAdministracionProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PuntosCategoriaListadoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.PuntosCategoriaService;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
@@ -78,6 +83,41 @@ public class PuntosCategoriaServiceImpl implements PuntosCategoriaService {
 
         log.info("listCategoryPoints ===> Puntos por categoría listados. total={}", result.size());
         return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<PuntosCategoriaListadoDTO> listCategoryPointsPaginated(Pageable pageable) {
+        log.info("listCategoryPointsPaginated ===> Listando puntos por categoría. page={}, size={}",
+            pageable.getPageNumber(),
+            pageable.getPageSize()
+        );
+
+        Page<PuntosCategoriaListadoProjection> result = puntosCategoriaRepository.findAllCategoryPointsPaginated(pageable);
+
+        List<PuntosCategoriaListadoDTO> content = result.getContent()
+            .stream()
+            .map(puntosCat -> new PuntosCategoriaListadoDTO(
+                puntosCat.getId(),
+                puntosCat.getIdNivelEducativo(),
+                puntosCat.getNivelEducativo(),
+                puntosCat.getIdCategoriaCatedratico(),
+                puntosCat.getCategoriaCatedratico(),
+                puntosCat.getPuntos(),
+                puntosCat.getValorPunto(),
+                puntosCat.getEstado()
+            ))
+            .toList();
+
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
     @Override

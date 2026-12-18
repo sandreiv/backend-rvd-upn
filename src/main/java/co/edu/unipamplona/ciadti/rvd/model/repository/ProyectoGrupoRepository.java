@@ -9,6 +9,8 @@ package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -30,6 +32,23 @@ public interface ProyectoGrupoRepository extends JpaRepository<ProyectoGrupoEnti
             ORDER BY PG.PRGR_ID DESC
             """, nativeQuery = true)
     List<ProyectoGrupoListaProjection> findAllProjectGroupsList();
+
+    @Query(value = """
+            SELECT
+                PG.PRGR_ID AS id,
+                PG.PRGR_NOMBRE AS nombre,
+                PG.PRGR_DESCRIPCION AS descripcion,
+                PG.PRGR_ESTADO AS estado,
+                (SELECT COUNT(1) FROM RVDIES.PROYECTOS P WHERE P.PRGR_ID = PG.PRGR_ID) AS totalProyectos,
+                (SELECT COUNT(1) FROM RVDIES.GRUPOCONVOCATORIA GC WHERE GC.PRGR_ID = PG.PRGR_ID AND GC.GRCO_ESTADO = '1') AS totalConvocatorias
+            FROM RVDIES.PROYECTOGRUPO PG
+            ORDER BY PG.PRGR_ID DESC
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.PROYECTOGRUPO PG
+        """, nativeQuery = true)
+    Page<ProyectoGrupoListaProjection> findAllProjectGroupsListPaginated(Pageable pageable);
 
     @Query("SELECT pg FROM ProyectoGrupoEntity pg WHERE pg.estado = '1' ORDER BY pg.nombre ASC")
     List<ProyectoGrupoEntity> findAllActiveOrderByNombre();

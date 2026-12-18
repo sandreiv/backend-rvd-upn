@@ -3,7 +3,8 @@ package co.edu.unipamplona.ciadti.rvd.model.repository;
 import java.util.List;
 import java.math.BigDecimal;
 
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -860,11 +861,68 @@ public interface CoordinacionRepository extends JpaRepository<CoordinacionesEnti
                 ON UNID_REG.UNID_ID = COOR.UNID_IDREGIONAL
             LEFT JOIN ACADEMICO.UNIDAD UNID_AREA
                 ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
+            WHERE COOR.COOR_IDPADRE IS NULL
+            ORDER BY UNID_AREA.UNID_NOMBRE
+        """, 
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.COORDINACIONES COOR
+            WHERE COOR.COOR_IDPADRE IS NULL
+        """, nativeQuery = true)
+    Page<CoordinacionAdministracionListadoProjection> findAdministrationParentCoordinationsPaginated(Pageable pageable);
+
+    @Query(value = """
+            SELECT
+                COOR.COOR_ID AS id,
+                COOR.COOR_IDPADRE AS idCoordinacionPadre,
+
+                UNID_REG.UNID_ID AS idUnidadRegional,
+                UNID_REG.UNID_NOMBRE AS unidadRegional,
+
+                UNID_AREA.UNID_ID AS idUnidad,
+                UNID_AREA.UNID_NOMBRE AS unidad,
+                
+                COOR.COOR_ESACADEMICA AS esAcademica
+            FROM RVDIES.COORDINACIONES COOR
+            LEFT JOIN ACADEMICO.UNIDAD UNID_REG
+                ON UNID_REG.UNID_ID = COOR.UNID_IDREGIONAL
+            LEFT JOIN ACADEMICO.UNIDAD UNID_AREA
+                ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
             WHERE COOR.COOR_IDPADRE = :idPadre
             ORDER BY UNID_AREA.UNID_NOMBRE
             """, nativeQuery = true)
     List<CoordinacionAdministracionListadoProjection> findAdministrationChildCoordinations(
             @Param("idPadre") Long idPadre
+    );
+
+    @Query(value = """
+            SELECT
+                COOR.COOR_ID AS id,
+                COOR.COOR_IDPADRE AS idCoordinacionPadre,
+
+                UNID_REG.UNID_ID AS idUnidadRegional,
+                UNID_REG.UNID_NOMBRE AS unidadRegional,
+
+                UNID_AREA.UNID_ID AS idUnidad,
+                UNID_AREA.UNID_NOMBRE AS unidad,
+                
+                COOR.COOR_ESACADEMICA AS esAcademica
+            FROM RVDIES.COORDINACIONES COOR
+            LEFT JOIN ACADEMICO.UNIDAD UNID_REG
+                ON UNID_REG.UNID_ID = COOR.UNID_IDREGIONAL
+            LEFT JOIN ACADEMICO.UNIDAD UNID_AREA
+                ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
+            WHERE COOR.COOR_IDPADRE = :idPadre
+            ORDER BY UNID_AREA.UNID_NOMBRE
+        """, 
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.COORDINACIONES COOR
+            WHERE COOR.COOR_IDPADRE = :idPadre
+        """, nativeQuery = true)
+    Page<CoordinacionAdministracionListadoProjection> findAdministrationChildCoordinationsPaginated(
+            @Param("idPadre") Long idPadre,
+            Pageable pageable
     );
 
     @Query(value = """

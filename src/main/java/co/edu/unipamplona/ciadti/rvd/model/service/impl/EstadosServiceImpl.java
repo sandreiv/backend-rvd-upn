@@ -15,6 +15,8 @@ import java.util.stream.Collectors;
 import jakarta.persistence.EntityManager;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoSiguienteFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoSiguienteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoSiguienteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
@@ -146,6 +149,93 @@ public class EstadosServiceImpl implements EstadosService {
                 ))
 
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<EstadoDTO> listStatesPaginated(Pageable pageable) {
+
+        Page<EstadosEntity> result = estadosRepository.findAll(pageable);
+
+        Map<Long, EstadosEntity> estadosPorId = result.getContent()
+            .stream()
+            .collect(
+                Collectors.toMap(
+                    EstadosEntity::getId,
+                    Function.identity()
+                )
+            );
+
+        List<EstadoSiguienteEntity> relaciones = estadoSiguienteRepository.findAllByOrderByIdAsc();
+
+        Map<Long, List<EstadoSiguienteDTO>> estadosSiguientesPorOrigen = new HashMap<>();
+
+        Map<Long, Set<Long>> destinosPorOrigen = new HashMap<>();
+
+        for (EstadoSiguienteEntity relacion : relaciones) {
+
+            Long idOrigen = relacion.getIdEstadoOrigen();
+
+            Long idDestino = relacion.getIdEstadoDestino();
+
+            if (!estadosPorId.containsKey(idOrigen)) {
+
+                continue;
+            }
+
+            EstadosEntity destino = estadosPorId.get(idDestino);
+
+            if (destino == null) {
+
+                continue;
+            }
+
+            Set<Long> destinosRegistrados =
+                destinosPorOrigen.computeIfAbsent(
+                    idOrigen,
+                    key -> new HashSet<>()
+                );
+
+            if (!destinosRegistrados.add(idDestino)) {
+
+                continue;
+            }
+
+            EstadoSiguienteDTO estadoSiguiente =
+                new EstadoSiguienteDTO(
+                    destino.getId(),
+                    destino.getNombre()
+                );
+
+            estadosSiguientesPorOrigen
+                .computeIfAbsent(
+                    idOrigen,
+                    key -> new ArrayList<>()
+                )
+                .add(estadoSiguiente);
+        }
+
+        List<EstadoDTO> content = result.getContent()
+            .stream()
+            .map(estado -> new EstadoDTO(
+                estado.getId(),
+                estado.getNombre(),
+                estado.getDescripcion(),
+                estado.getTipo(),
+                estado.getOrden(),
+                estadosSiguientesPorOrigen.getOrDefault(estado.getId(), List.of())
+            ))
+            .toList();
+        
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
     @Override

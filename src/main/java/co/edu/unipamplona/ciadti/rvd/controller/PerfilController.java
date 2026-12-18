@@ -2,6 +2,9 @@ package co.edu.unipamplona.ciadti.rvd.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
@@ -46,6 +50,18 @@ public class PerfilController {
         return ResponseEntity.ok(
                 perfilService.listProfiles()
         );
+    }
+
+    @Operation(
+            summary = "Lista todos los perfiles mediante paginación",
+            description = "Obtiene los perfiles registrados en el sistema mediante paginación"
+    )
+    @GetMapping("/list-paginated")
+    public ResponseEntity<PageResponseDTO<PerfilDTO>> listProfilesPaginated(
+        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
+        return ResponseEntity.ok(perfilService.listProfilesPaginated(pageable));
     }
 
     @Operation(

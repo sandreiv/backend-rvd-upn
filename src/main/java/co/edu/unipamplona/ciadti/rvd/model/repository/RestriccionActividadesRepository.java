@@ -14,6 +14,8 @@ package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -83,6 +85,35 @@ public interface RestriccionActividadesRepository
             """, nativeQuery = true)
     List<RestriccionActividadAdministracionProjection>
             findAllRestricciones();
+
+    @Query(value = """
+            SELECT
+                REAC.REAC_ID AS id,
+                REAC.TIVI_ID AS idTipoVinculacion,
+                CL.CLDO_DESCRIPCION || ' - ' || DE.DEDO_DESCRIPCION
+                    AS tipoVinculacion,
+                REAC.TIAC_ID AS idTipoActividad,
+                TIAC.TIAC_NOMBRE AS tipoActividad
+            FROM RVDIES.RESTRICCIONACTIVIDADES REAC
+            INNER JOIN RVDIES.TIPOVINCULACION TIVI
+                ON TIVI.TIVI_ID = REAC.TIVI_ID
+            INNER JOIN ACADEMICO.CLASIFICACIONDOCENTE CL
+                ON CL.CLDO_ID = TIVI.CLDO_ID
+            INNER JOIN ACADEMICO.DEDICACIONDOCENTE DE
+                ON DE.DEDO_ID = TIVI.DEDO_ID
+            INNER JOIN RVDIES.TIPOACTIVIDADES TIAC
+                ON TIAC.TIAC_ID = REAC.TIAC_ID
+            ORDER BY
+                CL.CLDO_DESCRIPCION,
+                DE.DEDO_DESCRIPCION,
+                TIAC.TIAC_NOMBRE,
+                REAC.REAC_ID
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.RESTRICCIONACTIVIDADES REAC
+        """, nativeQuery = true)
+    Page<RestriccionActividadAdministracionProjection> findAllRestriccionesPaginated(Pageable pageable);
 
     @Query(value = """
             SELECT COUNT(*)

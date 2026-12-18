@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +21,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.TipoHorasDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoContratoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.FormaPagoDTO;
-
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
 
 import co.edu.unipamplona.ciadti.rvd.model.enums.TipoHorasEnum;
@@ -61,6 +63,26 @@ public class TipoVinculacionServiceImpl
                 .stream()
                 .map(this::mapToDTO)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<TipoVinculacionDTO> listActivePaginated(Pageable pageable) {
+        Page<TipoVinculacionEntity> result = tipoVinculacionRepository.findAllByOrderByIdAsc(pageable);
+        List<TipoVinculacionDTO> content = result.getContent()
+            .stream()
+            .map(this::mapToDTO)
+            .toList();
+
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
 
