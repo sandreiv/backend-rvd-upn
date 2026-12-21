@@ -28,6 +28,7 @@ public record PersonaProyectoListaDTO(
     String centroCostoCodigo,
     Long idPrograma,
     String programaNombre,
+    String programaCodigo,
     String funcion,
     String nivel,
     String data,
@@ -46,6 +47,6 @@ public record PersonaProyectoListaDTO(
         String esActivo
     ) {
         this(id, idProyecto, idPersonaGeneral, nombreCompleto, documento, horas, observacion,
-             null, null, null, null, null, null, null, null, estado, esActivo);
+             null, null, null, null, null, null, null, null, null, estado, esActivo);
     }
 }

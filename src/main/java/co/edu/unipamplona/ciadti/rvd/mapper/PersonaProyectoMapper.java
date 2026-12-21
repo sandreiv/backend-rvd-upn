@@ -62,6 +62,7 @@ public interface PersonaProyectoMapper {
                 projection.getCentroCostoCodigo(),
                 projection.getIdPrograma(),
                 projection.getProgramaNombre(),
+                projection.getProgramaCodigo(),
                 funcion,
                 nivel,
                 data,

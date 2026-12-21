@@ -28,6 +28,7 @@ public interface PersonaProyectoListaProjection {
     String getCentroCostoCodigo();
     Long getIdPrograma();
     String getProgramaNombre();
+    String getProgramaCodigo();
     Object getData();
     default String getFuncion() {
         return null;
