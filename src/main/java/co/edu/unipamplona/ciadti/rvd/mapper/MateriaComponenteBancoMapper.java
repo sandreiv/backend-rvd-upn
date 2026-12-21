@@ -52,8 +52,13 @@ public interface MateriaComponenteBancoMapper {
     default Long calcularHorasDirectas(MateriaComponenteBancoProjection projection) {
         long practicas = projection.getHorasPracticas() != null
                 ? projection.getHorasPracticas() : 0L;
+
         long teoricas = projection.getHorasTeoricas() != null
                 ? projection.getHorasTeoricas() : 0L;
-        return practicas + teoricas;
+
+        long teoricoPracticas = projection.getHorasTeoricoPracticas() != null
+                ? projection.getHorasTeoricoPracticas() : 0L;
+
+        return practicas + teoricas + teoricoPracticas;
     }
 }
