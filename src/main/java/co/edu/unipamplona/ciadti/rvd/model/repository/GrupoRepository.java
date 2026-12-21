@@ -56,6 +56,7 @@ public interface GrupoRepository extends JpaRepository<GrupoEntity, Long> {
                     FROM RVDIES.PERIODOEXTENSION PEEX
                     WHERE PEEX.CONV_ID = :idConvocatoria
                 )
+                AND grup.GRUP_IDPADRE IS NULL
             ORDER BY PEUN.PEUN_ANO, PEUN.PEUN_PERIODO, GRUP.GRUP_NOMBRE
             """, nativeQuery = true)
     List<GrupoCargaProjection> findByMateriaAndConvocatoria(
