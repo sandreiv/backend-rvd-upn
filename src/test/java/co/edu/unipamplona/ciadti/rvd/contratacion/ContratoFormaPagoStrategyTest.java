@@ -264,6 +264,30 @@ class ContratoFormaPagoStrategyTest {
     }
 
     @Test
+    void calculateByLinkageTypeMedioTiempoCalculaSobreLaMitadSinDividirDosVeces() {
+        TipoVinculacionEntity tipo = new TipoVinculacionEntity();
+        tipo.setFormaPago("SALARIO");
+        tipo.setEsMedioTiempo(1);
+        org.mockito.Mockito.when(tipoVinculacionRepository.findById(6L))
+                .thenReturn(Optional.of(tipo));
+
+        ValorContratacionDTO valor = service.calculateByLinkageType(6L, new ContratoCalculoContext(
+                null,
+                null,
+                null,
+                new BigDecimal("2000000.00"),
+                new BigDecimal("20000"),
+                "200",
+                INICIO,
+                FIN));
+
+        assertMoney("2000000.00", valor.salario());
+        assertMoney("10000000.00", valor.valorContrato());
+        assertMoney("2125000.00", valor.totalPrestaciones());
+        assertMoney("12125000.00", valor.totalContrato());
+    }
+
+    @Test
     void findContractHoursDevuelveMinimoYMaximoDelTipo() {
         TipoVinculacionEntity tipo = new TipoVinculacionEntity();
         tipo.setMinimo("8");

@@ -77,9 +77,11 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
             return null;
         }
 
-        FormaPago formaPago = resolveFormaPago(carga);
+        TipoVinculacionEntity tipoVinculacion = resolveTipoVinculacion(carga);
+        FormaPago formaPago = FormaPago.from(tipoVinculacion.getFormaPago());
+        boolean esMedioTiempo = isMedioTiempo(tipoVinculacion);
         ContratoFormaPagoStrategy strategy = contratoFormaPagoFactory.get(formaPago);
-        ValorContratacionDTO valor = strategy.calculate(toContext(carga));
+        ValorContratacionDTO valor = strategy.calculate(toContext(carga, esMedioTiempo));
         strategy.apply(carga, valor);
 
         return valor;
@@ -156,9 +158,11 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
                         HttpStatus.NOT_FOUND,
                         "No existe el tipo de vinculación."));
         FormaPago formaPago = FormaPago.from(tipoVinculacion.getFormaPago());
+        boolean esMedioTiempo = isMedioTiempo(tipoVinculacion);
 
-
-        ValorContratacionDTO valor = contratoFormaPagoFactory.get(formaPago).calculate(context);
+        ValorContratacionDTO valor = contratoFormaPagoFactory
+                .get(formaPago)
+                .calculate(context.withEsMedioTiempo(esMedioTiempo));
         if (valor == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, missingInputsMessage(formaPago));
         }
@@ -266,6 +270,10 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
     }
 
     private FormaPago resolveFormaPago(CargaDocenteEntity carga) {
+        return FormaPago.from(resolveTipoVinculacion(carga).getFormaPago());
+    }
+
+    private TipoVinculacionEntity resolveTipoVinculacion(CargaDocenteEntity carga) {
         if (carga.getIdTipoVinculacionConvocatoria() == null) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
@@ -276,15 +284,21 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "No existe el tipo de vinculación de la convocatoria."));
-        TipoVinculacionEntity tipoVinculacion = tipoVinculacionRepository
+        return tipoVinculacionRepository
                 .findById(relacion.getIdTipoVinculacion())
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "No existe el tipo de vinculación."));
-        return FormaPago.from(tipoVinculacion.getFormaPago());
     }
 
-    private static ContratoCalculoContext toContext(CargaDocenteEntity carga) {
+    private static boolean isMedioTiempo(TipoVinculacionEntity tipoVinculacion) {
+        return tipoVinculacion != null
+                && Integer.valueOf(1).equals(tipoVinculacion.getEsMedioTiempo());
+    }
+
+    private static ContratoCalculoContext toContext(
+            CargaDocenteEntity carga,
+            boolean esMedioTiempo) {
         return new ContratoCalculoContext(
                 ResumenCargaAssembler.parseHoras(carga.getHoras()),
                 ResumenCargaAssembler.parseHoras(carga.getSemanas()),
@@ -293,7 +307,8 @@ public class ContratoCargaServiceImpl implements ContratoCargaService {
                 carga.getValorPunto(),
                 carga.getPuntos(),
                 toLocalDate(carga.getFechaInicio()),
-                toLocalDate(carga.getFechaFin()));
+                toLocalDate(carga.getFechaFin()),
+                esMedioTiempo);
     }
 
     private static LocalDate toLocalDate(Date fecha) {

@@ -74,6 +74,9 @@ public class TipoVinculacionEntity implements Serializable, Cloneable {
     @Column(name = "TIVI_ESPLANTA")
     private Integer esPlanta;
 
+    @Column(name = "TIVI_ESMEDIOTIEMPO")
+    private Integer esMedioTiempo;
+
     @Column(name = "TIVI_TIPOHORAS")
     private String tipoHoras;
 

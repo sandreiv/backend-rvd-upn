@@ -20,5 +20,40 @@ public record ContratoCalculoContext(
         BigDecimal valorPunto,
         String puntos,
         LocalDate fechaInicio,
-        LocalDate fechaFin
-) {}
+        LocalDate fechaFin,
+        boolean esMedioTiempo
+) {
+    public ContratoCalculoContext(
+            BigDecimal horasSemanales,
+            BigDecimal semanas,
+            BigDecimal valorHora,
+            BigDecimal salario,
+            BigDecimal valorPunto,
+            String puntos,
+            LocalDate fechaInicio,
+            LocalDate fechaFin) {
+        this(
+                horasSemanales,
+                semanas,
+                valorHora,
+                salario,
+                valorPunto,
+                puntos,
+                fechaInicio,
+                fechaFin,
+                false);
+    }
+
+    public ContratoCalculoContext withEsMedioTiempo(boolean medioTiempo) {
+        return new ContratoCalculoContext(
+                horasSemanales,
+                semanas,
+                valorHora,
+                salario,
+                valorPunto,
+                puntos,
+                fechaInicio,
+                fechaFin,
+                medioTiempo);
+    }
+}

@@ -10,5 +10,6 @@ public record TipoVinculacionesDTO(
         String formaPago,
         String tipoContrato,
         Integer esPlanta,
+        Integer esMedioTiempo,
         String tipoHoras
 ) {}

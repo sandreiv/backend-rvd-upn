@@ -167,10 +167,13 @@ public class TipoVinculacionServiceImpl
             return mapToDTO(entity);
         }
 
-        // Evitar modificar configuraciones utilizadas
-        // por otros módulos.
+        // Evitar modificar configuraciones base utilizadas
+        // por otros módulos (se permite ajustar indicador de medio tiempo).
 
-        validateAssociatedRecords(id);
+        if (!matchesBaseConfiguration(entity, normalized)) {
+
+            validateAssociatedRecords(id);
+        }
 
         validateDuplicate(normalized, id);
 
@@ -379,6 +382,21 @@ public class TipoVinculacionServiceImpl
             );
         }
 
+        // Validar indicador de medio tiempo.
+
+        Integer esMedioTiempo =
+                dto.esMedioTiempo() == null
+                        ? 0
+                        : dto.esMedioTiempo();
+
+        if (esMedioTiempo != 0 && esMedioTiempo != 1) {
+
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El indicador de medio tiempo debe ser 0 o 1."
+            );
+        }
+
         return new TipoVinculacionDTO(
 
                 dto.id(),
@@ -396,6 +414,8 @@ public class TipoVinculacionServiceImpl
                 tipoContrato,
 
                 esPlanta,
+
+                esMedioTiempo,
 
                 tipoHoras
 
@@ -523,6 +543,19 @@ public class TipoVinculacionServiceImpl
             TipoVinculacionDTO dto
     ) {
 
+        return matchesBaseConfiguration(entity, dto)
+
+                && Objects.equals(
+                    normalizeFlag(entity.getEsMedioTiempo()),
+                    normalizeFlag(dto.esMedioTiempo())
+                );
+    }
+
+    private boolean matchesBaseConfiguration(
+            TipoVinculacionEntity entity,
+            TipoVinculacionDTO dto
+    ) {
+
         return Objects.equals(
                     entity.getIdClasificacionDocente(),
                     dto.idClasificacionDocente()
@@ -553,9 +586,14 @@ public class TipoVinculacionServiceImpl
                     .equals(normalize(dto.tipoHoras()))
 
                 && Objects.equals(
-                    entity.getEsPlanta(),
-                    dto.esPlanta()
+                    normalizeFlag(entity.getEsPlanta()),
+                    normalizeFlag(dto.esPlanta())
                 );
+    }
+
+    private Integer normalizeFlag(Integer value) {
+
+        return value == null ? 0 : value;
     }
 
 
@@ -658,6 +696,8 @@ public class TipoVinculacionServiceImpl
 
         entity.setEsPlanta(dto.esPlanta());
 
+        entity.setEsMedioTiempo(dto.esMedioTiempo());
+
         entity.setTipoHoras(dto.tipoHoras());
     }
 
@@ -703,6 +743,8 @@ public class TipoVinculacionServiceImpl
                 entity.getTipoContrato(),
 
                 entity.getEsPlanta(),
+
+                normalizeFlag(entity.getEsMedioTiempo()),
 
                 entity.getTipoHoras()
 
