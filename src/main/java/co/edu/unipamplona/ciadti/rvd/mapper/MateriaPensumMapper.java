@@ -52,9 +52,14 @@ public interface MateriaPensumMapper {
     default Long calcularHorasDirectas(MateriaPensumProjection projection) {
         long practicas = projection.getHorasPracticas() != null
                 ? projection.getHorasPracticas() : 0L;
+
         long teoricas = projection.getHorasTeoricas() != null
                 ? projection.getHorasTeoricas() : 0L;
-        return practicas + teoricas;
+
+        long teoricoPracticas = projection.getHorasTeoricoPracticas() != null
+                ? projection.getHorasTeoricoPracticas() : 0L;
+
+        return practicas + teoricas + teoricoPracticas;
     }
 
     private static Boolean flag(Long value) {
