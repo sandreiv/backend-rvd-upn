@@ -55,8 +55,14 @@ public class ProyectosEntity implements Serializable, Cloneable {
     @Column(name = "PROY_NOMBRE")
     private String nombre;
 
+    @Column(name = "PROY_DESCRIPCION")
+    private String descripcion;
+
     @Column(name = "PROY_CODIGO")
     private String codigo;
+
+    @Column(name = "PROY_ACTACONSEJO")
+    private String actaConsejo;
 
     @Column(name = "PROY_NUMEROACTA")
     private String numeroActa;

@@ -24,5 +24,7 @@ public interface TipoVinculacionListaProjection {
 
     Integer getEsPlanta();
 
+    Integer getEsMedioTiempo();
+
     String getTipoHoras();
 }

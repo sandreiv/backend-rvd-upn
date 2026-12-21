@@ -60,10 +60,7 @@ public class SecurityAuthBootstrapService {
         }
 
         AuthUserDetails user = externalJwtUserResolver.resolve(jwt)
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.FORBIDDEN,
-                        "Usuario sin roles para RVD (application-id "
-                                + securityAuthProperties.applicationId() + ")"));
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Usuario sin roles para RVD (application-id " + securityAuthProperties.applicationId() + ")"));
 
         String nombreCompleto = resolveNombreCompleto(
         user.getIdPersonaGeneral(),

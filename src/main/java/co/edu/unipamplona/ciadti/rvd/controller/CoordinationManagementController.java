@@ -6,11 +6,14 @@
  * Fecha de creación: 25/11/2026
  * Modificaciones:
  * 25/11/2026 - Andrés Hernández - Creación inicial
+ * 18/12/2026 - Andrés Hernández - Implementación de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +34,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoAsignadoListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionAdministracionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionAdministracionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EliminacionMasivaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaCoordinacionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaCoordinacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionProgramaFormularioDTO;
@@ -254,6 +258,18 @@ public class CoordinationManagementController {
     }
 
     @Operation(
+        summary = "Lista coordinaciones padre mediante paginación",
+        description = "Lista únicamente coordinaciones con COOR_IDPADRE NULL mediante paginación"
+    )
+    @GetMapping("/coordinations/parents/list-paginated")
+    public ResponseEntity<PageResponseDTO<CoordinacionAdministracionListadoDTO>> listParentCoordinationsPaginated(
+        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(coordinacionAdministracionService.listParentCoordinationsPaginated(pageable));
+    }
+
+    @Operation(
         summary = "Lista coordinaciones hijas",
         description = "Lista las coordinaciones hijas de la coordinación padre seleccionada"
     )
@@ -261,6 +277,18 @@ public class CoordinationManagementController {
     public ResponseEntity<List<CoordinacionAdministracionListadoDTO>> listChildCoordinations(
             @PathVariable Long idPadre) {
         return ResponseEntity.ok(coordinacionAdministracionService.listChildCoordinations(idPadre));
+    }
+
+    @Operation(
+        summary = "Lista coordinaciones hijas mediante paginación",
+        description = "Lista las coordinaciones hijas de la coordinación padre seleccionada mediante paginación"
+    )
+    @GetMapping("/coordinations/{idPadre}/children/list-paginated")
+    public ResponseEntity<PageResponseDTO<CoordinacionAdministracionListadoDTO>> listChildCoordinationsPaginated(
+        @PathVariable Long idPadre, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(coordinacionAdministracionService.listChildCoordinationsPaginated(idPadre, pageable));
     }
 
     @Operation(

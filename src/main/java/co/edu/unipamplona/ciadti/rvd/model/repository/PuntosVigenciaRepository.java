@@ -14,6 +14,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.query.Procedure;
@@ -44,6 +46,18 @@ public interface PuntosVigenciaRepository
             ORDER BY PUVI.PUVI_ANIO DESC
             """, nativeQuery = true)
     List<PuntosVigenciaEntity> findAllPointsValidity();
+
+    @Query(value = """
+            SELECT
+                PUVI.*
+            FROM RVDIES.PUNTOSVIGENCIA PUVI
+            ORDER BY PUVI.PUVI_ANIO DESC
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.PUNTOSVIGENCIA PUVI
+        """, nativeQuery = true)
+    Page<PuntosVigenciaEntity> findAllPointsValidityPaginated(Pageable pageable);
 
     @Procedure(
         name = "PuntosVigenciaEntity.deleteByProcedure"

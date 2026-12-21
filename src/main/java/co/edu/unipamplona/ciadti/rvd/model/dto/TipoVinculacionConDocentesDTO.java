@@ -21,6 +21,7 @@ public record TipoVinculacionConDocentesDTO(
         String formaPago,
         String tipoContrato,
         Integer esPlanta,
+        Integer esMedioTiempo,
         String tipoHoras,
         List<DocenteCargaDTO> docentes
 ) {}

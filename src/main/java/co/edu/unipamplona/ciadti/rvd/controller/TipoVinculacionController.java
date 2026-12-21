@@ -2,6 +2,8 @@ package co.edu.unipamplona.ciadti.rvd.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionDTO;
@@ -20,7 +23,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.DedicacionDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoHorasDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoContratoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.FormaPagoDTO;
-
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.TipoVinculacionService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -46,6 +49,15 @@ public class TipoVinculacionController {
         return ResponseEntity.ok(
                 tipoVinculacionService.listActive()
         );
+    }
+
+    @Operation(summary = "Lista los tipos de vinculación registrados mediante paginación")
+    @GetMapping("/list-paginated")
+    public ResponseEntity<PageResponseDTO<TipoVinculacionDTO>> listLinkageTypesPaginated(
+        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(tipoVinculacionService.listActivePaginated(pageable));
     }
 
 

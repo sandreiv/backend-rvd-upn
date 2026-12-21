@@ -25,6 +25,7 @@ import co.edu.unipamplona.ciadti.rvd.util.ValorContratacionCalculator;
 public class SalarioContratoStrategy implements ContratoFormaPagoStrategy {
 
     private static final int ESCALA_MONETARIA = 2;
+    private static final BigDecimal DIVISOR_MEDIO_TIEMPO = new BigDecimal("2");
 
     @Override
     public FormaPago getFormaPago() {
@@ -51,25 +52,36 @@ public class SalarioContratoStrategy implements ContratoFormaPagoStrategy {
         if (valor == null) {
             return;
         }
+        carga.setSalario(valor.salario());
         carga.setValorContrato(valor.valorContrato());
         carga.setValorPrestaciones(valor.totalPrestaciones());
         carga.setTotalContrato(valor.totalContrato());
     }
 
     private static BigDecimal resolveAsignacion(ContratoCalculoContext context) {
-        if (context.salario() != null) {
-            return context.salario();
+        BigDecimal asignacion = null;
+        if (context.valorPunto() != null) {
+            BigDecimal puntos = resolvePuntos(context.puntos());
+            if (puntos != null) {
+                asignacion = puntos
+                        .multiply(context.valorPunto())
+                        .setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
+            }
         }
-        if (context.valorPunto() == null) {
+        if (asignacion == null && context.salario() != null) {
+            asignacion = context.salario()
+                    .setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
+        }
+        if (asignacion == null) {
             return null;
         }
-        BigDecimal puntos = resolvePuntos(context.puntos());
-        if (puntos == null) {
-            return null;
+        if (context.esMedioTiempo()) {
+            return asignacion.divide(
+                    DIVISOR_MEDIO_TIEMPO,
+                    ESCALA_MONETARIA,
+                    RoundingMode.HALF_UP);
         }
-        return puntos
-                .multiply(context.valorPunto())
-                .setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
+        return asignacion;
     }
 
     private static BigDecimal resolvePuntos(String puntos) {

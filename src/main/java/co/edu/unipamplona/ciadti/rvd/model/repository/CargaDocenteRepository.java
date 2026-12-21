@@ -29,6 +29,7 @@
  * 02/12/2026 - Listado de docentes de RVDIES.CARGADOCENTE por CONV_ID.
  * 07/12/2026 - Docentes de once meses de una coordinación en una convocatoria.
  * 07/12/2026 - El total de la coordinación excluye once meses heredados en el segundo periodo.
+ * 20/12/2026 - Listado de docentes de la convocatoria filtrado por coordinación.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -292,6 +293,15 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                 LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
                     ON CAES.CAES_ID = CADO.CAES_ID
                 WHERE TIVC.CONV_ID = :idConvocatoria
+                  AND (
+                        CADO.COOR_ID = :idCoordinacion
+                        OR EXISTS (
+                            SELECT 1
+                            FROM RVDIES.DETALLECARGADOCENTE DECD_COOR
+                            WHERE DECD_COOR.CADO_ID = CADO.CADO_ID
+                              AND DECD_COOR.COOR_ID = :idCoordinacion
+                        )
+                      )
                 ORDER BY
                     CADO.TIVC_ID,
                     CASE
@@ -310,7 +320,8 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     )) NULLS LAST
             """, nativeQuery = true)
     List<DocenteCargaProjection> findProfessorsByConvocatoria(
-            @Param("idConvocatoria") Long idConvocatoria);
+            @Param("idConvocatoria") Long idConvocatoria,
+            @Param("idCoordinacion") Long idCoordinacion);
 
     @Procedure(name = "CargaDocenteEntity.deleteByProcedure")
     BigDecimal deleteByProcedure(

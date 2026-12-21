@@ -14,11 +14,8 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CruceHorarioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValidacionHorarioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.entity.TipoActividadesEntity;
-import co.edu.unipamplona.ciadti.rvd.model.enums.TipoActividadComponenteEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ClaseSemanalRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.DetalleCargaDocenteRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaHorarioResumenProjection;
 import co.edu.unipamplona.ciadti.rvd.util.DetalleCargaDataUtils;
 import co.edu.unipamplona.ciadti.rvd.util.HorarioCruceValidator;
@@ -29,13 +26,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ValidadorHorarioCargaService {
 
-    public static final String MSG_GRUPO_SIN_HORARIO = "El grupo seleccionado no tiene horarios registrados en Académico. No es posible asignarlo hasta que tenga horario configurado.";
+    public static final String MSG_GRUPO_SIN_HORARIO = "El grupo seleccionado no tiene horarios registrados en Académico. Puedes asignarlo, pero no se validará cruce de horario.";
 
     private final ClaseSemanalRepository claseSemanalRepository;
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
-    private final TipoActividadesRepository tipoActividadesRepository;
 
-    private record SeleccionHorario(Long idGrupo, List<Long> idsClaseSemanal, boolean permiteSinHorario) {
+    private record SeleccionHorario(Long idGrupo, List<Long> idsClaseSemanal, boolean permiteCruce) {
         SeleccionHorario(Long idGrupo, List<Long> idsClaseSemanal) {
             this(idGrupo, idsClaseSemanal, false);
         }
@@ -55,7 +51,7 @@ public class ValidadorHorarioCargaService {
         List<Long> clasesLimpias = sanitizeIds(idsClaseSemanal);
         List<SeleccionHorario> nuevas = List.of(new SeleccionHorario(idGrupo, clasesLimpias));
         List<DetalleCargaHorarioResumenProjection> existentes = detalleCargaDocenteRepository.findResumenHorarioYHorasByIdCargaDocente(idCargaDocente);
-        return evaluar(nuevas, existentes);
+        return evaluar(nuevas, existentes, true);
     }
 
     // Validación antes de guardar: reutiliza los detalles existentes ya consultados en el servicio.
@@ -65,29 +61,39 @@ public class ValidadorHorarioCargaService {
             return;
         }
 
-        ValidacionHorarioDTO resultado = evaluar(nuevasSelecciones, detallesExistentes);
+        ValidacionHorarioDTO resultado = evaluar(nuevasSelecciones, detallesExistentes, false);
         if (resultado.valido()) {
             return;
         }
 
-        HttpStatus status = resultado.sinHorario() ? HttpStatus.BAD_REQUEST : HttpStatus.CONFLICT;
-        throw new ApiException(status, resultado.mensaje());
+        throw new ApiException(HttpStatus.CONFLICT, resultado.mensaje());
     }
 
-    private ValidacionHorarioDTO evaluar(List<SeleccionHorario> nuevasSelecciones, List<DetalleCargaHorarioResumenProjection> detallesExistentes) {
+    private ValidacionHorarioDTO evaluar(
+            List<SeleccionHorario> nuevasSelecciones,
+            List<DetalleCargaHorarioResumenProjection> detallesExistentes,
+            boolean informarSinHorario) {
         List<SeleccionHorario> seleccionesExistentes = extraerSeleccionesExistentes(detallesExistentes);
         IndiceFranjas indice = cargarIndiceBatch(nuevasSelecciones, seleccionesExistentes);
 
         List<FranjaHoraria> nuevasFranjas = new ArrayList<>();
+        boolean algunaSinHorario = false;
         for (SeleccionHorario seleccion : nuevasSelecciones) {
+            if (seleccion.permiteCruce()) {
+                continue;
+            }
             List<FranjaHoraria> franjasDetalle = resolverFranjas(seleccion, indice);
             if (franjasDetalle.isEmpty()) {
-                if (seleccion.permiteSinHorario()) {
-                    continue;
-                }
-                return ValidacionHorarioDTO.withoutSchedule(MSG_GRUPO_SIN_HORARIO);
+                algunaSinHorario = true;
+                continue;
             }
             nuevasFranjas.addAll(franjasDetalle);
+        }
+
+        if (nuevasFranjas.isEmpty()) {
+            return informarSinHorario && algunaSinHorario
+                    ? ValidacionHorarioDTO.withoutScheduleWarning(MSG_GRUPO_SIN_HORARIO)
+                    : ValidacionHorarioDTO.ok();
         }
 
         List<FranjaHoraria> existentesFranjas = new ArrayList<>();
@@ -184,31 +190,10 @@ public class ValidadorHorarioCargaService {
                 result.add(new SeleccionHorario(
                         detalle.idGrupo(),
                         idsClase,
-                        esPracticaEducativa(detalle.idTipoActividad())));
+                        DetalleCargaDataUtils.isCrucePermitido(detalle.data())));
             }
         }
         return result;
-    }
-
-    private boolean esPracticaEducativa(Long idTipoActividad) {
-        if (idTipoActividad == null) {
-            return false;
-        }
-
-        TipoActividadesEntity tipo = tipoActividadesRepository.findById(idTipoActividad).orElse(null);
-        if (tipo == null) {
-            return false;
-        }
-
-        String componente = tipo.getComponente();
-        if ((componente == null || componente.isBlank()) && tipo.getIdPadre() != null) {
-            componente = tipoActividadesRepository.findById(tipo.getIdPadre())
-                    .map(TipoActividadesEntity::getComponente)
-                    .orElse(null);
-        }
-
-        TipoActividadComponenteEnum tipoComponente = TipoActividadComponenteEnum.fromComponente(componente);
-        return tipoComponente == TipoActividadComponenteEnum.PRACTICAEDUCATIVA;
     }
 
     private static List<SeleccionHorario> extraerSeleccionesExistentes(List<DetalleCargaHorarioResumenProjection> detalles) {

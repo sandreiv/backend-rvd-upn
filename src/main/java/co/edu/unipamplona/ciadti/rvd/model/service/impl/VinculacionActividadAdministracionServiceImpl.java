@@ -10,6 +10,7 @@
  *              completo (padres e hijos) para el selector jerárquico del frontend
  * 25/11/2026 - Borrado directo: RVDIES no tiene procedimiento PR_RVD_D_* para
  *              VINCULACIONACTIVIDADES, y ninguna tabla referencia VIAC_ID
+ * 18/12/2026 - Andrés Hernández - Implementación de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -18,6 +19,8 @@ import java.util.Date;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,10 +30,12 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.VinculacionActividadMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionAgrupadaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionArbolDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.VinculacionActividadFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.VinculacionActividadListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.VinculacionActividadesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.VinculacionActividadRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.VinculacionActividadProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.VinculacionActividadAdministracionService;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
@@ -68,6 +73,28 @@ public class VinculacionActividadAdministracionServiceImpl
         );
 
         return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<VinculacionActividadListadoDTO> listVinculacionActividadesPaginated(Pageable pageable) {
+        log.info("listVinculacionActividadesPaginated ===> Listando registros. page={}, size={}",
+            pageable.getPageNumber(),
+            pageable.getPageSize()
+        );
+
+        Page<VinculacionActividadProjection> result = vinculacionActividadRepository.findAllVinculacionActividadesPaginated(pageable);
+        List<VinculacionActividadListadoDTO> content = vinculacionActividadMapper.toListadoDTOList(result.getContent());
+
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
     @Override

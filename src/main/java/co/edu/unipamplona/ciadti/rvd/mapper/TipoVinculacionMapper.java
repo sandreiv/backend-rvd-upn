@@ -49,6 +49,7 @@ public interface TipoVinculacionMapper {
                 projection.getFormaPago(),
                 projection.getTipoContrato(),
                 projection.getEsPlanta(),
+                projection.getEsMedioTiempo(),
                 projection.getTipoHoras());
     }
 
@@ -69,6 +70,7 @@ public interface TipoVinculacionMapper {
                 projection.getFormaPago(),
                 projection.getTipoContrato(),
                 projection.getEsPlanta(),
+                projection.getEsMedioTiempo(),
                 projection.getTipoHoras(),
                 docentes);
     }

@@ -29,7 +29,8 @@ public interface TipoVinculacionConvocatoriaRepository extends JpaRepository<Tip
                 TIVI.TIVI_MAXIMO AS maximo,
                 TIVI.TIVI_FORMAPAGO AS formaPago,
                 TIVI.TIVI_TIPOCONTRATO AS tipoContrato,
-                TIVI.TIVI_ESPLANTA AS esPlanta,
+                TO_NUMBER(TIVI.TIVI_ESPLANTA) AS esPlanta,
+                TIVI.TIVI_ESMEDIOTIEMPO AS esMedioTiempo,
                 TIVI.TIVI_TIPOHORAS AS tipoHoras
             FROM RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
             INNER JOIN RVDIES.TIPOVINCULACION TIVI

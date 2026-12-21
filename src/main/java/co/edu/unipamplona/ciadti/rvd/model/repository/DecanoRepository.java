@@ -12,6 +12,7 @@
  * 01/12/2026 - Detalles de resumen de carga docente.
  * 03/12/2026 - Tipos de vinculación y docentes filtrados por estados del perfil.
  * 17/12/2026 - MATE_CODIGOMATERIA del detalle se compara como texto.
+ * 20/12/2026 - TIVI_ESPLANTA se convierte a número en los listados de tipos.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -58,7 +59,8 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 TIVI.TIVI_MAXIMO AS maximo,
                 TIVI.TIVI_FORMAPAGO AS formaPago,
                 TIVI.TIVI_TIPOCONTRATO AS tipoContrato,
-                TIVI.TIVI_ESPLANTA AS esPlanta,
+                TO_NUMBER(TIVI.TIVI_ESPLANTA) AS esPlanta,
+                TIVI.TIVI_ESMEDIOTIEMPO AS esMedioTiempo,
                 TIVI.TIVI_TIPOHORAS AS tipoHoras
             FROM RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
             INNER JOIN RVDIES.TIPOVINCULACION TIVI
@@ -90,7 +92,8 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 TIVI.TIVI_MAXIMO AS maximo,
                 TIVI.TIVI_FORMAPAGO AS formaPago,
                 TIVI.TIVI_TIPOCONTRATO AS tipoContrato,
-                TIVI.TIVI_ESPLANTA AS esPlanta,
+                TO_NUMBER(TIVI.TIVI_ESPLANTA) AS esPlanta,
+                TIVI.TIVI_ESMEDIOTIEMPO AS esMedioTiempo,
                 TIVI.TIVI_TIPOHORAS AS tipoHoras
             FROM RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
             INNER JOIN RVDIES.TIPOVINCULACION TIVI
@@ -358,7 +361,7 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 pepr.PROY_ID AS idProyecto,
                 proy.PROY_IDPROYECTO AS idProyectoPadre,
                 proy.PROY_NOMBRE AS nombreProyecto,
-                CAST(NULL AS VARCHAR2(250)) AS descripcionProyecto
+                proy.PROY_DESCRIPCION AS descripcionProyecto
             FROM RVDIES.CARGADOCENTE cado
             INNER JOIN RVDIES.DETALLECARGADOCENTE decd
                 ON decd.CADO_ID = cado.CADO_ID

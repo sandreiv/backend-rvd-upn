@@ -2,6 +2,9 @@ package co.edu.unipamplona.ciadti.rvd.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -11,11 +14,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoSiguienteFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.EstadosService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -39,6 +44,18 @@ public class EstadosController {
         return ResponseEntity.ok(
                 estadosService.listStates()
         );
+    }
+
+    @Operation(
+            summary = "Lista todos los estados mediante paginación",
+            description = "Obtiene los estados registrados en el sistema mediante paginación"
+    )
+    @GetMapping("/list-paginated")
+    public ResponseEntity<PageResponseDTO<EstadoDTO>> listStatesPaginated(
+        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
+        return ResponseEntity.ok(estadosService.listStatesPaginated(pageable));
     }
 
     @Operation(summary = "Obtiene un estado por ID")

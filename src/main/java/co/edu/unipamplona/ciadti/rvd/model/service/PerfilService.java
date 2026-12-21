@@ -2,7 +2,10 @@ package co.edu.unipamplona.ciadti.rvd.model.service;
 
 import java.util.List;
 
+import org.springframework.data.domain.Pageable;
+
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
@@ -13,6 +16,8 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PermisoDTO;
 public interface PerfilService {
 
     List<PerfilDTO> listProfiles();
+
+    PageResponseDTO<PerfilDTO> listProfilesPaginated(Pageable pageable);
 
     PerfilDTO getProfileById(Long id);
 

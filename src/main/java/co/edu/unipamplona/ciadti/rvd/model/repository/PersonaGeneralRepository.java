@@ -146,7 +146,10 @@ public interface PersonaGeneralRepository
                 PENG.PENG_SEGUNDOAPELLIDO AS segundoApellido,
                 CACA.CACA_ID AS idCategoriaCatedratico,
                 CACA.CACA_DESCRIPCION AS descripcionCategoriaCatedratico,
-                ESCA.CAES_ID AS idCategoriaEscalafon,
+                CASE
+                    WHEN ESCA.CACA_ID IS NOT NULL THEN NULL
+                    ELSE COALESCE(ESCA.CAES_ID, DA.CAES_ID)
+                END AS idCategoriaEscalafon,
                 CAES.CAES_DESCRIPCION AS descripcionCategoriaEscalafon,
                 ESCA.ESCA_ID AS idEscalafon,
                 ESCA.MOCO_ID AS idModalidadContratacion,
@@ -162,13 +165,29 @@ public interface PersonaGeneralRepository
                 ON PENG.PEGE_ID = PEGE.PEGE_ID
             INNER JOIN TALENTOV3.TRABAJADORLABOR TRLA
                 ON TRLA.PEGE_ID = PEGE.PEGE_ID
-                AND TRLA.TRLA_FECHAFINAL IS NULL
-            INNER JOIN COMITES.ESCALAFON ESCA
+                AND (TRLA.TRLA_FECHAFINAL IS NULL OR TRLA.TRLA_FECHAFINAL >= TRUNC(SYSDATE))
+            INNER JOIN RVDIES.TIPOVINCULACION TIVI
+                ON TIVI.CLDO_ID = TRLA.CLDO_ID
+                AND TIVI.DEDO_ID = TRLA.DEDO_ID
+                AND TIVI.TIVI_ESPLANTA = 1
+            LEFT JOIN COMITES.ESCALAFON ESCA
                 ON ESCA.PEGE_ID = PEGE.PEGE_ID
+            LEFT JOIN (
+                SELECT
+                    PEGE_ID,
+                    MAX(CAES_ID) KEEP (DENSE_RANK LAST ORDER BY DOCE_FECHACAMBIO NULLS FIRST) AS CAES_ID
+                FROM ACADEMICO.DOCENTEACADEMICO
+                WHERE CAES_ID IS NOT NULL
+                GROUP BY PEGE_ID
+            ) DA
+                ON DA.PEGE_ID = PEGE.PEGE_ID
             LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
                 ON CACA.CACA_ID = ESCA.CACA_ID
             LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
-                ON CAES.CAES_ID = ESCA.CAES_ID
+                ON CAES.CAES_ID = CASE
+                    WHEN ESCA.CACA_ID IS NOT NULL THEN NULL
+                    ELSE COALESCE(ESCA.CAES_ID, DA.CAES_ID)
+                END
             WHERE
                 (:documento IS NULL
                     OR UPPER(PEGE.PEGE_DOCUMENTOIDENTIDAD)
@@ -231,10 +250,12 @@ public interface PersonaGeneralRepository
                 ON PENG.PEGE_ID = PEGE.PEGE_ID
             INNER JOIN TALENTOV3.TRABAJADORLABOR TRLA
                 ON TRLA.PEGE_ID = PENG.PEGE_ID
+            INNER JOIN RVDIES.TIPOVINCULACION TIVI
+                ON TIVI.CLDO_ID = TRLA.CLDO_ID
+                AND TIVI.DEDO_ID = TRLA.DEDO_ID
+                AND TIVI.TIVI_ESPLANTA = 1
             WHERE PEGE.PEGE_DOCUMENTOIDENTIDAD IS NOT NULL
-                AND TRLA.CLDO_ID IS NOT NULL
-                AND TRLA.DEDO_ID IS NOT NULL
-                AND TRLA.TRLA_FECHAFINAL IS NULL
+                AND (TRLA.TRLA_FECHAFINAL IS NULL OR TRLA.TRLA_FECHAFINAL >= TRUNC(SYSDATE))
             ORDER BY PENG.PENG_PRIMERAPELLIDO,
                     PENG.PENG_SEGUNDOAPELLIDO,
                     PENG.PENG_PRIMERNOMBRE,

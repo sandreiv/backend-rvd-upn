@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public final class DetalleCargaDataUtils {
 
     public static final String KEY_IDS_CLASE_SEMANAL = "idsClaseSemanal";
+    public static final String KEY_CRUCE_PERMITIDO = "crucePermitido";
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -38,6 +39,18 @@ public final class DetalleCargaDataUtils {
             return List.copyOf(ids);
         } catch (Exception ex) {
             return List.of();
+        }
+    }
+
+    public static boolean isCrucePermitido(String json) {
+        if (json == null || json.isBlank()) {
+            return false;
+        }
+        try {
+            JsonNode nodo = JSON.readTree(json).get(KEY_CRUCE_PERMITIDO);
+            return nodo != null && nodo.asBoolean(false);
+        } catch (Exception ex) {
+            return false;
         }
     }
 

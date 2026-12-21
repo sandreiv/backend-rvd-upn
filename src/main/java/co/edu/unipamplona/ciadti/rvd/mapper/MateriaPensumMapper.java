@@ -32,6 +32,7 @@ public interface MateriaPensumMapper {
             return null;
         }
         return new MateriaDTO(
+                projection.getUnidadRegional(),
                 projection.getCodigoMateria(),
                 projection.getNombre(),
                 projection.getHorasPracticas(),

@@ -6,11 +6,14 @@
  * Fecha de creación: 01/12/2026
  * Modificaciones:
  * 01/12/2026 - Andrés Hernández - Creación inicial
+ * 18/12/2026 - Andrés Hernández - Implementación de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,9 +22,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.EliminacionMasivaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PuntosCategoriaCatalogoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PuntosCategoriaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PuntosCategoriaListadoDTO;
@@ -53,6 +58,18 @@ public class CategoryPointsController {
     @GetMapping("/list")
     public ResponseEntity<List<PuntosCategoriaListadoDTO>> list() {
         return ResponseEntity.ok(service.listCategoryPoints());
+    }
+
+    @Operation(
+        summary = "Lista puntos por categoría mediante paginación",
+        description = "Lista los puntos por categoría configurados mediante paginación"
+    )
+    @GetMapping("/list-paginated")
+    public ResponseEntity<PageResponseDTO<PuntosCategoriaListadoDTO>> listPaginated(
+        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(service.listCategoryPointsPaginated(pageable));
     }
 
     @Operation(

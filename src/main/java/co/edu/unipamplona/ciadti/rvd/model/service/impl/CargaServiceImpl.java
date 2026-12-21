@@ -43,6 +43,7 @@
  * 09/12/2026 - Andrés Hernández - Comprobación de horas mínimas al aprobar la precarga de un docente
  * 10/12/2026 - Andrés Hernández - Validación única de categoría catedrático o escalafón para la carga docente
  * 17/12/2026 - Código de materia y materia banco como texto, igual que ACADEMICO.MATERIA.
+ * 20/12/2026 - Tipos con docentes filtrados por coordinación.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -274,16 +275,24 @@ public class CargaServiceImpl implements CargaService {
 
     @Override
     @Transactional(readOnly = true)
-    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria) {
+    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(
+            Long idConvocatoria, Long idCoordinacion) {
         if (idConvocatoria == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La convocatoria es obligatoria");
+        }
+        if (idCoordinacion == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La coordinación es obligatoria.");
         }
         if (!convocatoriaRepository.existsById(idConvocatoria)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no existe");
         }
+        if (!coordinacionRepository.existsById(idCoordinacion)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación con id " + idCoordinacion);
+        }
+        validarAccesoCoordinacionListado(idCoordinacion);
 
         List<DocenteCargaDTO> docentes = docenteCargaMapper.toDtoList(
-                cargaDocenteRepository.findProfessorsByConvocatoria(idConvocatoria));
+                cargaDocenteRepository.findProfessorsByConvocatoria(idConvocatoria, idCoordinacion));
         Map<Long, List<DocenteCargaDTO>> docentesPorTipo = docentes.stream()
                 .filter(docente -> docente.idTipoVinculacionConvocatoria() != null)
                 .collect(Collectors.groupingBy(
@@ -411,13 +420,18 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe escalafon para la persona.");
         }
 
-        BigDecimal puntosDocente = ParseUtils.parseBigDecimal(escalafon.getPuntos(), "puntos del docente (escalafon)");
-        BigDecimal asignacionSalarial = asignacionSalarial(puntosDocente, valorPunto);
+        BigDecimal puntosDocente = null;
+        BigDecimal asignacionSalarial = null;
+        if (escalafon.getPuntos() != null && !escalafon.getPuntos().isBlank()) {
+            BigDecimal puntosRaw = ParseUtils.parseBigDecimal(escalafon.getPuntos(), "puntos del docente (escalafon)");
+            asignacionSalarial = asignacionSalarial(puntosRaw, valorPunto);
+            puntosDocente = puntosRaw.setScale(2, RoundingMode.HALF_UP);
+        }
 
         return new ValorPuntosCargaDTO(
                 valorHora,
                 valorPuntoEscalado,
-                puntosDocente.setScale(2, RoundingMode.HALF_UP),
+                puntosDocente,
                 asignacionSalarial,
                 formaPago);
     }
@@ -439,7 +453,9 @@ public class CargaServiceImpl implements CargaService {
             BigDecimal valorPunto,
             BigDecimal valorPuntoEscalado) {
         BigDecimal asignacion = null;
-        if (docente.escalafon() != null) {
+        if (docente.escalafon() != null
+                && docente.escalafon().puntos() != null
+                && !docente.escalafon().puntos().isBlank()) {
             BigDecimal puntosDocente = ParseUtils.parseBigDecimal(
                     docente.escalafon().puntos(),
                     "puntos del docente (escalafon)");
@@ -495,8 +511,6 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
         }
 
-        validarUnicaRelacionCategoria(dto.idCategoriaCatedratico(), dto.idCategoriaEscalafon());
-
         if (dto.idTipoVinculacionConvocatoria() == null) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
@@ -507,6 +521,9 @@ public class CargaServiceImpl implements CargaService {
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "No existe el tipo de vinculación de la convocatoria."));
+
+        boolean esPlanta = esVinculacionPlanta(tipoVinculacionConvocatoria.getIdTipoVinculacion());
+        validarUnicaRelacionCategoria(dto.idCategoriaCatedratico(), dto.idCategoriaEscalafon(), esPlanta);
         if (dto.idCoordinacion() != null && !coordinacionRepository.existsById(dto.idCoordinacion())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación.");
         }
@@ -655,9 +672,6 @@ public class CargaServiceImpl implements CargaService {
         Long idEstado = estadoInicialId();
         int heredados = 0;
         for (CargaDocenteEntity origen : docentesOnceMeses) {
-            // Comprobar que solo tenga una de las dos categorías
-            validarUnicaRelacionCategoria(origen.getIdCategoriaCatedratico(), origen.getIdCategoriaEscalafon());
-
             if (origen.getIdTipoVinculacionConvocatoria() == null) {
                 throw new ApiException(
                         HttpStatus.NOT_FOUND,
@@ -668,6 +682,9 @@ public class CargaServiceImpl implements CargaService {
                     .orElseThrow(() -> new ApiException(
                             HttpStatus.NOT_FOUND,
                             "No existe el tipo de vinculación de la convocatoria origen."));
+
+            boolean esPlantaOrigen = esVinculacionPlanta(vinculacionOrigen.getIdTipoVinculacion());
+            validarUnicaRelacionCategoria(origen.getIdCategoriaCatedratico(), origen.getIdCategoriaEscalafon(), esPlantaOrigen);
             TipoVinculacionConvocatoriaEntity vinculacionDestino = tipoVinculacionConvocatoriaRepository
                     .findFirstByIdConvocatoriaAndIdTipoVinculacion(
                             idConvocatoria,
@@ -1330,6 +1347,21 @@ public class CargaServiceImpl implements CargaService {
         }
     }
 
+    private void validarAccesoCoordinacionListado(Long idCoordinacion) {
+        Long idPersona = SecurityUtils.currentIdPersona().orElse(null);
+        if (idPersona == null) {
+            return;
+        }
+        boolean hasAnyCoordination = personaCoordinacionRepository.existsActiveByPersona(idPersona);
+        if (hasAnyCoordination
+                && !personaCoordinacionRepository.existsActiveByCoordinacionAndPersona(
+                        idCoordinacion, idPersona)) {
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "No tiene permisos para consultar la carga de esta coordinación.");
+        }
+    }
+
     private void validarPermisoCoordinacionDetalle(Long idCoordinacionDetalle) {
         if (idCoordinacionDetalle == null) {
             return;
@@ -1372,7 +1404,16 @@ public class CargaServiceImpl implements CargaService {
         return cargaTitularPorGrupo;
     }
 
-    private void validarUnicaRelacionCategoria(Long idCategoriaCatedratico, Long idCategoriaEscalafon) {
+    private boolean esVinculacionPlanta(Long idTipoVinculacion) {
+        if (idTipoVinculacion == null) {
+            return false;
+        }
+        return tipoVinculacionRepository.findById(idTipoVinculacion)
+                .map(tipo -> Integer.valueOf(1).equals(tipo.getEsPlanta()))
+                .orElse(false);
+    }
+
+    private void validarUnicaRelacionCategoria(Long idCategoriaCatedratico, Long idCategoriaEscalafon, boolean esPlanta) {
         boolean tieneCategoriaCatedratico = idCategoriaCatedratico != null;
         boolean tieneCategoriaEscalafon = idCategoriaEscalafon != null;
 
@@ -1380,7 +1421,7 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El docente no puede tener simultáneamente categoría de catedrático y de escalafón.");
         }
 
-        if (!tieneCategoriaCatedratico && !tieneCategoriaEscalafon) {
+        if (!esPlanta && !tieneCategoriaCatedratico && !tieneCategoriaEscalafon) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El docente debe tener una sola categoría registrada.");
         }
 

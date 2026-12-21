@@ -24,7 +24,7 @@ public interface CentroCostoMapper {
             return List.of();
         }
         return centrosCosto.stream()
-                .map(centro -> new CentroCostoDTO(centro.getId(), centro.getLabel()))
+                .map(centro -> new CentroCostoDTO(centro.getId(), centro.getLabel(), centro.getCodigo()))
                 .toList();
     }
 }

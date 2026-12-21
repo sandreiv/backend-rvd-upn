@@ -2,13 +2,18 @@ package co.edu.unipamplona.ciadti.rvd.model.service;
 
 import java.util.List;
 
+import org.springframework.data.domain.Pageable;
+
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoSiguienteFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 
 public interface EstadosService {
 
     List<EstadoDTO> listStates();
+
+    PageResponseDTO<EstadoDTO> listStatesPaginated(Pageable pageable);
 
     EstadoDTO getStateById(Long id);
 

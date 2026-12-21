@@ -2,16 +2,21 @@ package co.edu.unipamplona.ciadti.rvd.model.service;
 
 import java.util.List;
 
+import org.springframework.data.domain.Pageable;
+
 import co.edu.unipamplona.ciadti.rvd.model.dto.ClasificacionDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DedicacionDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoHorasDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoContratoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.FormaPagoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 
 public interface TipoVinculacionService {
 
     List<TipoVinculacionDTO> listActive();
+
+    PageResponseDTO<TipoVinculacionDTO> listActivePaginated(Pageable pageable);
 
     TipoVinculacionDTO getById(Long id);
 

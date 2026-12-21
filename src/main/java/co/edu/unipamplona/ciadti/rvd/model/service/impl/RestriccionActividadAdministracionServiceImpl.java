@@ -9,12 +9,15 @@
  * 02/12/2026 - Borrado directo: RVDIES no tiene procedimiento PR_RVD_D_* para
  *              RESTRICCIONACTIVIDADES y ninguna tabla de RVDIES referencia
  *              REAC_ID (las columnas REAC_ID de ACADEMICO son otro concepto).
+ * 18/12/2026 - Andrés Hernández - Implementación de paginación
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.util.Date;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,10 +25,12 @@ import org.springframework.transaction.annotation.Transactional;
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.RestriccionActividadAdministracionMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.OpcionAgrupadaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadAdministracionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadAdministracionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.RestriccionActividadesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.RestriccionActividadesRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.RestriccionActividadAdministracionProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.RestriccionActividadAdministracionService;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
@@ -60,6 +65,28 @@ public class RestriccionActividadAdministracionServiceImpl
         );
 
         return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponseDTO<RestriccionActividadAdministracionListadoDTO> listRestriccionesPaginated(Pageable pageable) {
+        log.info("listRestriccionesPaginated ===> Listando restricciones. page={}, size={}",
+            pageable.getPageNumber(),
+            pageable.getPageSize()
+        );
+
+        Page<RestriccionActividadAdministracionProjection> result = restriccionActividadesRepository.findAllRestriccionesPaginated(pageable);
+        List<RestriccionActividadAdministracionListadoDTO> content = restriccionActividadAdministracionMapper.toListadoDTOList(result.getContent());
+
+        return new PageResponseDTO<>(
+            content,
+            result.getNumber(),
+            result.getSize(),
+            result.getTotalElements(),
+            result.getTotalPages(),
+            result.isFirst(),
+            result.isLast()
+        );
     }
 
     @Override
