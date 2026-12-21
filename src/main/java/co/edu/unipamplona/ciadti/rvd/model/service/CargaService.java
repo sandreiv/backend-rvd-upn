@@ -35,6 +35,7 @@
  * 03/12/2026 - Los estados siguientes salen de una consulta por perfil y persona en sesión.
  * 03/12/2026 - La transición de estado delega en el servicio compartido por perfil.
  * 07/12/2026 - Herencia de docentes de once meses al abrir la coordinación en el segundo periodo.
+ * 20/12/2026 - Tipos con docentes filtrados por coordinación.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service;
 
@@ -74,7 +75,8 @@ public interface CargaService {
 
     TipoVinculacionListadoDTO findLinkageTypesByCall(Long idConvocatoria);
 
-    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria);
+    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(
+            Long idConvocatoria, Long idCoordinacion);
 
     List<BusquedaDocenteDTO> searchProfessor(String nombre, String documento, Long anio);
 

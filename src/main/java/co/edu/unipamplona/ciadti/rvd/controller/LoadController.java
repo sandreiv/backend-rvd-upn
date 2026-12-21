@@ -39,6 +39,7 @@
  * 03/12/2026 - Los estados siguientes se listan para el Director de la persona en sesión.
  * 07/12/2026 - Herencia de docentes de once meses al abrir la coordinación.
  * 10/12/2026 - Materias del pensum solo del programa del pensum.
+ * 20/12/2026 - Tipos con docentes filtrados por coordinación.
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
@@ -158,18 +159,23 @@ public class LoadController {
         description = """
             Une RVDIES.TIPOVINCULACIONCONVOCATORIA con RVDIES.TIPOVINCULACION por CONV_ID
             y trae ACADEMICO.CLASIFICACIONDOCENTE y ACADEMICO.DEDICACIONDOCENTE.
-            En cada tipo incluye los docentes de RVDIES.CARGADOCENTE con ese TIVC_ID:
+            En cada tipo incluye los docentes de RVDIES.CARGADOCENTE con ese TIVC_ID
+            cuya coordinación principal es idCoordinacion, o que tienen actividades
+            de esa coordinación en RVDIES.DETALLECARGADOCENTE:
             persona, categoría, coordinación, ESTA_ID de la carga (idEstado),
             estado de RVDIES.ESTADOS, fechas, valores, horas, puntos, semanas
             y si tiene actividades en RVDIES.DETALLECARGADOCENTE.
             La respuesta es TipoVinculacionConDocentesListadoDTO.
-            Si la convocatoria no existe, responde 404.
+            Si la convocatoria o la coordinación no existen, responde 404.
+            Si la persona en sesión no pertenece a esa coordinación, responde 403.
             """
     )
     @GetMapping("/list-linkage-types-with-professors")
     public ResponseEntity<TipoVinculacionConDocentesListadoDTO> listLinkageTypesWithProfessors(
-            @RequestParam Long idConvocatoria) {
-        return ResponseEntity.ok(cargaService.findLinkageTypesWithProfessorsByCall(idConvocatoria));
+            @RequestParam Long idConvocatoria,
+            @RequestParam Long idCoordinacion) {
+        return ResponseEntity.ok(
+                cargaService.findLinkageTypesWithProfessorsByCall(idConvocatoria, idCoordinacion));
     }
 
     @Operation(

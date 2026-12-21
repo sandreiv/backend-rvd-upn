@@ -43,6 +43,7 @@
  * 09/12/2026 - Andrés Hernández - Comprobación de horas mínimas al aprobar la precarga de un docente
  * 10/12/2026 - Andrés Hernández - Validación única de categoría catedrático o escalafón para la carga docente
  * 17/12/2026 - Código de materia y materia banco como texto, igual que ACADEMICO.MATERIA.
+ * 20/12/2026 - Tipos con docentes filtrados por coordinación.
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
@@ -274,15 +275,24 @@ public class CargaServiceImpl implements CargaService {
 
     @Override
     @Transactional(readOnly = true)
-    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria) {
+    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(
+            Long idConvocatoria, Long idCoordinacion) {
         if (idConvocatoria == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La convocatoria es obligatoria");
+        }
+        if (idCoordinacion == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La coordinación es obligatoria.");
         }
         if (!convocatoriaRepository.existsById(idConvocatoria)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no existe");
         }
+        if (!coordinacionRepository.existsById(idCoordinacion)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación con id " + idCoordinacion);
+        }
+        validarAccesoCoordinacionListado(idCoordinacion);
 
-        List<DocenteCargaDTO> docentes = docenteCargaMapper.toDtoList(cargaDocenteRepository.findProfessorsByConvocatoria(idConvocatoria));
+        List<DocenteCargaDTO> docentes = docenteCargaMapper.toDtoList(
+                cargaDocenteRepository.findProfessorsByConvocatoria(idConvocatoria, idCoordinacion));
         Map<Long, List<DocenteCargaDTO>> docentesPorTipo = docentes.stream()
                 .filter(docente -> docente.idTipoVinculacionConvocatoria() != null)
                 .collect(Collectors.groupingBy(
@@ -1334,6 +1344,21 @@ public class CargaServiceImpl implements CargaService {
                         HttpStatus.CONFLICT,
                         "No es posible modificar o eliminar una carga docente que ya no se encuentra en estado Registrado.");
             }
+        }
+    }
+
+    private void validarAccesoCoordinacionListado(Long idCoordinacion) {
+        Long idPersona = SecurityUtils.currentIdPersona().orElse(null);
+        if (idPersona == null) {
+            return;
+        }
+        boolean hasAnyCoordination = personaCoordinacionRepository.existsActiveByPersona(idPersona);
+        if (hasAnyCoordination
+                && !personaCoordinacionRepository.existsActiveByCoordinacionAndPersona(
+                        idCoordinacion, idPersona)) {
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "No tiene permisos para consultar la carga de esta coordinación.");
         }
     }
 
