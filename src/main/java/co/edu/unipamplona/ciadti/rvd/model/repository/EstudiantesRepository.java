@@ -49,9 +49,11 @@ public interface EstudiantesRepository extends JpaRepository<EstudiantesEntity, 
                 ON UNPR.UNPR_ID = ESTP.UNPR_ID
             LEFT JOIN ACADEMICO.PROGRAMA PROG
                 ON PROG.PROG_ID = UNPR.PROG_ID
+            LEFT JOIN RVDIES.PROYECTOS PROY
+                ON PROY.PROY_ID = ESTU.PROY_ID
             LEFT JOIN RVDIES.PROGRAMACOORDINACION PRCO
-                ON PRCO.PROG_ID = PROG.PROG_ID
-                AND (PRCO.PRCO_ESTADO IN ('1', 'S', 'A') OR PRCO.PRCO_ESTADO IS NULL)
+                ON PRCO.PROG_ID = PROG.PROG_ID AND PRCO.COOR_ID = PROY.COOR_ID
+                AND (PRCO.PRCO_ESTADO IN ('1') OR PRCO.PRCO_ESTADO IS NULL)
             LEFT JOIN CONTABLEV3.CENTROCOSTO CECO
                 ON CECO.CECO_ID = PRCO.CECO_ID
             WHERE ESTU.PROY_ID = :idProyecto
@@ -101,7 +103,7 @@ public interface EstudiantesRepository extends JpaRepository<EstudiantesEntity, 
                 INNER JOIN GENERAL.PERSONANATURALGENERAL PENG
                     ON PENG.PEGE_ID = PEGE.PEGE_ID
                 LEFT JOIN ACADEMICO.ESTUDIANTEPENSUM ESTP
-                    ON ESTP.PEGE_ID = PEGE.PEGE_ID
+                    ON ESTP.PEGE_ID = PEGE.PEGE_ID AND ESTP.ESTP_ESTADO IN ('Activo')
                 LEFT JOIN ACADEMICO.UNIDADPROGRAMA UNPR
                     ON UNPR.UNPR_ID = ESTP.UNPR_ID
                 LEFT JOIN ACADEMICO.PROGRAMA PROG
