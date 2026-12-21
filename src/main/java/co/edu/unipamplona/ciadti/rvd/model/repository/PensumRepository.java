@@ -32,4 +32,16 @@ public interface PensumRepository extends JpaRepository<PensumEntity, Long> {
             ORDER BY PENS.PENS_ANOINICIO DESC, PENS.PENS_PERIODOINICIO DESC, PENS.PENS_ID DESC
             """, nativeQuery = true)
     List<PensumListadoProjection> findByIdPrograma(@Param("idPrograma") Long idPrograma);
+
+    @Query(value = """
+            SELECT
+                PENS.PENS_ID AS id,
+                PENS.PENS_DESCRIPCION AS descripcion,
+                PENS.PENS_ANOINICIO AS anioInicio,
+                PENS.PENS_PERIODOINICIO AS periodoInicio,
+                PENS.PENS_NUMPERIODOS AS numPeriodos
+            FROM ACADEMICO.PENSUM PENS
+            WHERE PENS.PENS_ID IN (:ids)
+            """, nativeQuery = true)
+    List<PensumListadoProjection> findByIds(@Param("ids") List<Long> ids);
 }

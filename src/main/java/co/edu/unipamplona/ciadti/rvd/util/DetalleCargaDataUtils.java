@@ -13,6 +13,7 @@ public final class DetalleCargaDataUtils {
 
     public static final String KEY_IDS_CLASE_SEMANAL = "idsClaseSemanal";
     public static final String KEY_CRUCE_PERMITIDO = "crucePermitido";
+    public static final String KEY_ID_PENSUM = "idPensum";
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -51,6 +52,17 @@ public final class DetalleCargaDataUtils {
             return nodo != null && nodo.asBoolean(false);
         } catch (Exception ex) {
             return false;
+        }
+    }
+
+    public static Long extractIdPensum(String json) {
+        if (json == null || json.isBlank()) {
+            return null;
+        }
+        try {
+            return parseLongNode(JSON.readTree(json).get(KEY_ID_PENSUM));
+        } catch (Exception ex) {
+            return null;
         }
     }
 

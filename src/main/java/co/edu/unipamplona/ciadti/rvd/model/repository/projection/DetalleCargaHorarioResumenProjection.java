@@ -9,4 +9,6 @@ public interface DetalleCargaHorarioResumenProjection {
     Long getIdGrupo();
 
     Clob getData();
+
+    String getComponenteTipoActividad();
 }

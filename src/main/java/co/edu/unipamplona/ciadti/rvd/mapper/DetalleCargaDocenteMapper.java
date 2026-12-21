@@ -59,17 +59,39 @@ public interface DetalleCargaDocenteMapper {
         return List.copyOf(ids);
     }
 
+    default List<Long> idsPensum(List<DetalleCargaDocenteCargaProjection> projections) {
+        if (projections == null || projections.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> ids = new LinkedHashSet<>();
+        for (DetalleCargaDocenteCargaProjection projection : projections) {
+            Long idPensum = DetalleCargaDataUtils.extractIdPensum(texto(projection.getData()));
+            if (idPensum != null) {
+                ids.add(idPensum);
+            }
+        }
+        return List.copyOf(ids);
+    }
+
     default List<DetalleCargaDocenteDTO> toDtoList(
             List<DetalleCargaDocenteCargaProjection> projections,
             Map<Long, HorarioClaseDTO> clasesSemanales) {
+        return toDtoList(projections, clasesSemanales, Map.of());
+    }
+
+    default List<DetalleCargaDocenteDTO> toDtoList(
+            List<DetalleCargaDocenteCargaProjection> projections,
+            Map<Long, HorarioClaseDTO> clasesSemanales,
+            Map<Long, PensumDTO> pensumsPorId) {
         if (projections == null || projections.isEmpty()) {
             return List.of();
         }
         Map<Long, HorarioClaseDTO> horarios = clasesSemanales == null ? Map.of() : clasesSemanales;
+        Map<Long, PensumDTO> pensums = pensumsPorId == null ? Map.of() : pensumsPorId;
         Map<Long, DetalleCargaDocenteDTO> porDetalle = new LinkedHashMap<>();
         List<DetalleCargaDocenteDTO> sinId = new ArrayList<>();
         for (DetalleCargaDocenteCargaProjection projection : projections) {
-            DetalleCargaDocenteDTO dto = toDto(projection, horarios);
+            DetalleCargaDocenteDTO dto = toDto(projection, horarios, pensums);
             if (dto.idDetalleCargaDocente() == null) {
                 sinId.add(dto);
                 continue;
@@ -84,6 +106,13 @@ public interface DetalleCargaDocenteMapper {
     default DetalleCargaDocenteDTO toDto(
             DetalleCargaDocenteCargaProjection projection,
             Map<Long, HorarioClaseDTO> clasesSemanales) {
+        return toDto(projection, clasesSemanales, Map.of());
+    }
+
+    default DetalleCargaDocenteDTO toDto(
+            DetalleCargaDocenteCargaProjection projection,
+            Map<Long, HorarioClaseDTO> clasesSemanales,
+            Map<Long, PensumDTO> pensumsPorId) {
         if (projection == null) {
             return null;
         }
@@ -92,12 +121,13 @@ public interface DetalleCargaDocenteMapper {
                 projection.getIdCargaDocente(),
                 projection.getIdCoordinacion(),
                 projection.getNombreCoordinacion(),
-                List.of(toActividad(projection, clasesSemanales)));
+                List.of(toActividad(projection, clasesSemanales, pensumsPorId)));
     }
 
     private static DetalleCargaDocenteActividadDTO toActividad(
             DetalleCargaDocenteCargaProjection projection,
-            Map<Long, HorarioClaseDTO> clasesSemanales) {
+            Map<Long, HorarioClaseDTO> clasesSemanales,
+            Map<Long, PensumDTO> pensumsPorId) {
         TipoActividadDTO actividad = tipoActividad(projection);
         String data = texto(projection.getData());
         return new DetalleCargaDocenteActividadDTO(
@@ -120,7 +150,7 @@ public interface DetalleCargaDocenteMapper {
                         ? null
                         : new CentroCostoDTO(projection.getIdCentroCosto(), projection.getDescripcionCentroCosto(), projection.getCodigoCentroCosto()),
                 projection.getHoras(),
-                pensum(projection),
+                pensum(projection, data, pensumsPorId),
                 materiaBanco(projection),
                 projection.getExtras(),
                 projection.getDescripcion(),
@@ -230,7 +260,17 @@ public interface DetalleCargaDocenteMapper {
         return DetalleCargaDataUtils.readClob(clob);
     }
 
-    private static PensumDTO pensum(DetalleCargaDocenteCargaProjection projection) {
+    private static PensumDTO pensum(
+            DetalleCargaDocenteCargaProjection projection,
+            String data,
+            Map<Long, PensumDTO> pensumsPorId) {
+        Long idPensumData = DetalleCargaDataUtils.extractIdPensum(data);
+        if (idPensumData != null && pensumsPorId != null) {
+            PensumDTO seleccionado = pensumsPorId.get(idPensumData);
+            if (seleccionado != null) {
+                return seleccionado;
+            }
+        }
         if (projection.getIdPensum() == null) {
             return null;
         }
