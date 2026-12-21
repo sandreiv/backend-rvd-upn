@@ -12,6 +12,7 @@
  * 01/12/2026 - Detalles de resumen de carga docente.
  * 03/12/2026 - Tipos de vinculación y docentes filtrados por estados del perfil.
  * 17/12/2026 - MATE_CODIGOMATERIA del detalle se compara como texto.
+ * 20/12/2026 - TIVI_ESPLANTA se convierte a número en los listados de tipos.
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
@@ -58,7 +59,7 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 TIVI.TIVI_MAXIMO AS maximo,
                 TIVI.TIVI_FORMAPAGO AS formaPago,
                 TIVI.TIVI_TIPOCONTRATO AS tipoContrato,
-                TIVI.TIVI_ESPLANTA AS esPlanta,
+                TO_NUMBER(TIVI.TIVI_ESPLANTA) AS esPlanta,
                 TIVI.TIVI_TIPOHORAS AS tipoHoras
             FROM RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
             INNER JOIN RVDIES.TIPOVINCULACION TIVI
@@ -90,7 +91,7 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 TIVI.TIVI_MAXIMO AS maximo,
                 TIVI.TIVI_FORMAPAGO AS formaPago,
                 TIVI.TIVI_TIPOCONTRATO AS tipoContrato,
-                TIVI.TIVI_ESPLANTA AS esPlanta,
+                TO_NUMBER(TIVI.TIVI_ESPLANTA) AS esPlanta,
                 TIVI.TIVI_TIPOHORAS AS tipoHoras
             FROM RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
             INNER JOIN RVDIES.TIPOVINCULACION TIVI
