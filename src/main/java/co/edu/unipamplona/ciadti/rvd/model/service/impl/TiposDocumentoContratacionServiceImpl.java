@@ -39,6 +39,8 @@ public class TiposDocumentoContratacionServiceImpl implements TiposDocumentoCont
     
     private final TipoDocumentoContratacionRepository tipoDocumentoContratacionRepository;
 
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
+
     @Override
     @Transactional(readOnly = true)
     public List<TiposDocumentoContratacionListadoDTO> listDocumentTypes() {
@@ -60,13 +62,24 @@ public class TiposDocumentoContratacionServiceImpl implements TiposDocumentoCont
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<TiposDocumentoContratacionListadoDTO> listDocumentTypesPaginated(Pageable pageable) {
+    public PageResponseDTO<TiposDocumentoContratacionListadoDTO> listDocumentTypesPaginated(Pageable pageable, String term) {
         log.info("listDocumentTypesPaginated ===> Listando tipos de documentos para la contratación. page={}, size={}",
             pageable.getPageNumber(),
             pageable.getPageSize()
         );
 
-        Page<TipoDocumentoContratacionEntity> result = tipoDocumentoContratacionRepository.findAllDocumentTypesPaginated(pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<TipoDocumentoContratacionEntity> result;
+
+        if (!StringUtils.hasText(normalized)) {
+            result = tipoDocumentoContratacionRepository
+                .findAllDocumentTypesPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = tipoDocumentoContratacionRepository
+                .findAllDocumentTypesPaginatedWithText(normalized, pageable);
+        }
 
         List<TiposDocumentoContratacionListadoDTO> content = result.getContent()
             .stream()
