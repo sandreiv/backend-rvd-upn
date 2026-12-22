@@ -78,9 +78,11 @@ public interface ProgramaRepository extends JpaRepository<ProgramaEntity, Long> 
             SELECT DISTINCT
                 PROG.PROG_ID AS idPrograma,
                 PROG.PROG_NOMBRE AS nombrePrograma,
+                PROG.PROG_CODIGOPROGRAMA AS codigoPrograma,
                 CECO.CECO_ID AS idCentroCosto,
                 CECO.CECO_DESCRIPCION AS descripcionCentroCosto,
-                CECO.CECO_CODIGO AS codigoCentroCosto
+                CECO.CECO_CODIGO AS codigoCentroCosto,
+                CAST(NULL AS VARCHAR2(100)) AS nombreGrupo
             FROM RVDIES.PROGRAMACOORDINACION PRCO
             INNER JOIN ACADEMICO.PROGRAMA PROG
                 ON PROG.PROG_ID = PRCO.PROG_ID
@@ -97,6 +99,7 @@ public interface ProgramaRepository extends JpaRepository<ProgramaEntity, Long> 
             SELECT DISTINCT
                 PROG.PROG_ID AS idPrograma,
                 PROG.PROG_NOMBRE AS nombrePrograma,
+                PROG.PROG_CODIGOPROGRAMA AS codigoPrograma,
                 CECO.CECO_ID AS idCentroCosto,
                 CECO.CECO_DESCRIPCION AS descripcionCentroCosto,
                 CECO.CECO_CODIGO AS codigoCentroCosto,
@@ -121,6 +124,7 @@ public interface ProgramaRepository extends JpaRepository<ProgramaEntity, Long> 
             SELECT DISTINCT
                 PROG.PROG_ID AS idPrograma,
                 PROG.PROG_NOMBRE AS nombrePrograma,
+                PROG.PROG_CODIGOPROGRAMA AS codigoPrograma,
                 CECO.CECO_ID AS idCentroCosto,
                 CECO.CECO_DESCRIPCION AS descripcionCentroCosto,
                 CECO.CECO_CODIGO AS codigoCentroCosto,

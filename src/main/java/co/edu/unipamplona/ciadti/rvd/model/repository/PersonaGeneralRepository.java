@@ -148,7 +148,7 @@ public interface PersonaGeneralRepository
                 CACA.CACA_DESCRIPCION AS descripcionCategoriaCatedratico,
                 CASE
                     WHEN ESCA.CACA_ID IS NOT NULL THEN NULL
-                    ELSE COALESCE(ESCA.CAES_ID, DA.CAES_ID)
+                    ELSE ESCA.CAES_ID
                 END AS idCategoriaEscalafon,
                 CAES.CAES_DESCRIPCION AS descripcionCategoriaEscalafon,
                 ESCA.ESCA_ID AS idEscalafon,
@@ -172,21 +172,12 @@ public interface PersonaGeneralRepository
                 AND TIVI.TIVI_ESPLANTA = 1
             LEFT JOIN COMITES.ESCALAFON ESCA
                 ON ESCA.PEGE_ID = PEGE.PEGE_ID
-            LEFT JOIN (
-                SELECT
-                    PEGE_ID,
-                    MAX(CAES_ID) KEEP (DENSE_RANK LAST ORDER BY DOCE_FECHACAMBIO NULLS FIRST) AS CAES_ID
-                FROM ACADEMICO.DOCENTEACADEMICO
-                WHERE CAES_ID IS NOT NULL
-                GROUP BY PEGE_ID
-            ) DA
-                ON DA.PEGE_ID = PEGE.PEGE_ID
             LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
                 ON CACA.CACA_ID = ESCA.CACA_ID
             LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
                 ON CAES.CAES_ID = CASE
                     WHEN ESCA.CACA_ID IS NOT NULL THEN NULL
-                    ELSE COALESCE(ESCA.CAES_ID, DA.CAES_ID)
+                    ELSE ESCA.CAES_ID
                 END
             WHERE
                 (:documento IS NULL

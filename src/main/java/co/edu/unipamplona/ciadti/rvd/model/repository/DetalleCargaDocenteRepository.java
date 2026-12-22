@@ -247,8 +247,11 @@ public interface DetalleCargaDocenteRepository
             SELECT
                 decd.DECD_HORAS AS horas,
                 decd.GRUP_ID AS idGrupo,
-                decd.DECD_DATA AS data
+                decd.DECD_DATA AS data,
+                tiac.TIAC_COMPONENTE AS componenteTipoActividad
             FROM RVDIES.DETALLECARGADOCENTE decd
+            LEFT JOIN RVDIES.TIPOACTIVIDADES tiac
+                ON tiac.TIAC_ID = decd.TIAC_ID
             WHERE decd.CADO_ID = :idCargaDocente
             ORDER BY decd.DECD_ID
             """, nativeQuery = true)
@@ -263,8 +266,11 @@ public interface DetalleCargaDocenteRepository
                 ON cado.CADO_ID = decd.CADO_ID
             INNER JOIN RVDIES.TIPOVINCULACIONCONVOCATORIA tivc
                 ON tivc.TIVC_ID = cado.TIVC_ID
+            LEFT JOIN RVDIES.TIPOACTIVIDADES tiac
+                ON tiac.TIAC_ID = decd.TIAC_ID
             WHERE decd.GRUP_ID IN (:idsGrupo)
                 AND tivc.CONV_ID = :idConvocatoria
+                AND UPPER(NVL(tiac.TIAC_COMPONENTE, '')) <> 'APOYO'
             GROUP BY decd.GRUP_ID
             ORDER BY decd.GRUP_ID
             """, nativeQuery = true)
@@ -290,6 +296,8 @@ public interface DetalleCargaDocenteRepository
                 ON decd.CADO_ID = cado.CADO_ID
             INNER JOIN ACADEMICO.PROGRAMA prog
                 ON prog.PROG_ID = decd.PROG_ID
+            LEFT JOIN RVDIES.TIPOACTIVIDADES tiac
+                ON tiac.TIAC_ID = decd.TIAC_ID
             LEFT JOIN ACADEMICO.MATERIA mate
                 ON mate.MATE_CODIGOMATERIA = decd.MATE_CODIGOMATERIA
             LEFT JOIN ACADEMICO.GRUPO grup
@@ -303,6 +311,7 @@ public interface DetalleCargaDocenteRepository
             WHERE cado.CADO_ID = :idCargaDocente
                 AND decd.MATE_CODIGOMATERIA IS NOT NULL
                 AND decd.PROG_ID IS NOT NULL
+                AND UPPER(NVL(tiac.TIAC_COMPONENTE, '')) <> 'APOYO'
             ORDER BY prog.PROG_NOMBRE, mate.MATE_NOMBRE, grup.GRUP_NOMBRE
             """, nativeQuery = true)
     List<MateriaProgramaCargaProjection> findMateriasProgramaByIdCargaDocente(

@@ -24,6 +24,12 @@ public interface ProyectosListaProjection {
     String getNombreCoordinacion();
     Long getIdProyectoPadre();
     Long getIdMateriaTdg();
+    String getCodigoMateriaParticular();
+    String getNombreMateriaParticular();
+    Long getIdProgramaMateriaParticular();
+    String getCodigoProgramaMateriaParticular();
+    String getNombreProgramaMateriaParticular();
+    String getTipoMateriaParticular();
     Long getIdProyectoGrupo();
     String getNombreProyectoGrupo();
     String getNombre();

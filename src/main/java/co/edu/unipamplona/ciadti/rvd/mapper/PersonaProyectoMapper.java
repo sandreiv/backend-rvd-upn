@@ -15,7 +15,11 @@ package co.edu.unipamplona.ciadti.rvd.mapper;
 import java.sql.Clob;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.mapstruct.Mapper;
 
@@ -31,23 +35,39 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ProgramaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaProyectoListaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProyectoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadDTO;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.GrupoCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PersonaProyectoCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PersonaProyectoListaProjection;
 
 @Mapper(componentModel = "spring")
 public interface PersonaProyectoMapper {
 
+    String FIELD_FUNCION = "funcion";
+    String FIELD_NIVEL = "nivel";
+    String FIELD_HORARIO = "horario";
+    String FIELD_ID_GRUPO = "idGrupo";
+    String GROUP_LABEL_SEPARATOR = " · ";
+    String PERIOD_SEPARATOR = "-";
+
     ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     default PersonaProyectoListaDTO toPersonaProyectoListaDTO(
             PersonaProyectoListaProjection projection) {
+        return toPersonaProyectoListaDTO(projection, Map.of());
+    }
+
+    default PersonaProyectoListaDTO toPersonaProyectoListaDTO(
+            PersonaProyectoListaProjection projection,
+            Map<Long, String> gruposPorId) {
         if (projection == null) {
             return null;
         }
 
         String data = extractStringData(projection.getData());
         String funcion = extractFuncion(data, projection.getFuncion());
-        String nivel = extractField(data, "nivel");
+        String nivel = extractField(data, FIELD_NIVEL);
+        Long idGrupo = extractIdGrupo(data);
+        String nombreGrupo = idGrupo != null && gruposPorId != null ? gruposPorId.get(idGrupo) : null;
 
         return new PersonaProyectoListaDTO(
                 projection.getId(),
@@ -62,6 +82,9 @@ public interface PersonaProyectoMapper {
                 projection.getCentroCostoCodigo(),
                 projection.getIdPrograma(),
                 projection.getProgramaNombre(),
+                projection.getProgramaCodigo(),
+                idGrupo,
+                nombreGrupo,
                 funcion,
                 nivel,
                 data,
@@ -72,25 +95,81 @@ public interface PersonaProyectoMapper {
 
     default List<PersonaProyectoListaDTO> toPersonaProyectoListaDTOList(
             List<PersonaProyectoListaProjection> list) {
+        return toPersonaProyectoListaDTOList(list, Map.of());
+    }
+
+    default List<PersonaProyectoListaDTO> toPersonaProyectoListaDTOList(
+            List<PersonaProyectoListaProjection> list,
+            Map<Long, String> gruposPorId) {
         if (list == null || list.isEmpty()) {
             return List.of();
         }
-        return list.stream().map(this::toPersonaProyectoListaDTO).toList();
+        Map<Long, String> grupos = gruposPorId == null ? Map.of() : gruposPorId;
+        return list.stream().map(item -> toPersonaProyectoListaDTO(item, grupos)).toList();
     }
 
-    default List<PersonaProyectoDTO> toDtoList(List<PersonaProyectoCargaProjection> projections) {
+    default List<Long> idsGrupoFromLista(List<PersonaProyectoListaProjection> list) {
+        if (list == null || list.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> ids = new LinkedHashSet<>();
+        for (PersonaProyectoListaProjection item : list) {
+            if (item == null) {
+                continue;
+            }
+            Long idGrupo = extractIdGrupo(extractStringData(item.getData()));
+            if (idGrupo != null) {
+                ids.add(idGrupo);
+            }
+        }
+        return new ArrayList<>(ids);
+    }
+
+    default List<Long> idsGrupoFromCarga(List<PersonaProyectoCargaProjection> projections) {
         if (projections == null || projections.isEmpty()) {
             return List.of();
         }
-        return projections.stream().map(this::toDto).toList();
+        Set<Long> ids = new LinkedHashSet<>();
+        for (PersonaProyectoCargaProjection item : projections) {
+            if (item == null) {
+                continue;
+            }
+            Long idGrupo = extractIdGrupo(texto(item.getData()));
+            if (idGrupo != null) {
+                ids.add(idGrupo);
+            }
+        }
+        return new ArrayList<>(ids);
+    }
+
+    default List<PersonaProyectoDTO> toDtoList(List<PersonaProyectoCargaProjection> projections) {
+        return toDtoList(projections, Map.of());
+    }
+
+    default List<PersonaProyectoDTO> toDtoList(
+            List<PersonaProyectoCargaProjection> projections,
+            Map<Long, String> gruposPorId) {
+        if (projections == null || projections.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, String> grupos = gruposPorId == null ? Map.of() : gruposPorId;
+        return projections.stream().map(item -> toDto(item, grupos)).toList();
     }
 
     default PersonaProyectoDTO toDto(PersonaProyectoCargaProjection projection) {
+        return toDto(projection, Map.of());
+    }
+
+    default PersonaProyectoDTO toDto(
+            PersonaProyectoCargaProjection projection,
+            Map<Long, String> gruposPorId) {
         if (projection == null) {
             return null;
         }
         String data = texto(projection.getData());
         JsonNode json = leer(data);
+        Long idGrupo = campoLong(json, FIELD_ID_GRUPO);
+        String nombreGrupo = idGrupo != null && gruposPorId != null ? gruposPorId.get(idGrupo) : null;
         return new PersonaProyectoDTO(
                 projection.getId(),
                 projection.getIdPersonaGeneral(),
@@ -112,9 +191,60 @@ public interface PersonaProyectoMapper {
                         projection.getFechaActa(),
                         projection.getCodigo(),
                         projection.getActivo()),
-                campo(json, "funcion"),
-                campo(json, "nivel"),
-                horario(json));
+                campo(json, FIELD_FUNCION),
+                campo(json, FIELD_NIVEL),
+                horario(json),
+                idGrupo,
+                nombreGrupo);
+    }
+
+    default Map<Long, String> buildGroupLabelMap(List<GrupoCargaProjection> grupos) {
+        if (grupos == null || grupos.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> labels = new LinkedHashMap<>();
+        for (GrupoCargaProjection grupo : grupos) {
+            if (grupo == null || grupo.getId() == null) {
+                continue;
+            }
+            String label = formatGroupLabel(grupo);
+            if (label != null) {
+                labels.putIfAbsent(grupo.getId(), label);
+            }
+        }
+        return labels;
+    }
+
+    static String formatGroupLabel(GrupoCargaProjection grupo) {
+        if (grupo == null || grupo.getNombre() == null || grupo.getNombre().isBlank()) {
+            return null;
+        }
+        List<String> parts = new ArrayList<>();
+        parts.add(grupo.getNombre().trim());
+        String periodo = formatPeriodLabel(grupo.getAnio(), grupo.getPeriodo());
+        if (periodo != null) {
+            parts.add(periodo);
+        }
+        String unidadRegional = grupo.getNombreUnidadRegional();
+        if (unidadRegional != null && !unidadRegional.isBlank()) {
+            parts.add(unidadRegional.trim());
+        }
+        return String.join(GROUP_LABEL_SEPARATOR, parts);
+    }
+
+    private static String formatPeriodLabel(Long anio, String periodo) {
+        if (anio == null) {
+            return null;
+        }
+        String cleanPeriodo = periodo != null ? periodo.trim() : null;
+        if (cleanPeriodo != null && !cleanPeriodo.isEmpty()) {
+            return anio + PERIOD_SEPARATOR + cleanPeriodo;
+        }
+        return String.valueOf(anio);
+    }
+
+    static Long extractIdGrupo(String data) {
+        return campoLong(leer(data), FIELD_ID_GRUPO);
     }
 
     private static TipoActividadDTO tipoActividad(PersonaProyectoCargaProjection projection) {
@@ -210,11 +340,38 @@ public interface PersonaProyectoMapper {
         return nodo.asText();
     }
 
+    private static Long campoLong(JsonNode json, String nombre) {
+        if (json == null) {
+            return null;
+        }
+        JsonNode nodo = json.get(nombre);
+        if (nodo == null || nodo.isNull()) {
+            return null;
+        }
+        if (nodo.isIntegralNumber()) {
+            long value = nodo.asLong();
+            return value > 0 ? value : null;
+        }
+        if (nodo.isTextual()) {
+            String text = nodo.asText().trim();
+            if (text.isEmpty()) {
+                return null;
+            }
+            try {
+                long value = Long.parseLong(text);
+                return value > 0 ? value : null;
+            } catch (NumberFormatException ex) {
+                return null;
+            }
+        }
+        return null;
+    }
+
     private static List<HorarioProyectoDTO> horario(JsonNode json) {
         if (json == null) {
             return List.of();
         }
-        JsonNode nodos = json.get("horario");
+        JsonNode nodos = json.get(FIELD_HORARIO);
         if (nodos == null || !nodos.isArray()) {
             return List.of();
         }
@@ -248,7 +405,7 @@ public interface PersonaProyectoMapper {
     }
 
     private String extractFuncion(String data, String defaultFuncion) {
-        String extracted = extractField(data, "funcion");
+        String extracted = extractField(data, FIELD_FUNCION);
         if (extracted != null && !extracted.isBlank()) {
             return extracted;
         }

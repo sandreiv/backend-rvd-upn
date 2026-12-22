@@ -14,8 +14,10 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CruceHorarioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValidacionHorarioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.entity.TipoActividadesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ClaseSemanalRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.DetalleCargaDocenteRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaHorarioResumenProjection;
 import co.edu.unipamplona.ciadti.rvd.util.DetalleCargaDataUtils;
 import co.edu.unipamplona.ciadti.rvd.util.HorarioCruceValidator;
@@ -27,9 +29,11 @@ import lombok.RequiredArgsConstructor;
 public class ValidadorHorarioCargaService {
 
     public static final String MSG_GRUPO_SIN_HORARIO = "El grupo seleccionado no tiene horarios registrados en Académico. Puedes asignarlo, pero no se validará cruce de horario.";
+    private static final String COMPONENTE_APOYO = "APOYO";
 
     private final ClaseSemanalRepository claseSemanalRepository;
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
+    private final TipoActividadesRepository tipoActividadesRepository;
 
     private record SeleccionHorario(Long idGrupo, List<Long> idsClaseSemanal, boolean permiteCruce) {
         SeleccionHorario(Long idGrupo, List<Long> idsClaseSemanal) {
@@ -180,9 +184,23 @@ public class ValidadorHorarioCargaService {
         if (detalles == null || detalles.isEmpty()) {
             return List.of();
         }
+        Set<Long> idsTipoActividad = new LinkedHashSet<>();
+        for (DetalleCargaDocenteFormularioDTO detalle : detalles) {
+            if (detalle != null && detalle.idTipoActividad() != null) {
+                idsTipoActividad.add(detalle.idTipoActividad());
+            }
+        }
+        Set<Long> idsActividadApoyo = new LinkedHashSet<>();
+        if (!idsTipoActividad.isEmpty()) {
+            for (TipoActividadesEntity tipo : tipoActividadesRepository.findAllById(idsTipoActividad)) {
+                if (esComponenteApoyo(tipo.getComponente())) {
+                    idsActividadApoyo.add(tipo.getId());
+                }
+            }
+        }
         List<SeleccionHorario> result = new ArrayList<>();
         for (DetalleCargaDocenteFormularioDTO detalle : detalles) {
-            if (detalle == null) {
+            if (detalle == null || idsActividadApoyo.contains(detalle.idTipoActividad())) {
                 continue;
             }
             List<Long> idsClase = DetalleCargaDataUtils.extractIdsClaseSemanal(detalle.data());
@@ -202,7 +220,7 @@ public class ValidadorHorarioCargaService {
         }
         List<SeleccionHorario> result = new ArrayList<>();
         for (DetalleCargaHorarioResumenProjection detalle : detalles) {
-            if (detalle == null) {
+            if (detalle == null || esComponenteApoyo(detalle.getComponenteTipoActividad())) {
                 continue;
             }
             List<Long> idsClase = DetalleCargaDataUtils.extractIdsClaseSemanal(detalle.getData());
@@ -211,6 +229,10 @@ public class ValidadorHorarioCargaService {
             }
         }
         return result;
+    }
+
+    private static boolean esComponenteApoyo(String componente) {
+        return componente != null && COMPONENTE_APOYO.equalsIgnoreCase(componente.trim());
     }
 
     private static List<Long> sanitizeIds(List<Long> ids) {

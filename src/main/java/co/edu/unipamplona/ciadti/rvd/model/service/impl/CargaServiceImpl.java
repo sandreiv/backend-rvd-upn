@@ -110,6 +110,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaComponenteBancoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaProgramaCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaProyectoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PensumDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PensumListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProgramaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
@@ -128,6 +129,7 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoCargaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosCategoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosVigenciaEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.TipoActividadesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.BancoMateriasRepository;
@@ -160,6 +162,8 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaActivaConv
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaHorarioResumenProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PensumListadoProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PersonaProyectoCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TitularGrupoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadArbolProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
@@ -998,9 +1002,11 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe la convocatoria de la carga docente.");
         }
 
-        Map<Long, Long> cargaTitularPorGrupo = cargaTitularPorGrupo(dto.detalles(), idConvocatoria);
+        Set<Long> idsActividadApoyo = idsActividadesApoyo(dto.detalles());
+        Map<Long, Long> cargaTitularPorGrupo = cargaTitularPorGrupo(dto.detalles(), idConvocatoria, idsActividadApoyo);
         for (DetalleCargaDocenteFormularioDTO detalle : dto.detalles()) {
-            boolean titular = esTitular(detalle, dto.idCargaDocente(), cargaTitularPorGrupo);
+            boolean titular = !idsActividadApoyo.contains(detalle.idTipoActividad())
+                    && esTitular(detalle, dto.idCargaDocente(), cargaTitularPorGrupo);
             detalleCargaDocenteRepository.save(nuevoDetalle(dto.idCargaDocente(), detalle, titular));
         }
     }
@@ -1133,7 +1139,23 @@ public class CargaServiceImpl implements CargaService {
                 clases.putIfAbsent(clase.id(), clase);
             }
         }
-        return detalleCargaDocenteMapper.toDtoList(detalles, clases);
+        List<Long> idsPensum = detalleCargaDocenteMapper.idsPensum(detalles);
+        Map<Long, PensumDTO> pensums = new LinkedHashMap<>();
+        if (!idsPensum.isEmpty()) {
+            for (PensumListadoProjection p : pensumRepository.findByIds(idsPensum)) {
+                if (p.getId() != null) {
+                    pensums.putIfAbsent(
+                            p.getId(),
+                            new PensumDTO(
+                                    p.getId(),
+                                    p.getDescripcion(),
+                                    p.getAnioInicio(),
+                                    p.getPeriodoInicio(),
+                                    p.getNumPeriodos()));
+                }
+            }
+        }
+        return detalleCargaDocenteMapper.toDtoList(detalles, clases, pensums);
     }
 
     @Override
@@ -1164,7 +1186,13 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente no tiene persona.");
         }
 
-        return personaProyectoMapper.toDtoList(personaProyectoRepository.findCargaByIdPersonaGeneral(carga.getIdPersonaGeneral()));
+        List<PersonaProyectoCargaProjection> proyectos =
+                personaProyectoRepository.findCargaByIdPersonaGeneral(carga.getIdPersonaGeneral());
+        List<Long> idsGrupo = personaProyectoMapper.idsGrupoFromCarga(proyectos);
+        Map<Long, String> gruposPorId = idsGrupo.isEmpty()
+                ? Map.of()
+                : personaProyectoMapper.buildGroupLabelMap(grupoRepository.findByIdsWithPeriodo(idsGrupo));
+        return personaProyectoMapper.toDtoList(proyectos, gruposPorId);
     }
 
     @Override
@@ -1382,12 +1410,37 @@ public class CargaServiceImpl implements CargaService {
         }
     }
 
+    private Set<Long> idsActividadesApoyo(List<DetalleCargaDocenteFormularioDTO> detalles) {
+        if (detalles == null || detalles.isEmpty()) {
+            return Set.of();
+        }
+        Set<Long> ids = new LinkedHashSet<>();
+        for (DetalleCargaDocenteFormularioDTO detalle : detalles) {
+            if (detalle != null && detalle.idTipoActividad() != null) {
+                ids.add(detalle.idTipoActividad());
+            }
+        }
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        Set<Long> apoyo = new LinkedHashSet<>();
+        for (TipoActividadesEntity tipo : tipoActividadesRepository.findAllById(ids)) {
+            if (tipo.getComponente() != null && "APOYO".equalsIgnoreCase(tipo.getComponente().trim())) {
+                apoyo.add(tipo.getId());
+            }
+        }
+        return apoyo;
+    }
+
     private Map<Long, Long> cargaTitularPorGrupo(
             List<DetalleCargaDocenteFormularioDTO> detalles,
-            Long idConvocatoria) {
+            Long idConvocatoria,
+            Set<Long> idsActividadApoyo) {
         Set<Long> idsGrupo = new LinkedHashSet<>();
         for (DetalleCargaDocenteFormularioDTO detalle : detalles) {
-            if (detalle != null && detalle.idGrupo() != null) {
+            if (detalle != null
+                    && detalle.idGrupo() != null
+                    && !idsActividadApoyo.contains(detalle.idTipoActividad())) {
                 idsGrupo.add(detalle.idGrupo());
             }
         }

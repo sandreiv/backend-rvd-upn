@@ -106,6 +106,12 @@ public class ProjectsController {
         return ResponseEntity.ok(proyectosService.listDaysOfWeek());
     }
 
+    @Operation(summary = "Lista grupos de la materia particular del proyecto", description = "Lista los grupos disponibles de la materia particular asociada al proyecto para relacionarlos al docente participante")
+    @GetMapping("/particular-subject-groups")
+    public ResponseEntity<List<GrupoDTO>> listParticularSubjectGroups(@RequestParam Long idProyecto) {
+        return ResponseEntity.ok(proyectosService.listParticularSubjectGroups(idProyecto));
+    }
+
     @Operation(summary = "Guarda proyecto o subproyecto", description = "Crea un proyecto principal (idProyectoPadre nulo) o subproyecto (con padre)")
     @PostMapping("/save")
     public ResponseEntity<Void> saveProject(@RequestBody ProyectosFormularioDTO dto) {

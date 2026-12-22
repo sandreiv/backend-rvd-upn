@@ -15,6 +15,7 @@ import org.mapstruct.Mapper;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.GrupoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.UnidadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.GrupoCargaProjection;
 
 @Mapper(componentModel = "spring")
@@ -38,10 +39,17 @@ public interface GrupoCargaMapper {
                         projection.getAnio(),
                         projection.getPeriodo(),
                         projection.getCodigoPeriodo());
+        UnidadDTO unidadRegional = projection.getIdUnidadRegional() == null
+                && projection.getNombreUnidadRegional() == null
+                ? null
+                : new UnidadDTO(
+                        projection.getIdUnidadRegional(),
+                        projection.getNombreUnidadRegional());
         return new GrupoDTO(
                 projection.getId(),
                 projection.getNombre(),
                 projection.getCapacidad(),
-                periodo);
+                periodo,
+                unidadRegional);
     }
 }

@@ -15,13 +15,13 @@ public interface ProgramaCentroCostoProjection {
 
     String getNombrePrograma();
 
+    String getCodigoPrograma();
+
     Long getIdCentroCosto();
 
     String getDescripcionCentroCosto();
 
     String getCodigoCentroCosto();
 
-    default String getNombreGrupo() {
-        return null;
-    }
+    String getNombreGrupo();
 }

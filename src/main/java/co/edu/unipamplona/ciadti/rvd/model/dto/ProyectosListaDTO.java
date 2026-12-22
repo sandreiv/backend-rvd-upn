@@ -21,6 +21,7 @@ public record ProyectosListaDTO(
     Long idCoordinacion,
     Long idProyectoPadre,
     Long idMateriaTdg,
+    MateriaParticularResumenDTO materiaParticular,
     Long idProyectoGrupo,
     String proyectoGrupoNombre,
     String nombre,
@@ -53,7 +54,7 @@ public record ProyectosListaDTO(
         Integer totalEstudiantes
     ) {
         this(id, codigo, idTipoActividad, idCoordinacion, idProyectoPadre, idMateriaTdg,
-             null, null, nombre, descripcion, actaConsejo, numeroActa, fechaActa,
+             null, null, null, nombre, descripcion, actaConsejo, numeroActa, fechaActa,
              activo, tipoActividad, coordinacion, totalDocentes, totalEstudiantes);
     }
 }

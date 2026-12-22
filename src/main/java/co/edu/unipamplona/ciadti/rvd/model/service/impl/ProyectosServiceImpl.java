@@ -35,6 +35,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionCentrosCostoMapper;
+import co.edu.unipamplona.ciadti.rvd.mapper.GrupoCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.PersonaAutorizaConvocatoriaMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.PersonaProyectoMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.ProyectosMapper;
@@ -48,6 +49,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.EstudianteBusquedaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstudianteProyectoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstudianteProyectoListaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.FuncionProyectoOpcionDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.GrupoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.NivelProyectoOpcionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaAutorizaConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaProyectoFormularioDTO;
@@ -58,6 +60,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ProyectosListaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadComponenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadProyectoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstudiantesEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.MateriaParticularEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PersonaGeneralEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PersonaProyectoEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.ProyectosEntity;
@@ -69,6 +72,8 @@ import co.edu.unipamplona.ciadti.rvd.model.enums.TipoActividadComponenteEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CentroCostoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CoordinacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstudiantesRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.GrupoRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaParticularRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaCoordinacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaGeneralRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaProyectoRepository;
@@ -78,6 +83,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.ProyectosRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CatalogoAdministracionProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionSupervisionProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.GrupoCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PersonaProyectoListaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.ProgramaCentroCostoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.ProyectosListaProjection;
@@ -102,19 +108,25 @@ public class ProyectosServiceImpl implements ProyectosService {
     private final EstudiantesRepository estudiantesRepository;
     private final PersonaGeneralRepository personaGeneralRepository;
     private final ProgramaRepository programaRepository;
+    private final MateriaParticularRepository materiaParticularRepository;
+    private final GrupoRepository grupoRepository;
     private final ProyectosMapper proyectosMapper;
     private final PersonaProyectoMapper personaProyectoMapper;
     private final PersonaAutorizaConvocatoriaMapper personaAutorizaConvocatoriaMapper;
     private final CoordinacionCentrosCostoMapper coordinacionCentrosCostoMapper;
+    private final GrupoCargaMapper grupoCargaMapper;
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final String ESTADO_ACTIVO = "1";
     private static final int MIN_SEARCH_TERM_LENGTH = 2;
     private static final int MIN_HORAS = 1;
     private static final int MAX_HORAS = 40;
 
     private record ParticipantValidationResult(
             ProyectosEntity proyecto,
-            TipoActividadComponenteEnum componenteEnum
+            TipoActividadComponenteEnum componenteEnum,
+            Long idGrupo,
+            boolean allowGrupo
     ) {}
 
     @Override
@@ -319,6 +331,71 @@ public class ProyectosServiceImpl implements ProyectosService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<GrupoDTO> listParticularSubjectGroups(Long idProyecto) {
+        if (idProyecto == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El identificador del proyecto es obligatorio");
+        }
+
+        ProyectosEntity proyecto = proyectosRepository.findById(idProyecto)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe el proyecto con id " + idProyecto
+                ));
+
+        if (proyecto.getIdMateriaParticular() == null) {
+            return Collections.emptyList();
+        }
+
+        MateriaParticularEntity materiaParticular = materiaParticularRepository
+                .findById(proyecto.getIdMateriaParticular())
+                .orElse(null);
+
+        if (materiaParticular == null || !StringUtils.hasText(materiaParticular.getCodigoMateria())) {
+            return Collections.emptyList();
+        }
+
+        String codigoMateria = materiaParticular.getCodigoMateria().trim();
+        Long idProyectoGrupo = resolveProyectoGrupoId(proyecto);
+        List<GrupoCargaProjection> grupos = resolveParticularSubjectGroups(codigoMateria, idProyectoGrupo);
+
+        return grupoCargaMapper.toDtoList(grupos);
+    }
+
+    private Long resolveProyectoGrupoId(ProyectosEntity proyecto) {
+        if (proyecto.getIdProyectoGrupo() != null) {
+            return proyecto.getIdProyectoGrupo();
+        }
+        if (proyecto.getIdProyectoPadre() == null) {
+            return null;
+        }
+        return proyectosRepository.findById(proyecto.getIdProyectoPadre())
+                .map(ProyectosEntity::getIdProyectoGrupo)
+                .orElse(null);
+    }
+
+    private List<GrupoCargaProjection> resolveParticularSubjectGroups(
+            String codigoMateria,
+            Long idProyectoGrupo
+    ) {
+        if (idProyectoGrupo != null) {
+            List<GrupoCargaProjection> byProyectoGrupo =
+                    grupoRepository.findByMateriaAndProyectoGrupo(codigoMateria, idProyectoGrupo, ESTADO_ACTIVO);
+            if (!byProyectoGrupo.isEmpty()) {
+                return byProyectoGrupo;
+            }
+        }
+
+        List<GrupoCargaProjection> byActiveCalls =
+                grupoRepository.findByMateriaAndActiveCalls(codigoMateria, ESTADO_ACTIVO);
+        if (!byActiveCalls.isEmpty()) {
+            return byActiveCalls;
+        }
+
+        return grupoRepository.findActiveByMateria(codigoMateria, ESTADO_ACTIVO);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<PersonaAutorizaConvocatoriaDTO> searchPersons(String term) {
         String normalized = StringUtils.hasText(term) ? term.trim() : null;
         if (!StringUtils.hasText(normalized) || normalized.length() < MIN_SEARCH_TERM_LENGTH) {
@@ -450,7 +527,11 @@ public class ProyectosServiceImpl implements ProyectosService {
         }
 
         List<PersonaProyectoListaProjection> projections = personaProyectoRepository.findByIdProyecto(idProyecto);
-        return personaProyectoMapper.toPersonaProyectoListaDTOList(projections);
+        List<Long> idsGrupo = personaProyectoMapper.idsGrupoFromLista(projections);
+        Map<Long, String> gruposPorId = idsGrupo.isEmpty()
+                ? Map.of()
+                : personaProyectoMapper.buildGroupLabelMap(grupoRepository.findByIdsWithPeriodo(idsGrupo));
+        return personaProyectoMapper.toPersonaProyectoListaDTOList(projections, gruposPorId);
     }
 
     @Override
@@ -467,7 +548,15 @@ public class ProyectosServiceImpl implements ProyectosService {
         entity.setIdCentroCosto(dto.idCentroCosto());
         entity.setIdPrograma(dto.idPrograma());
 
-        String jsonData = buildJsonData(null, dto.data(), dto.funcion(), dto.nivel(), result.componenteEnum());
+        String jsonData = buildJsonData(
+                null,
+                dto.data(),
+                dto.funcion(),
+                dto.nivel(),
+                result.idGrupo(),
+                result.allowGrupo(),
+                result.componenteEnum()
+        );
         entity.setData(jsonData);
 
         entity.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
@@ -503,7 +592,15 @@ public class ProyectosServiceImpl implements ProyectosService {
         entity.setIdCentroCosto(dto.idCentroCosto());
         entity.setIdPrograma(dto.idPrograma());
 
-        String jsonDataUpdate = buildJsonData(entity.getData(), dto.data(), dto.funcion(), dto.nivel(), result.componenteEnum());
+        String jsonDataUpdate = buildJsonData(
+                entity.getData(),
+                dto.data(),
+                dto.funcion(),
+                dto.nivel(),
+                result.idGrupo(),
+                result.allowGrupo(),
+                result.componenteEnum()
+        );
         entity.setData(jsonDataUpdate);
 
         entity.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
@@ -665,94 +762,49 @@ public class ProyectosServiceImpl implements ProyectosService {
             if (compEnum.isRequiereNivel() && !StringUtils.hasText(dto.nivel())) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "El nivel académico es obligatorio para este tipo de actividad");
             }
-            if (compEnum.isRequiereHorario()) {
-                validateScheduleHours(dto, existingEntity);
-            }
         }
 
-        return new ParticipantValidationResult(proyecto, compEnum);
+        boolean allowGrupo = proyecto.getIdMateriaParticular() != null;
+        Long effectiveIdGrupo = resolveAndValidateParticipantGroup(proyecto, dto, allowGrupo);
+
+        return new ParticipantValidationResult(proyecto, compEnum, effectiveIdGrupo, allowGrupo);
     }
 
-    private void validateScheduleHours(PersonaProyectoFormularioDTO dto, PersonaProyectoEntity existingEntity) {
-        if (!StringUtils.hasText(dto.horas())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Las horas de dedicación son obligatorias");
+    private Long resolveAndValidateParticipantGroup(
+            ProyectosEntity proyecto,
+            PersonaProyectoFormularioDTO dto,
+            boolean allowGrupo
+    ) {
+        Long effectiveIdGrupo = dto.idGrupo() != null
+                ? dto.idGrupo()
+                : PersonaProyectoMapper.extractIdGrupo(dto.data());
+
+        if (effectiveIdGrupo == null) {
+            return null;
         }
-
-        double assignedHours;
-        try {
-            assignedHours = Double.parseDouble(dto.horas().trim());
-        } catch (NumberFormatException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Las horas deben ser un número válido");
-        }
-
-        String dataJson = StringUtils.hasText(dto.data())
-                ? dto.data().trim()
-                : (existingEntity != null ? existingEntity.getData() : null);
-
-        if (!StringUtils.hasText(dataJson)) {
+        if (!allowGrupo) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
-                    "Debe configurar el horario semanal para este tipo de actividad y debe sumar las " + formatHours(assignedHours) + " horas asignadas"
+                    "El proyecto no tiene una materia particular asociada para relacionar un grupo"
             );
         }
 
-        try {
-            JsonNode root = OBJECT_MAPPER.readTree(dataJson);
-            JsonNode horarioNode = root.get("horario");
-            if (horarioNode == null || !horarioNode.isArray() || horarioNode.isEmpty()) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "Debe configurar el horario semanal para este tipo de actividad y debe sumar las " + formatHours(assignedHours) + " horas asignadas"
-                );
-            }
-
-            int totalMinutes = 0;
-            for (JsonNode slot : horarioNode) {
-                String inicio = slot.hasNonNull("horaInicio") ? slot.get("horaInicio").asText().trim() : null;
-                String fin = slot.hasNonNull("horaFin") ? slot.get("horaFin").asText().trim() : null;
-                if (!StringUtils.hasText(inicio) || !StringUtils.hasText(fin)) {
-                    continue;
-                }
-                int diff = calculateSlotMinutes(inicio, fin);
-                if (diff > 0) {
-                    totalMinutes += diff;
-                }
-            }
-
-            double totalHours = totalMinutes / 60.0;
-            if (Math.abs(totalHours - assignedHours) >= 0.01) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "Las horas del horario semanal (" + formatHours(totalHours) + " hrs) deben ser iguales a las horas asignadas (" + formatHours(assignedHours) + " hrs)"
-                );
-            }
-        } catch (ApiException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Formato de horario semanal inválido");
+        MateriaParticularEntity materiaParticular = materiaParticularRepository
+                .findById(proyecto.getIdMateriaParticular())
+                .orElse(null);
+        if (materiaParticular == null || !StringUtils.hasText(materiaParticular.getCodigoMateria())) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La materia particular asociada al proyecto no tiene código de materia configurado"
+            );
         }
-    }
-
-    private int calculateSlotMinutes(String inicio, String fin) {
-        try {
-            String[] parts1 = inicio.split(":");
-            String[] parts2 = fin.split(":");
-            int h1 = Integer.parseInt(parts1[0].trim());
-            int m1 = parts1.length > 1 ? Integer.parseInt(parts1[1].trim()) : 0;
-            int h2 = Integer.parseInt(parts2[0].trim());
-            int m2 = parts2.length > 1 ? Integer.parseInt(parts2[1].trim()) : 0;
-            int diff = (h2 * 60 + m2) - (h1 * 60 + m1);
-            return Math.max(diff, 0);
-        } catch (Exception e) {
-            return 0;
+        if (grupoRepository.countByIdAndCodigoMateria(effectiveIdGrupo, materiaParticular.getCodigoMateria().trim()) == 0) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El grupo seleccionado no existe o no pertenece a la materia particular del proyecto"
+            );
         }
-    }
-
-    private String formatHours(double hours) {
-        if (Math.abs(hours - Math.round(hours)) < 0.001) {
-            return String.valueOf((long) Math.round(hours));
-        }
-        return String.format(java.util.Locale.US, "%.1f", hours);
+        return effectiveIdGrupo;
     }
 
     private void mapDtoToEntity(ProyectosFormularioDTO dto, ProyectosEntity entity) {
@@ -775,6 +827,8 @@ public class ProyectosServiceImpl implements ProyectosService {
             String incomingData,
             String funcion,
             String nivel,
+            Long idGrupo,
+            boolean allowGrupo,
             TipoActividadComponenteEnum compEnum
     ) {
         Map<String, Object> map = new LinkedHashMap<>();
@@ -797,27 +851,33 @@ public class ProyectosServiceImpl implements ProyectosService {
             try {
                 Map<String, Object> incomingMap = OBJECT_MAPPER.readValue(incomingData.trim(), new TypeReference<Map<String, Object>>() {});
                 if (incomingMap != null) {
-                    if (!incomingMap.containsKey("horario")) {
-                        map.remove("horario");
+                    if (!incomingMap.containsKey(PersonaProyectoMapper.FIELD_HORARIO)) {
+                        map.remove(PersonaProyectoMapper.FIELD_HORARIO);
                     }
                     map.putAll(incomingMap);
                 }
             } catch (Exception ignored) {
             }
         } else {
-            map.remove("horario");
+            map.remove(PersonaProyectoMapper.FIELD_HORARIO);
         }
 
         if (allowFuncion && StringUtils.hasText(funcion)) {
-            map.put("funcion", funcion.trim());
+            map.put(PersonaProyectoMapper.FIELD_FUNCION, funcion.trim());
         } else {
-            map.remove("funcion");
+            map.remove(PersonaProyectoMapper.FIELD_FUNCION);
         }
 
         if (allowNivel && StringUtils.hasText(nivel)) {
-            map.put("nivel", nivel.trim());
+            map.put(PersonaProyectoMapper.FIELD_NIVEL, nivel.trim());
         } else {
-            map.remove("nivel");
+            map.remove(PersonaProyectoMapper.FIELD_NIVEL);
+        }
+
+        if (allowGrupo && idGrupo != null) {
+            map.put(PersonaProyectoMapper.FIELD_ID_GRUPO, idGrupo);
+        } else {
+            map.remove(PersonaProyectoMapper.FIELD_ID_GRUPO);
         }
 
         if (map.isEmpty()) {

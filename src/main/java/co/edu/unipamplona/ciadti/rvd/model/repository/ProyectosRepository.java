@@ -34,6 +34,12 @@ public interface ProyectosRepository extends JpaRepository<ProyectosEntity, Long
                 COALESCE(UNID_AREA.UNID_NOMBRE, 'Coordinación ' || PROY.COOR_ID) AS nombreCoordinacion,
                 PROY.PROY_IDPROYECTO AS idProyectoPadre,
                 PROY.MAPA_ID AS idMateriaTdg,
+                MAPA.MATE_CODIGOMATERIA AS codigoMateriaParticular,
+                MATE_MAPA.MATE_NOMBRE AS nombreMateriaParticular,
+                MAPA.PROG_ID AS idProgramaMateriaParticular,
+                PROG_MAPA.PROG_CODIGOPROGRAMA AS codigoProgramaMateriaParticular,
+                PROG_MAPA.PROG_NOMBRE AS nombreProgramaMateriaParticular,
+                MAPA.MAPA_TIPOMATERIA AS tipoMateriaParticular,
                 PROY.PRGR_ID AS idProyectoGrupo,
                 PRGR.PRGR_NOMBRE AS nombreProyectoGrupo,
                 PROY.PROY_CODIGO AS codigo,
@@ -54,6 +60,12 @@ public interface ProyectosRepository extends JpaRepository<ProyectosEntity, Long
                 ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
             LEFT JOIN RVDIES.PROYECTOGRUPO PRGR
                 ON PRGR.PRGR_ID = PROY.PRGR_ID
+            LEFT JOIN RVDIES.MATERIAPARTICULAR MAPA
+                ON MAPA.MAPA_ID = PROY.MAPA_ID
+            LEFT JOIN ACADEMICO.MATERIA MATE_MAPA
+                ON MATE_MAPA.MATE_CODIGOMATERIA = MAPA.MATE_CODIGOMATERIA
+            LEFT JOIN ACADEMICO.PROGRAMA PROG_MAPA
+                ON PROG_MAPA.PROG_ID = MAPA.PROG_ID
             LEFT JOIN (
                 SELECT PROY_ID, COUNT(1) AS totalDocentes
                 FROM RVDIES.PERSONAPROYECTO
@@ -78,6 +90,12 @@ public interface ProyectosRepository extends JpaRepository<ProyectosEntity, Long
                 COALESCE(UNID_AREA.UNID_NOMBRE, 'Coordinación ' || PROY.COOR_ID) AS nombreCoordinacion,
                 PROY.PROY_IDPROYECTO AS idProyectoPadre,
                 PROY.MAPA_ID AS idMateriaTdg,
+                MAPA.MATE_CODIGOMATERIA AS codigoMateriaParticular,
+                MATE_MAPA.MATE_NOMBRE AS nombreMateriaParticular,
+                MAPA.PROG_ID AS idProgramaMateriaParticular,
+                PROG_MAPA.PROG_CODIGOPROGRAMA AS codigoProgramaMateriaParticular,
+                PROG_MAPA.PROG_NOMBRE AS nombreProgramaMateriaParticular,
+                MAPA.MAPA_TIPOMATERIA AS tipoMateriaParticular,
                 PROY.PRGR_ID AS idProyectoGrupo,
                 PRGR.PRGR_NOMBRE AS nombreProyectoGrupo,
                 PROY.PROY_CODIGO AS codigo,
@@ -98,6 +116,12 @@ public interface ProyectosRepository extends JpaRepository<ProyectosEntity, Long
                 ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
             LEFT JOIN RVDIES.PROYECTOGRUPO PRGR
                 ON PRGR.PRGR_ID = PROY.PRGR_ID
+            LEFT JOIN RVDIES.MATERIAPARTICULAR MAPA
+                ON MAPA.MAPA_ID = PROY.MAPA_ID
+            LEFT JOIN ACADEMICO.MATERIA MATE_MAPA
+                ON MATE_MAPA.MATE_CODIGOMATERIA = MAPA.MATE_CODIGOMATERIA
+            LEFT JOIN ACADEMICO.PROGRAMA PROG_MAPA
+                ON PROG_MAPA.PROG_ID = MAPA.PROG_ID
             LEFT JOIN (
                 SELECT PROY_ID, COUNT(1) AS totalDocentes
                 FROM RVDIES.PERSONAPROYECTO
@@ -129,6 +153,12 @@ public interface ProyectosRepository extends JpaRepository<ProyectosEntity, Long
                 COALESCE(UNID_AREA.UNID_NOMBRE, 'Coordinación ' || PROY.COOR_ID) AS nombreCoordinacion,
                 PROY.PROY_IDPROYECTO AS idProyectoPadre,
                 PROY.MAPA_ID AS idMateriaTdg,
+                MAPA.MATE_CODIGOMATERIA AS codigoMateriaParticular,
+                MATE_MAPA.MATE_NOMBRE AS nombreMateriaParticular,
+                MAPA.PROG_ID AS idProgramaMateriaParticular,
+                PROG_MAPA.PROG_CODIGOPROGRAMA AS codigoProgramaMateriaParticular,
+                PROG_MAPA.PROG_NOMBRE AS nombreProgramaMateriaParticular,
+                MAPA.MAPA_TIPOMATERIA AS tipoMateriaParticular,
                 PROY.PRGR_ID AS idProyectoGrupo,
                 PRGR.PRGR_NOMBRE AS nombreProyectoGrupo,
                 PROY.PROY_CODIGO AS codigo,
@@ -149,6 +179,12 @@ public interface ProyectosRepository extends JpaRepository<ProyectosEntity, Long
                 ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
             LEFT JOIN RVDIES.PROYECTOGRUPO PRGR
                 ON PRGR.PRGR_ID = PROY.PRGR_ID
+            LEFT JOIN RVDIES.MATERIAPARTICULAR MAPA
+                ON MAPA.MAPA_ID = PROY.MAPA_ID
+            LEFT JOIN ACADEMICO.MATERIA MATE_MAPA
+                ON MATE_MAPA.MATE_CODIGOMATERIA = MAPA.MATE_CODIGOMATERIA
+            LEFT JOIN ACADEMICO.PROGRAMA PROG_MAPA
+                ON PROG_MAPA.PROG_ID = MAPA.PROG_ID
             LEFT JOIN (
                 SELECT PROY_ID, COUNT(1) AS totalDocentes
                 FROM RVDIES.PERSONAPROYECTO

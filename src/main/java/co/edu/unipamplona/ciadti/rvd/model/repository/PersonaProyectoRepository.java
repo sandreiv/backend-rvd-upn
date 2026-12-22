@@ -209,6 +209,7 @@ public interface PersonaProyectoRepository
                 CECO.CECO_CODIGO AS centroCostoCodigo,
                 PEPR.PROG_ID AS idPrograma,
                 PROG.PROG_NOMBRE AS programaNombre,
+                PROG.PROG_CODIGOPROGRAMA AS programaCodigo,
                 TO_CHAR(PEPR.PEPR_DATA) AS data,
                 '1' AS estado,
                 '1' AS esActivo
