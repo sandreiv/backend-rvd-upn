@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -37,6 +38,21 @@ public class TipoVinculacionController {
 
     private final TipoVinculacionService tipoVinculacionService;
 
+    // Con alias en la columna porque el ordenado usa projection
+    private String resolveSortColumn(String sortBy) {
+        return switch (sortBy) {
+            case "id" -> "id";
+            case "clasificacionDocente" -> "idClasificacionDocente";
+            case "dedicacionDocente" -> "idDedicacionDocente";
+            case "tipoContrato" -> "tipoContrato";
+            case "formaPago" -> "formaPago";
+            case "tipoHoras" -> "tipoHoras";
+            case "esPlanta" -> "esPlanta";
+            case "esMedioTiempo" -> "esMedioTiempo";
+            default -> "clasificacionDocente";
+        };
+    }
+
 
     /*
      * LISTAR TIPOS DE VINCULACION
@@ -54,9 +70,16 @@ public class TipoVinculacionController {
     @Operation(summary = "Lista los tipos de vinculación registrados mediante paginación")
     @GetMapping("/list-paginated")
     public ResponseEntity<PageResponseDTO<TipoVinculacionDTO>> listLinkageTypesPaginated(
-        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "id") String sortBy,
+        @RequestParam(defaultValue = "ASC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
+        );
         return ResponseEntity.ok(tipoVinculacionService.listActivePaginated(pageable));
     }
 

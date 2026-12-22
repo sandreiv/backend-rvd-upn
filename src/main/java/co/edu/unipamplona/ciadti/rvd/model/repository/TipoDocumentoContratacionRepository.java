@@ -15,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoDocumentoContratacionEntity;
 
@@ -32,13 +33,30 @@ public interface TipoDocumentoContratacionRepository extends JpaRepository<TipoD
     @Query(value = """
             SELECT TIDC.*
             FROM RVDIES.TIPODOCUMENTOCONTRATACION TIDC
-            ORDER BY TIDC.TIDC_NOMBRE ASC
         """,
         countQuery = """
             SELECT COUNT(*)
             FROM RVDIES.TIPODOCUMENTOCONTRATACION TIDC
         """, nativeQuery = true)
     Page<TipoDocumentoContratacionEntity> findAllDocumentTypesPaginated(Pageable pageable);
+
+    @Query(value = """
+            SELECT TIDC.*
+            FROM RVDIES.TIPODOCUMENTOCONTRATACION TIDC
+            WHERE (
+                UPPER(TIDC.TIDC_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(TIDC.TIDC_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+            )
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.TIPODOCUMENTOCONTRATACION TIDC
+            WHERE (
+                UPPER(TIDC.TIDC_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(TIDC.TIDC_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+            )
+        """, nativeQuery = true)
+    Page<TipoDocumentoContratacionEntity> findAllDocumentTypesPaginatedWithText(@Param("texto") String texto, Pageable pageable);
 
     @Query(value = """
             SELECT TIDC.*

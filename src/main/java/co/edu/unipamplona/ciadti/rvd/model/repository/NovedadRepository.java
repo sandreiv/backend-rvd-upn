@@ -38,7 +38,6 @@ public interface NovedadRepository
             SELECT
                 NOVE.*
             FROM RVDIES.NOVEDADES NOVE
-            ORDER BY NOVE.NOVE_TIPO ASC
         """,
         countQuery = """
             SELECT COUNT(*)

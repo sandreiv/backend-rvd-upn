@@ -51,7 +51,6 @@ public interface PuntosVigenciaRepository
             SELECT
                 PUVI.*
             FROM RVDIES.PUNTOSVIGENCIA PUVI
-            ORDER BY PUVI.PUVI_ANIO DESC
         """,
         countQuery = """
             SELECT COUNT(*)

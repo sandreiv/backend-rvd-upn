@@ -103,11 +103,6 @@ public interface RestriccionActividadesRepository
                 ON DE.DEDO_ID = TIVI.DEDO_ID
             INNER JOIN RVDIES.TIPOACTIVIDADES TIAC
                 ON TIAC.TIAC_ID = REAC.TIAC_ID
-            ORDER BY
-                CL.CLDO_DESCRIPCION,
-                DE.DEDO_DESCRIPCION,
-                TIAC.TIAC_NOMBRE,
-                REAC.REAC_ID
         """,
         countQuery = """
             SELECT COUNT(*)

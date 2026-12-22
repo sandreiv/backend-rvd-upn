@@ -13,6 +13,7 @@ import java.util.List;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -42,6 +43,18 @@ public class ProyectoGrupoController {
 
     private final ProyectoGrupoService proyectoGrupoService;
 
+    // Con alias en la columna porque el ordenado usa projection
+    private String resolveSortColumn(String sortBy) {
+        return switch (sortBy) {
+            case "id" -> "id";
+            case "nombre" -> "nombre";
+            case "descripcion" -> "descripcion";
+            case "convocatorias" -> "totalConvocatorias";
+            case "estado" -> "estado";
+            default -> "id";
+        };
+    }
+
     @Operation(summary = "Lista todos los grupos de proyectos", description = "Lista los grupos de proyectos con sus convocatorias asociadas")
     @GetMapping({"", "/list"})
     public ResponseEntity<List<ProyectoGrupoListaDTO>> listProjectGroups() {
@@ -51,9 +64,16 @@ public class ProyectoGrupoController {
     @Operation(summary = "Lista todos los grupos de proyectos mediante paginación", description = "Lista los grupos de proyectos con sus convocatorias asociadas mediante paginación")
     @GetMapping("/list-paginated")
     public ResponseEntity<PageResponseDTO<ProyectoGrupoListaDTO>> listProjectGroupsPaginated(
-        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "id") String sortBy,
+        @RequestParam(defaultValue = "ASC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
+        );
         return ResponseEntity.ok(proyectoGrupoService.listProjectGroupsPaginated(pageable));
     }
 

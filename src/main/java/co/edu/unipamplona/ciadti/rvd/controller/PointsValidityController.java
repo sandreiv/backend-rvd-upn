@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,6 +35,14 @@ public class PointsValidityController {
     private final PuntosVigenciaAdministracionService
             service;
 
+    private String resolveSortColumn(String sortBy) {
+        return switch (sortBy) {
+            case "anio" -> "PUVI_ANIO";
+            case "valorPunto" -> "PUVI_VALORPUNTO";
+            default -> "PUVI_ANIO";
+        };
+    }
+
     @Operation(
         summary = "Lista puntos por vigencia"
     )
@@ -51,9 +60,16 @@ public class PointsValidityController {
     )
     @GetMapping("/list-paginated")
     public ResponseEntity<PageResponseDTO<PuntosVigenciaListadoDTO>> listPaginated(
-        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "valorPunto") String sortBy,
+        @RequestParam(defaultValue = "DESC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
+        );
         return ResponseEntity.ok(service.listPointsValidityPaginated(pageable));
     }
 

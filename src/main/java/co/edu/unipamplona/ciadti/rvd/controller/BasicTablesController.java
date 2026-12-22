@@ -20,6 +20,7 @@ import java.util.List;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -68,6 +69,43 @@ public class BasicTablesController {
     private final RestriccionActividadAdministracionService
             restriccionActividadAdministracionService;
 
+    private String resolveSortColumnNovedades(String sortBy) {
+        return switch (sortBy) {
+            case "tipo" -> "NOVE_TIPO";
+            case "descripcion" -> "NOVE_DESCRIPCION";
+            default -> "NOVE_TIPO";
+        };
+    }
+
+    private Sort resolveSortRestriccionActividades(String sortBy, String sortDirection) {
+        Sort.Direction direction = Sort.Direction.fromString(sortDirection);
+
+        return switch (sortBy) {
+            case "tipoVinculacion" -> Sort.by(direction, "tipoVinculacion");
+            case "tipoActividad" -> Sort.by(direction, "tipoActividad");
+            default -> Sort.by(
+                Sort.Order.asc("tipoVinculacion"),
+                Sort.Order.asc("tipoActividad"),
+                Sort.Order.asc("id")
+            );
+        };
+    }
+
+    private Sort resolveSortVinculacionActividades(String sortBy, String sortDirection) {
+        Sort.Direction direction = Sort.Direction.fromString(sortDirection);
+
+        return switch (sortBy) {
+            case "tipoVinculacion" -> Sort.by(direction, "tipoVinculacion");
+            case "tipoActividad" -> Sort.by(direction, "tipoActividad");
+            case "estado" -> Sort.by(direction, "estado");
+            default -> Sort.by(
+                Sort.Order.asc("tipoVinculacion"),
+                Sort.Order.asc("tipoActividad"),
+                Sort.Order.asc("id")
+            );
+        };
+    }
+
     // =====================================================================
     // NOVEDADES (RVDIES.NOVEDADES)
     // =====================================================================
@@ -89,9 +127,16 @@ public class BasicTablesController {
     )
     @GetMapping("/novedades/list-paginated")
     public ResponseEntity<PageResponseDTO<NovedadListadoDTO>> listNovedadesPaginated(
-        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "tipo") String sortBy,
+        @RequestParam(defaultValue = "ASC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumnNovedades(sortBy))
+        );
         return ResponseEntity.ok(novedadAdministracionService.listNovedadesPaginated(pageable));
     }
 
@@ -166,9 +211,16 @@ public class BasicTablesController {
     )
     @GetMapping("/vinculacion-actividades/list-paginated")
     public ResponseEntity<PageResponseDTO<VinculacionActividadListadoDTO>> listVinculacionActividadesPaginated(
-        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam String sortBy,
+        @RequestParam(defaultValue = "ASC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            resolveSortVinculacionActividades(sortBy, sortDirection)
+        );
         return ResponseEntity.ok(vinculacionActividadAdministracionService.listVinculacionActividadesPaginated(pageable));
     }
 
@@ -271,9 +323,16 @@ public class BasicTablesController {
     )
     @GetMapping("/restricciones-actividades/list-paginated")
     public ResponseEntity<PageResponseDTO<RestriccionActividadAdministracionListadoDTO>> listRestriccionesPaginated(
-        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam String sortBy,
+        @RequestParam(defaultValue = "ASC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            resolveSortRestriccionActividades(sortBy, sortDirection)
+        );
         return ResponseEntity.ok(restriccionActividadAdministracionService.listRestriccionesPaginated(pageable));
     }
 

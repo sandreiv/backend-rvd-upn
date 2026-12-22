@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -37,6 +38,17 @@ public class MateriaParticularController {
 
     private final MateriaParticularService materiaParticularService;
 
+    // Con alias en la columna porque el ordenado usa projection
+    private String resolveSortColumn(String sortBy) {
+        return switch (sortBy) {
+            case "id" -> "id";
+            case "materia" -> "nombreMateria";
+            case "programa" -> "nombrePrograma";
+            case "tipoMateria" -> "tipoMateria";
+            default -> "id";
+        };
+    }
+
 
     @Operation(
             summary = "Lista todas las materias particulares"
@@ -57,9 +69,16 @@ public class MateriaParticularController {
     )
     @GetMapping("/list-paginated")
     public ResponseEntity<PageResponseDTO<MateriaParticularAdministracionDTO>> listSubjectsPaginated(
-        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "id") String sortBy,
+        @RequestParam(defaultValue = "ASC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
+        );
         return ResponseEntity.ok(materiaParticularService.listSubjectsPaginated(pageable));
     }
 

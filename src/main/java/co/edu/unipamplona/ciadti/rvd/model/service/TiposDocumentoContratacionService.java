@@ -21,7 +21,7 @@ public interface TiposDocumentoContratacionService {
 
     List<TiposDocumentoContratacionListadoDTO> listDocumentTypes();
 
-    PageResponseDTO<TiposDocumentoContratacionListadoDTO> listDocumentTypesPaginated(Pageable pageable);
+    PageResponseDTO<TiposDocumentoContratacionListadoDTO> listDocumentTypesPaginated(Pageable pageable, String searchTerm);
 
     void saveDocumentType(TiposDocumentoContratacionFormularioDTO dto);
 

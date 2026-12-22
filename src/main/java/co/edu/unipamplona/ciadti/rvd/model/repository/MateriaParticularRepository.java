@@ -53,7 +53,6 @@ public interface MateriaParticularRepository
                 ON MATE.MATE_CODIGOMATERIA = MAPA.MATE_CODIGOMATERIA
             LEFT JOIN ACADEMICO.PROGRAMA PROG
                 ON PROG.PROG_ID = MAPA.PROG_ID
-            ORDER BY MAPA.MAPA_ID ASC
         """,
         countQuery = """
             SELECT COUNT(*)
