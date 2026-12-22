@@ -156,17 +156,39 @@ public class EstadosServiceImpl implements EstadosService {
     public PageResponseDTO<EstadoDTO> listStatesPaginated(Pageable pageable) {
 
         Page<EstadosEntity> result = estadosRepository.findAll(pageable);
-
-        Map<Long, EstadosEntity> estadosPorId = result.getContent()
-            .stream()
-            .collect(
-                Collectors.toMap(
-                    EstadosEntity::getId,
-                    Function.identity()
-                )
+        if (result.isEmpty()) {
+            return new PageResponseDTO<>(
+                List.of(),
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalElements(),
+                result.getTotalPages(),
+                result.isFirst(),
+                result.isLast()
             );
+        }
 
-        List<EstadoSiguienteEntity> relaciones = estadoSiguienteRepository.findAllByOrderByIdAsc();
+        Set<Long> idsOrigen = result.getContent()
+            .stream()
+            .map(EstadosEntity::getId)
+            .collect(Collectors.toSet());
+        
+        List<EstadoSiguienteEntity> relaciones = estadoSiguienteRepository.findAllByIdEstadoOrigenInOrderByIdAsc(idsOrigen);
+
+        Set<Long> idsDestino = relaciones
+            .stream()
+            .map(EstadoSiguienteEntity::getIdEstadoDestino)
+            .collect(Collectors.toSet());
+
+        Map<Long, EstadosEntity> estadosPorId =
+            estadosRepository.findAllById(idsDestino)
+                .stream()
+                .collect(
+                    Collectors.toMap(
+                        EstadosEntity::getId,
+                        Function.identity()
+                    )
+                );
 
         Map<Long, List<EstadoSiguienteDTO>> estadosSiguientesPorOrigen = new HashMap<>();
 
@@ -175,18 +197,10 @@ public class EstadosServiceImpl implements EstadosService {
         for (EstadoSiguienteEntity relacion : relaciones) {
 
             Long idOrigen = relacion.getIdEstadoOrigen();
-
             Long idDestino = relacion.getIdEstadoDestino();
 
-            if (!estadosPorId.containsKey(idOrigen)) {
-
-                continue;
-            }
-
             EstadosEntity destino = estadosPorId.get(idDestino);
-
             if (destino == null) {
-
                 continue;
             }
 
@@ -197,15 +211,13 @@ public class EstadosServiceImpl implements EstadosService {
                 );
 
             if (!destinosRegistrados.add(idDestino)) {
-
                 continue;
             }
 
-            EstadoSiguienteDTO estadoSiguiente =
-                new EstadoSiguienteDTO(
-                    destino.getId(),
-                    destino.getNombre()
-                );
+            EstadoSiguienteDTO estadoSiguiente = new EstadoSiguienteDTO(
+                destino.getId(),
+                destino.getNombre()
+            );
 
             estadosSiguientesPorOrigen
                 .computeIfAbsent(

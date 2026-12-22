@@ -1,6 +1,7 @@
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -14,6 +15,8 @@ public interface EstadoSiguienteRepository
     );
 
     List<EstadoSiguienteEntity> findAllByOrderByIdAsc();
+
+    List<EstadoSiguienteEntity> findAllByIdEstadoOrigenInOrderByIdAsc(Set<Long> idsOrigen);
 
     boolean existsByIdEstadoOrigenAndIdEstadoDestino(
             Long idEstadoOrigen,
