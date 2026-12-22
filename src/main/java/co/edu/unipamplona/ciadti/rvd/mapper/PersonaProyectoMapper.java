@@ -46,7 +46,8 @@ public interface PersonaProyectoMapper {
     String FIELD_NIVEL = "nivel";
     String FIELD_HORARIO = "horario";
     String FIELD_ID_GRUPO = "idGrupo";
-    String GROUP_LABEL_SEPARATOR = " · ";
+    String GROUP_LABEL_SEPARATOR = " | ";
+    String PERIOD_LABEL_PREFIX = "Periodo ";
     String PERIOD_SEPARATOR = "-";
 
     ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -225,6 +226,10 @@ public interface PersonaProyectoMapper {
         if (periodo != null) {
             parts.add(periodo);
         }
+        String tipoPeriodo = grupo.getTipoPeriodo();
+        if (tipoPeriodo != null && !tipoPeriodo.isBlank()) {
+            parts.add(tipoPeriodo.trim());
+        }
         String unidadRegional = grupo.getNombreUnidadRegional();
         if (unidadRegional != null && !unidadRegional.isBlank()) {
             parts.add(unidadRegional.trim());
@@ -238,9 +243,9 @@ public interface PersonaProyectoMapper {
         }
         String cleanPeriodo = periodo != null ? periodo.trim() : null;
         if (cleanPeriodo != null && !cleanPeriodo.isEmpty()) {
-            return anio + PERIOD_SEPARATOR + cleanPeriodo;
+            return PERIOD_LABEL_PREFIX + anio + PERIOD_SEPARATOR + cleanPeriodo;
         }
-        return String.valueOf(anio);
+        return PERIOD_LABEL_PREFIX + anio;
     }
 
     static Long extractIdGrupo(String data) {

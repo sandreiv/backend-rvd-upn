@@ -11,4 +11,6 @@ public interface DetalleCargaHorarioResumenProjection {
     Clob getData();
 
     String getComponenteTipoActividad();
+
+    String getAplicaProyectosTipoActividad();
 }

@@ -43,11 +43,15 @@ public interface GrupoRepository extends JpaRepository<GrupoEntity, Long> {
                 PEUN.PEUN_ANO AS anio,
                 PEUN.PEUN_PERIODO AS periodo,
                 PEUN.PEUN_CODIGOPERIODO AS codigoPeriodo,
+                TPPA.TPPA_ID AS idTipoPeriodo,
+                TPPA.TPPA_DESCRIPCION AS tipoPeriodo,
                 UNID.UNID_ID AS idUnidadRegional,
                 UNID.UNID_NOMBRE AS nombreUnidadRegional
             FROM ACADEMICO.GRUPO GRUP
             INNER JOIN ACADEMICO.PERIODOUNIVERSIDAD PEUN
                 ON PEUN.PEUN_ID = GRUP.PEUN_ID
+            LEFT JOIN ACADEMICO.TIPOPERIODOACADEMICO TPPA
+                ON TPPA.TPPA_ID = PEUN.TPPA_ID
             LEFT JOIN ACADEMICO.UNIDAD UNID
                 ON UNID.UNID_ID = GRUP.UNID_IDREGIONAL
             WHERE GRUP.MATE_CODIGOMATERIA = :codigoMateria
@@ -76,11 +80,15 @@ public interface GrupoRepository extends JpaRepository<GrupoEntity, Long> {
                 PEUN.PEUN_ANO AS anio,
                 PEUN.PEUN_PERIODO AS periodo,
                 PEUN.PEUN_CODIGOPERIODO AS codigoPeriodo,
+                TPPA.TPPA_ID AS idTipoPeriodo,
+                TPPA.TPPA_DESCRIPCION AS tipoPeriodo,
                 UNID.UNID_ID AS idUnidadRegional,
                 UNID.UNID_NOMBRE AS nombreUnidadRegional
             FROM ACADEMICO.GRUPO GRUP
             INNER JOIN ACADEMICO.PERIODOUNIVERSIDAD PEUN
                 ON PEUN.PEUN_ID = GRUP.PEUN_ID
+            LEFT JOIN ACADEMICO.TIPOPERIODOACADEMICO TPPA
+                ON TPPA.TPPA_ID = PEUN.TPPA_ID
             LEFT JOIN ACADEMICO.UNIDAD UNID
                 ON UNID.UNID_ID = GRUP.UNID_IDREGIONAL
             WHERE GRUP.MATE_CODIGOMATERIA = :codigoMateria
@@ -117,11 +125,15 @@ public interface GrupoRepository extends JpaRepository<GrupoEntity, Long> {
                 PEUN.PEUN_ANO AS anio,
                 PEUN.PEUN_PERIODO AS periodo,
                 PEUN.PEUN_CODIGOPERIODO AS codigoPeriodo,
+                TPPA.TPPA_ID AS idTipoPeriodo,
+                TPPA.TPPA_DESCRIPCION AS tipoPeriodo,
                 UNID.UNID_ID AS idUnidadRegional,
                 UNID.UNID_NOMBRE AS nombreUnidadRegional
             FROM ACADEMICO.GRUPO GRUP
             INNER JOIN ACADEMICO.PERIODOUNIVERSIDAD PEUN
                 ON PEUN.PEUN_ID = GRUP.PEUN_ID
+            LEFT JOIN ACADEMICO.TIPOPERIODOACADEMICO TPPA
+                ON TPPA.TPPA_ID = PEUN.TPPA_ID
             LEFT JOIN ACADEMICO.UNIDAD UNID
                 ON UNID.UNID_ID = GRUP.UNID_IDREGIONAL
             WHERE GRUP.MATE_CODIGOMATERIA = :codigoMateria
@@ -153,11 +165,15 @@ public interface GrupoRepository extends JpaRepository<GrupoEntity, Long> {
                 PEUN.PEUN_ANO AS anio,
                 PEUN.PEUN_PERIODO AS periodo,
                 PEUN.PEUN_CODIGOPERIODO AS codigoPeriodo,
+                TPPA.TPPA_ID AS idTipoPeriodo,
+                TPPA.TPPA_DESCRIPCION AS tipoPeriodo,
                 UNID.UNID_ID AS idUnidadRegional,
                 UNID.UNID_NOMBRE AS nombreUnidadRegional
             FROM ACADEMICO.GRUPO GRUP
             INNER JOIN ACADEMICO.PERIODOUNIVERSIDAD PEUN
                 ON PEUN.PEUN_ID = GRUP.PEUN_ID
+            LEFT JOIN ACADEMICO.TIPOPERIODOACADEMICO TPPA
+                ON TPPA.TPPA_ID = PEUN.TPPA_ID
             LEFT JOIN ACADEMICO.UNIDAD UNID
                 ON UNID.UNID_ID = GRUP.UNID_IDREGIONAL
             WHERE GRUP.MATE_CODIGOMATERIA = :codigoMateria
@@ -178,11 +194,15 @@ public interface GrupoRepository extends JpaRepository<GrupoEntity, Long> {
                 PEUN.PEUN_ANO AS anio,
                 PEUN.PEUN_PERIODO AS periodo,
                 PEUN.PEUN_CODIGOPERIODO AS codigoPeriodo,
+                TPPA.TPPA_ID AS idTipoPeriodo,
+                TPPA.TPPA_DESCRIPCION AS tipoPeriodo,
                 UNID.UNID_ID AS idUnidadRegional,
                 UNID.UNID_NOMBRE AS nombreUnidadRegional
             FROM ACADEMICO.GRUPO GRUP
             LEFT JOIN ACADEMICO.PERIODOUNIVERSIDAD PEUN
                 ON PEUN.PEUN_ID = GRUP.PEUN_ID
+            LEFT JOIN ACADEMICO.TIPOPERIODOACADEMICO TPPA
+                ON TPPA.TPPA_ID = PEUN.TPPA_ID
             LEFT JOIN ACADEMICO.UNIDAD UNID
                 ON UNID.UNID_ID = GRUP.UNID_IDREGIONAL
             WHERE GRUP.GRUP_ID IN (:ids)

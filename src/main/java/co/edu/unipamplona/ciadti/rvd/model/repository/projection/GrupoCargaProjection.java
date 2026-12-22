@@ -25,6 +25,10 @@ public interface GrupoCargaProjection {
 
     String getCodigoPeriodo();
 
+    Long getIdTipoPeriodo();
+
+    String getTipoPeriodo();
+
     Long getIdUnidadRegional();
 
     String getNombreUnidadRegional();

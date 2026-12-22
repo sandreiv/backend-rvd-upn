@@ -38,7 +38,9 @@ public interface GrupoCargaMapper {
                         projection.getIdPeriodoUniversidad(),
                         projection.getAnio(),
                         projection.getPeriodo(),
-                        projection.getCodigoPeriodo());
+                        projection.getCodigoPeriodo(),
+                        projection.getIdTipoPeriodo(),
+                        projection.getTipoPeriodo());
         UnidadDTO unidadRegional = projection.getIdUnidadRegional() == null
                 && projection.getNombreUnidadRegional() == null
                 ? null

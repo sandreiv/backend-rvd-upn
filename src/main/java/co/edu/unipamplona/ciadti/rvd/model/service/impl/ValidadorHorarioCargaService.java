@@ -30,6 +30,7 @@ public class ValidadorHorarioCargaService {
 
     public static final String MSG_GRUPO_SIN_HORARIO = "El grupo seleccionado no tiene horarios registrados en Académico. Puedes asignarlo, pero no se validará cruce de horario.";
     private static final String COMPONENTE_APOYO = "APOYO";
+    private static final String APLICA_PROYECTOS_ACTIVO = "1";
 
     private final ClaseSemanalRepository claseSemanalRepository;
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
@@ -190,17 +191,17 @@ public class ValidadorHorarioCargaService {
                 idsTipoActividad.add(detalle.idTipoActividad());
             }
         }
-        Set<Long> idsActividadApoyo = new LinkedHashSet<>();
+        Set<Long> idsActividadesExcluidas = new LinkedHashSet<>();
         if (!idsTipoActividad.isEmpty()) {
             for (TipoActividadesEntity tipo : tipoActividadesRepository.findAllById(idsTipoActividad)) {
-                if (esComponenteApoyo(tipo.getComponente())) {
-                    idsActividadApoyo.add(tipo.getId());
+                if (esActividadExcluidaDeCruce(tipo.getComponente(), tipo.getAplicaProyectos())) {
+                    idsActividadesExcluidas.add(tipo.getId());
                 }
             }
         }
         List<SeleccionHorario> result = new ArrayList<>();
         for (DetalleCargaDocenteFormularioDTO detalle : detalles) {
-            if (detalle == null || idsActividadApoyo.contains(detalle.idTipoActividad())) {
+            if (detalle == null || idsActividadesExcluidas.contains(detalle.idTipoActividad())) {
                 continue;
             }
             List<Long> idsClase = DetalleCargaDataUtils.extractIdsClaseSemanal(detalle.data());
@@ -220,7 +221,10 @@ public class ValidadorHorarioCargaService {
         }
         List<SeleccionHorario> result = new ArrayList<>();
         for (DetalleCargaHorarioResumenProjection detalle : detalles) {
-            if (detalle == null || esComponenteApoyo(detalle.getComponenteTipoActividad())) {
+            if (detalle == null
+                    || esActividadExcluidaDeCruce(
+                            detalle.getComponenteTipoActividad(),
+                            detalle.getAplicaProyectosTipoActividad())) {
                 continue;
             }
             List<Long> idsClase = DetalleCargaDataUtils.extractIdsClaseSemanal(detalle.getData());
@@ -231,8 +235,16 @@ public class ValidadorHorarioCargaService {
         return result;
     }
 
+    private static boolean esActividadExcluidaDeCruce(String componente, String aplicaProyectos) {
+        return esComponenteApoyo(componente) || esActividadProyecto(aplicaProyectos);
+    }
+
     private static boolean esComponenteApoyo(String componente) {
         return componente != null && COMPONENTE_APOYO.equalsIgnoreCase(componente.trim());
+    }
+
+    private static boolean esActividadProyecto(String aplicaProyectos) {
+        return aplicaProyectos != null && APLICA_PROYECTOS_ACTIVO.equals(aplicaProyectos.trim());
     }
 
     private static List<Long> sanitizeIds(List<Long> ids) {

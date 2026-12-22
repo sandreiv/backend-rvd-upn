@@ -248,7 +248,8 @@ public interface DetalleCargaDocenteRepository
                 decd.DECD_HORAS AS horas,
                 decd.GRUP_ID AS idGrupo,
                 decd.DECD_DATA AS data,
-                tiac.TIAC_COMPONENTE AS componenteTipoActividad
+                tiac.TIAC_COMPONENTE AS componenteTipoActividad,
+                tiac.TIAC_APLICAPROYECTOS AS aplicaProyectosTipoActividad
             FROM RVDIES.DETALLECARGADOCENTE decd
             LEFT JOIN RVDIES.TIPOACTIVIDADES tiac
                 ON tiac.TIAC_ID = decd.TIAC_ID
