@@ -40,6 +40,7 @@
  * 07/12/2026 - Herencia de docentes de once meses al abrir la coordinación.
  * 10/12/2026 - Materias del pensum solo del programa del pensum.
  * 20/12/2026 - Tipos con docentes filtrados por coordinación.
+ * 22/12/2026 - El listado de materias del pensum incluye cualquier materia particular.
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
 
@@ -391,8 +392,9 @@ public class LoadController {
         description = """
             Lee ACADEMICO.PENSUMMATERIA y ACADEMICO.MATERIA del pensum indicado.
             Solo incluye la fila cuyo PROG_ID es el programa de ACADEMICO.PENSUM.
-            Excluye la materia si está en RVDIES.MATERIAPARTICULAR para el programa del pensum
-            con un tipo distinto de MATERIACOMPARTIDA. Las materias compartidas sí se listan.
+            Incluye las materias del pensum aunque estén en RVDIES.MATERIAPARTICULAR
+            para el programa, cualquiera sea MAPA_TIPOMATERIA: MATERIACOMPARTIDA,
+            PRACTICAEDUCATIVA o TRABAJOGRADO.
             esElectiva es true cuando el código está en ACADEMICO.BANCODEMATERIAS.
             horasDirectas es la suma de horas prácticas y teóricas.
             tieneGrupo es true si la materia tiene un grupo activo en ACADEMICO.GRUPO.
