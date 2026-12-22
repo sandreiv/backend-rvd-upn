@@ -160,13 +160,6 @@ public interface MateriaRepository extends JpaRepository<MateriaEntity, String> 
                 ON UNID.UNID_ID = UNPR.UNID_ID
             WHERE PEMA.PENS_ID = :idPensum
                 AND PEMA.PROG_ID = PENS.PROG_ID
-                AND NOT EXISTS (
-                    SELECT 1
-                    FROM RVDIES.MATERIAPARTICULAR MAPA
-                    WHERE MAPA.PROG_ID = PENS.PROG_ID
-                        AND MAPA.MATE_CODIGOMATERIA = PEMA.MATE_CODIGOMATERIA
-                        AND UPPER(TRIM(MAPA.MAPA_TIPOMATERIA)) <> 'MATERIACOMPARTIDA'
-                )
             ORDER BY PEMA.PEMA_PERIODO, MATE.MATE_NOMBRE
             """, nativeQuery = true)
     List<MateriaPensumProjection> findByIdPensum(@Param("idPensum") Long idPensum);
