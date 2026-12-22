@@ -68,7 +68,7 @@ public class TipoVinculacionServiceImpl
     @Override
     @Transactional(readOnly = true)
     public PageResponseDTO<TipoVinculacionDTO> listActivePaginated(Pageable pageable) {
-        Page<TipoVinculacionEntity> result = tipoVinculacionRepository.findAllByOrderByIdAsc(pageable);
+        Page<TipoVinculacionEntity> result = tipoVinculacionRepository.findAll(pageable);
         List<TipoVinculacionDTO> content = result.getContent()
             .stream()
             .map(this::mapToDTO)

@@ -33,16 +33,19 @@ public interface ProyectoGrupoRepository extends JpaRepository<ProyectoGrupoEnti
             """, nativeQuery = true)
     List<ProyectoGrupoListaProjection> findAllProjectGroupsList();
 
+    // Envolver en un select para que el paginador tome el alias adecuadamente
     @Query(value = """
-            SELECT
-                PG.PRGR_ID AS id,
-                PG.PRGR_NOMBRE AS nombre,
-                PG.PRGR_DESCRIPCION AS descripcion,
-                PG.PRGR_ESTADO AS estado,
-                (SELECT COUNT(1) FROM RVDIES.PROYECTOS P WHERE P.PRGR_ID = PG.PRGR_ID) AS totalProyectos,
-                (SELECT COUNT(1) FROM RVDIES.GRUPOCONVOCATORIA GC WHERE GC.PRGR_ID = PG.PRGR_ID AND GC.GRCO_ESTADO = '1') AS totalConvocatorias
-            FROM RVDIES.PROYECTOGRUPO PG
-            ORDER BY PG.PRGR_ID DESC
+            SELECT *
+            FROM (
+                SELECT
+                    PG.PRGR_ID AS id,
+                    PG.PRGR_NOMBRE AS nombre,
+                    PG.PRGR_DESCRIPCION AS descripcion,
+                    PG.PRGR_ESTADO AS estado,
+                    (SELECT COUNT(1) FROM RVDIES.PROYECTOS P WHERE P.PRGR_ID = PG.PRGR_ID) AS totalProyectos,
+                    (SELECT COUNT(1) FROM RVDIES.GRUPOCONVOCATORIA GC WHERE GC.PRGR_ID = PG.PRGR_ID AND GC.GRCO_ESTADO = '1') AS totalConvocatorias
+                FROM RVDIES.PROYECTOGRUPO PG
+            )
         """,
         countQuery = """
             SELECT COUNT(*)

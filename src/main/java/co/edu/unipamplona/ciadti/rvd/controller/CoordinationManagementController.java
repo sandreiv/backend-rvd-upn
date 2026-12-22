@@ -14,6 +14,7 @@ import java.util.List;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -51,6 +52,15 @@ public class CoordinationManagementController {
 
     private final AdministracionService administracionService;
     private final CoordinacionAdministracionService coordinacionAdministracionService;
+
+    private String resolveSortColumn(String sortBy) {
+        return switch (sortBy) {
+            case "unidadRegional" -> "unidadRegional";
+            case "unidad" -> "unidad";
+            case "esAcademica" -> "esAcademica";
+            default -> "unidad";
+        };
+    }
 
     @Operation  (
         summary = "Obtiene catálogos para asociación de coordinaciones",
@@ -263,9 +273,16 @@ public class CoordinationManagementController {
     )
     @GetMapping("/coordinations/parents/list-paginated")
     public ResponseEntity<PageResponseDTO<CoordinacionAdministracionListadoDTO>> listParentCoordinationsPaginated(
-        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "unidad") String sortBy,
+        @RequestParam(defaultValue = "ASC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
+        );
         return ResponseEntity.ok(coordinacionAdministracionService.listParentCoordinationsPaginated(pageable));
     }
 
@@ -285,9 +302,17 @@ public class CoordinationManagementController {
     )
     @GetMapping("/coordinations/{idPadre}/children/list-paginated")
     public ResponseEntity<PageResponseDTO<CoordinacionAdministracionListadoDTO>> listChildCoordinationsPaginated(
-        @PathVariable Long idPadre, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @PathVariable Long idPadre,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "unidad") String sortBy,
+        @RequestParam(defaultValue = "ASC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
+        );
         return ResponseEntity.ok(coordinacionAdministracionService.listChildCoordinationsPaginated(idPadre, pageable));
     }
 

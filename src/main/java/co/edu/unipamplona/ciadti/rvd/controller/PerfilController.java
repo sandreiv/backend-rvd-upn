@@ -39,6 +39,15 @@ public class PerfilController {
 
     private final PerfilService perfilService;
 
+    // Con alias en la columna porque el ordenado usa projection
+    private String resolveSortColumn(String sortBy) {
+        return switch (sortBy) {
+            case "nombre" -> "nombre";
+            case "descripcion" -> "descripcion";
+            default -> "nombre";
+        };
+    }
+
     @Operation(
             summary = "Lista todos los perfiles",
             description = "Obtiene los perfiles registrados "
@@ -58,9 +67,16 @@ public class PerfilController {
     )
     @GetMapping("/list-paginated")
     public ResponseEntity<PageResponseDTO<PerfilDTO>> listProfilesPaginated(
-        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "nombre") String sortBy,
+        @RequestParam(defaultValue = "ASC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
+        );
         return ResponseEntity.ok(perfilService.listProfilesPaginated(pageable));
     }
 

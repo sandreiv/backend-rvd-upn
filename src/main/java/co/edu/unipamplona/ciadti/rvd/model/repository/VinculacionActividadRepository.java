@@ -80,11 +80,6 @@ public interface VinculacionActividadRepository
                 ON DE.DEDO_ID = TIVI.DEDO_ID
             INNER JOIN RVDIES.TIPOACTIVIDADES TIAC
                 ON TIAC.TIAC_ID = VIAC.TIAC_ID
-            ORDER BY
-                CL.CLDO_DESCRIPCION,
-                DE.DEDO_DESCRIPCION,
-                TIAC.TIAC_ORDEN,
-                TIAC.TIAC_NOMBRE
         """,
         countQuery = """
             SELECT COUNT(*)

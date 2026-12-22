@@ -862,7 +862,6 @@ public interface CoordinacionRepository extends JpaRepository<CoordinacionesEnti
             LEFT JOIN ACADEMICO.UNIDAD UNID_AREA
                 ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
             WHERE COOR.COOR_IDPADRE IS NULL
-            ORDER BY UNID_AREA.UNID_NOMBRE
         """, 
         countQuery = """
             SELECT COUNT(*)
@@ -913,7 +912,6 @@ public interface CoordinacionRepository extends JpaRepository<CoordinacionesEnti
             LEFT JOIN ACADEMICO.UNIDAD UNID_AREA
                 ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
             WHERE COOR.COOR_IDPADRE = :idPadre
-            ORDER BY UNID_AREA.UNID_NOMBRE
         """, 
         countQuery = """
             SELECT COUNT(*)

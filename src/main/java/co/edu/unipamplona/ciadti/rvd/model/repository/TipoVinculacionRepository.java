@@ -30,8 +30,6 @@ public interface TipoVinculacionRepository
 
     List<TipoVinculacionEntity> findAllByOrderByIdAsc();
 
-    Page<TipoVinculacionEntity> findAllByOrderByIdAsc(Pageable pageable);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT t

@@ -63,9 +63,6 @@ public interface PuntosCategoriaRepository
                 ON NIED.NIED_ID = PUCA.NIED_ID
             INNER JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
                 ON CACA.CACA_ID = PUCA.CACA_ID
-            ORDER BY
-                NIED.NIED_DESCRIPCION ASC,
-                CACA.CACA_JERARQUIA ASC
         """,
         countQuery = """
             SELECT COUNT(*)

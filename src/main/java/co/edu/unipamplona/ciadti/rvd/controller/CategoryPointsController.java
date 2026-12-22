@@ -14,6 +14,7 @@ import java.util.List;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,6 +42,21 @@ public class CategoryPointsController {
     
     private final PuntosCategoriaService service;
 
+    // Con alias en la columna porque el ordenado usa projection
+    private Sort resolveSort(String sortBy, String sortDirection) {
+        Sort.Direction direction = Sort.Direction.fromString(sortDirection);
+
+        return switch (sortBy) {
+            case "nivelEducativo" -> Sort.by(direction, "nivelEducativo");
+            case "categoriaCatedratico" -> Sort.by(direction, "categoriaCatedratico");
+            case "estado" -> Sort.by(direction, "estado");
+            default -> Sort.by(
+                Sort.Order.asc("nivelEducativo"),
+                Sort.Order.asc("categoriaCatedratico")
+            );
+        };
+    }
+
     @Operation(
         summary = "Obtiene catálogos para los puntos por categoría",
         description = "Lista niveles educativos y categorías de catedráticos para el formulario"
@@ -66,9 +82,16 @@ public class CategoryPointsController {
     )
     @GetMapping("/list-paginated")
     public ResponseEntity<PageResponseDTO<PuntosCategoriaListadoDTO>> listPaginated(
-        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam String sortBy,
+        @RequestParam(defaultValue = "ASC") String sortDirection
     ) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(
+            page,
+            size,
+            resolveSort(sortBy, sortDirection)
+        );
         return ResponseEntity.ok(service.listCategoryPointsPaginated(pageable));
     }
 
