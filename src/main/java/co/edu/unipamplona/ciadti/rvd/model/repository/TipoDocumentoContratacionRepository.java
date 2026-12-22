@@ -32,7 +32,6 @@ public interface TipoDocumentoContratacionRepository extends JpaRepository<TipoD
     @Query(value = """
             SELECT TIDC.*
             FROM RVDIES.TIPODOCUMENTOCONTRATACION TIDC
-            ORDER BY TIDC.TIDC_NOMBRE ASC
         """,
         countQuery = """
             SELECT COUNT(*)
