@@ -41,6 +41,9 @@ public class TipoDocumentoContratacionEntity implements Serializable, Cloneable 
     @Column(name = "TIDC_OBLIGATORIO")
     private String obligatorio;
 
+    @Column(name = "TIDC_ESTADO", nullable = false, length = 1)
+    private String estado;
+
     @Column(name = "TIDC_REGISTRADOPOR")
     private String registradoPor;
 
@@ -59,6 +62,7 @@ public class TipoDocumentoContratacionEntity implements Serializable, Cloneable 
                 + ", nombre=" + nombre
                 + ", descripcion=" + descripcion
                 + ", obligatorio=" + obligatorio
+                + ", estado=" + estado
                 + '}';
     }
 }

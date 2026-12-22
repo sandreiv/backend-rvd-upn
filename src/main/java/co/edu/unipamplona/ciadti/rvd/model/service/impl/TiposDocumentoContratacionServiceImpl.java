@@ -50,7 +50,8 @@ public class TiposDocumentoContratacionServiceImpl implements TiposDocumentoCont
                 tipoDoc.getId(),
                 tipoDoc.getNombre(),
                 tipoDoc.getDescripcion(),
-                tipoDoc.getObligatorio()
+                tipoDoc.getObligatorio(),
+                tipoDoc.getEstado()
             ))
             .toList();
         
@@ -74,7 +75,8 @@ public class TiposDocumentoContratacionServiceImpl implements TiposDocumentoCont
                 tipoDoc.getId(),
                 tipoDoc.getNombre(),
                 tipoDoc.getDescripcion(),
-                tipoDoc.getObligatorio()
+                tipoDoc.getObligatorio(),
+                tipoDoc.getEstado()
             ))
             .toList();
         
@@ -166,10 +168,19 @@ public class TiposDocumentoContratacionServiceImpl implements TiposDocumentoCont
     }
 
 
-    private void fill(TipoDocumentoContratacionEntity entity, TiposDocumentoContratacionFormularioDTO dto) {
+    private void fill(
+            TipoDocumentoContratacionEntity entity,
+            TiposDocumentoContratacionFormularioDTO dto) {
+
         entity.setNombre(normalizeText(dto.nombre()));
         entity.setDescripcion(normalizeText(dto.descripcion()));
         entity.setObligatorio(normalizeStatus(dto.esObligatorio()));
+
+        if (dto.estado() != null) {
+            entity.setEstado(dto.estado().trim());
+        } else if (entity.getId() == null) {
+            entity.setEstado("1");
+        }
 
         entity.setRegistradoPor(
             RegistradoPorUtils.value(
@@ -178,22 +189,44 @@ public class TiposDocumentoContratacionServiceImpl implements TiposDocumentoCont
                     : Accion.UPDATE
             )
         );
+
         entity.setFechaCambio(new Date());
     }
 
     private void validate(TiposDocumentoContratacionFormularioDTO dto) {
+
         if (dto == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "La información del tipo de documento es obligatoria");
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "La información del tipo de documento es obligatoria"
+            );
         }
 
         String nombre = normalizeText(dto.nombre());
         String descripcion = normalizeText(dto.descripcion());
 
         if (!StringUtils.hasText(nombre)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "El nombre del tipo de documento es obligatorio");
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "El nombre del tipo de documento es obligatorio"
+            );
         }
+
         if (!StringUtils.hasText(descripcion)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "La descripción del tipo de documento es obligatoria");
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "La descripción del tipo de documento es obligatoria"
+            );
+        }
+
+        if (dto.estado() != null
+                && !"1".equals(dto.estado().trim())
+                && !"0".equals(dto.estado().trim())) {
+
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "El estado del tipo de documento no es válido"
+            );
         }
     }
 

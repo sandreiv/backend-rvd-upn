@@ -13,5 +13,6 @@ public record TiposDocumentoContratacionListadoDTO(
     Long id,
     String nombre,
     String descripcion,
-    String esObligatorio
+    String esObligatorio,
+    String estado
 ) {}

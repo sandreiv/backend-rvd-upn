@@ -12,5 +12,6 @@ package co.edu.unipamplona.ciadti.rvd.model.dto;
 public record TiposDocumentoContratacionFormularioDTO(
     String nombre,
     String descripcion,
-    String esObligatorio
+    String esObligatorio,
+    String estado
 ) {}

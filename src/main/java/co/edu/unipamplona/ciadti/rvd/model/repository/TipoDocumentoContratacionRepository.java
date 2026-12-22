@@ -39,4 +39,12 @@ public interface TipoDocumentoContratacionRepository extends JpaRepository<TipoD
             FROM RVDIES.TIPODOCUMENTOCONTRATACION TIDC
         """, nativeQuery = true)
     Page<TipoDocumentoContratacionEntity> findAllDocumentTypesPaginated(Pageable pageable);
+
+    @Query(value = """
+            SELECT TIDC.*
+            FROM RVDIES.TIPODOCUMENTOCONTRATACION TIDC
+            WHERE TIDC.TIDC_ESTADO = '1'
+            ORDER BY TIDC.TIDC_NOMBRE ASC
+        """, nativeQuery = true)
+    List<TipoDocumentoContratacionEntity> findAllActiveDocumentTypes();
 }
