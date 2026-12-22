@@ -145,7 +145,12 @@ public interface DetalleCargaDocenteMapper {
                                 projection.getIdGrupo(),
                                 projection.getNombreGrupo(),
                                 projection.getCapacidadGrupo(),
-                                null),
+                                null,
+                                projection.getIdUnidadRegional() == null
+                                        ? null
+                                        : new UnidadDTO(
+                                                projection.getIdUnidadRegional(),
+                                                projection.getNombreUnidadRegional())),
                 projection.getIdCentroCosto() == null
                         ? null
                         : new CentroCostoDTO(projection.getIdCentroCosto(), projection.getDescripcionCentroCosto(), projection.getCodigoCentroCosto()),

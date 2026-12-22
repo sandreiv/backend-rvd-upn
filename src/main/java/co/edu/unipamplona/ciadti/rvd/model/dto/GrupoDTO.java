@@ -4,5 +4,10 @@ public record GrupoDTO(
     Long id,
     String nombre,
     Long capacidad,
-    PeriodoUniversidadDTO periodo
-) {}
+    PeriodoUniversidadDTO periodo,
+    UnidadDTO unidadRegional
+) {
+    public GrupoDTO(Long id, String nombre, Long capacidad, PeriodoUniversidadDTO periodo) {
+        this(id, nombre, capacidad, periodo, null);
+    }
+}

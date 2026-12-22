@@ -16,7 +16,9 @@ import java.util.List;
 import org.mapstruct.Mapper;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.IdNombreDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaParticularResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProyectosListaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.enums.TipoMateriaEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.ProyectosListaProjection;
 
 @Mapper(componentModel = "spring")
@@ -33,6 +35,7 @@ public interface ProyectosMapper {
                 projection.getIdCoordinacion(),
                 projection.getIdProyectoPadre(),
                 projection.getIdMateriaTdg(),
+                toMateriaParticular(projection),
                 projection.getIdProyectoGrupo(),
                 projection.getNombreProyectoGrupo(),
                 projection.getNombre(),
@@ -65,5 +68,32 @@ public interface ProyectosMapper {
             return null;
         }
         return new IdNombreDTO(id, nombre);
+    }
+
+    default MateriaParticularResumenDTO toMateriaParticular(ProyectosListaProjection projection) {
+        if (projection.getIdMateriaTdg() == null) {
+            return null;
+        }
+        return new MateriaParticularResumenDTO(
+                projection.getIdMateriaTdg(),
+                projection.getCodigoMateriaParticular(),
+                projection.getNombreMateriaParticular(),
+                projection.getIdProgramaMateriaParticular(),
+                projection.getCodigoProgramaMateriaParticular(),
+                projection.getNombreProgramaMateriaParticular(),
+                projection.getTipoMateriaParticular(),
+                resolveTipoMateriaDescripcion(projection.getTipoMateriaParticular())
+        );
+    }
+
+    private static String resolveTipoMateriaDescripcion(String tipoMateria) {
+        if (tipoMateria == null || tipoMateria.isBlank()) {
+            return null;
+        }
+        try {
+            return TipoMateriaEnum.valueOf(tipoMateria.trim().toUpperCase()).getDescripcion();
+        } catch (IllegalArgumentException ex) {
+            return tipoMateria.trim();
+        }
     }
 }

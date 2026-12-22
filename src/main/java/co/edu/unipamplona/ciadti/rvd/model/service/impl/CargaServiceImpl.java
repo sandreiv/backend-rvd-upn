@@ -163,6 +163,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPer
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaHorarioResumenProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PensumListadoProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PersonaProyectoCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TitularGrupoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadArbolProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
@@ -1185,7 +1186,13 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente no tiene persona.");
         }
 
-        return personaProyectoMapper.toDtoList(personaProyectoRepository.findCargaByIdPersonaGeneral(carga.getIdPersonaGeneral()));
+        List<PersonaProyectoCargaProjection> proyectos =
+                personaProyectoRepository.findCargaByIdPersonaGeneral(carga.getIdPersonaGeneral());
+        List<Long> idsGrupo = personaProyectoMapper.idsGrupoFromCarga(proyectos);
+        Map<Long, String> gruposPorId = idsGrupo.isEmpty()
+                ? Map.of()
+                : personaProyectoMapper.buildGroupLabelMap(grupoRepository.findByIdsWithPeriodo(idsGrupo));
+        return personaProyectoMapper.toDtoList(proyectos, gruposPorId);
     }
 
     @Override

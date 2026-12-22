@@ -22,5 +22,7 @@ public record PersonaProyectoDTO(
         ProyectoDTO proyecto,
         String funcion,
         String nivel,
-        List<HorarioProyectoDTO> horario
+        List<HorarioProyectoDTO> horario,
+        Long idGrupo,
+        String nombreGrupo
 ) {}

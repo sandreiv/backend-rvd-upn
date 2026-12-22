@@ -20,6 +20,7 @@ public record PersonaProyectoFormularioDTO(
     Long idTipoActividad,
     Long idCentroCosto,
     Long idPrograma,
+    Long idGrupo,
     String funcion,
     String nivel,
     String data,
@@ -36,6 +37,6 @@ public record PersonaProyectoFormularioDTO(
         String estado,
         String esActivo
     ) {
-        this(idProyecto, idPersonaGeneral, null, null, null, null, null, null, horas, observacion, estado, esActivo);
+        this(idProyecto, idPersonaGeneral, null, null, null, null, null, null, null, horas, observacion, estado, esActivo);
     }
 }

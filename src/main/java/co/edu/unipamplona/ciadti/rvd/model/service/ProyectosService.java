@@ -25,6 +25,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.EstudianteBusquedaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstudianteProyectoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstudianteProyectoListaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.FuncionProyectoOpcionDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.GrupoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.NivelProyectoOpcionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaAutorizaConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaProyectoFormularioDTO;
@@ -70,6 +71,8 @@ public interface ProyectosService {
     List<NivelProyectoOpcionDTO> listParticipantLevels();
 
     List<DiaSemanaOpcionDTO> listDaysOfWeek();
+
+    List<GrupoDTO> listParticularSubjectGroups(Long idProyecto);
 
     List<PersonaAutorizaConvocatoriaDTO> searchPersons(String term);
 
