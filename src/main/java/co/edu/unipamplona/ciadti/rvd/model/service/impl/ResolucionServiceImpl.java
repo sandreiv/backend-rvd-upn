@@ -65,6 +65,8 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProje
 import co.edu.unipamplona.ciadti.rvd.model.service.DecanoService;
 import co.edu.unipamplona.ciadti.rvd.model.service.ResolucionService;
 import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
+import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
+import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -140,6 +142,54 @@ public class ResolucionServiceImpl implements ResolucionService {
             adminRestriccionesRepository.findLinkageTypesWithProfessorsByCallAndConvocatoriaAndEstados(idConvocatoria, idCoordinacion, idsEstados),
             docentesPorTipo
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ResumenCargaDocenteDTO getProfessorLoadSummary(Long idCargaDocente) {
+        if (idCargaDocente == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
+        }
+
+        CargaDocenteEntity cargaDocente = cargaDocenteRepository.findById(idCargaDocente)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe la carga docente con id " + idCargaDocente));
+
+        ValorContratacionResumenDTO valorContratacion = new ValorContratacionResumenDTO(
+                money(cargaDocente.getValorPrestaciones()),
+                money(cargaDocente.getSalario()),
+                money(cargaDocente.getTotalContrato()));
+
+        Collection<DetalleCargaDocenteListadoProjection> detalles =
+                loadDetallesUnicosByCargaDocente(idCargaDocente).values();
+
+        return new ResumenCargaDocenteDTO(
+                idCargaDocente,
+                valorContratacion,
+                buildActivityHours(detalles),
+                buildCostCenters(detalles, valorContratacion.totalContrato()),
+                listComentarios(idCargaDocente));
+    }
+
+    // Falta la eliminacion de las tablas relacionadas con la norma si es que se hacen en el proceso de asignacion de numero
+    // Si ningun otro docente tiene su norg_id, eliminar de normageneral le registro o ponerlo no vigente
+    @Override
+    @Transactional
+    public void removeResolutionNumber(Long idCargaDocente) {
+        if (idCargaDocente == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
+        }
+
+        CargaDocenteEntity cargaDocente = cargaDocenteRepository.findById(idCargaDocente)
+            .orElseThrow(() -> new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe la carga docente con id " + idCargaDocente));
+        
+        cargaDocente.setIdNormaGeneral(null);
+        cargaDocente.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
+        cargaDocente.setFechaCambio(new Date());
+        cargaDocenteRepository.save(cargaDocente);
     }
 
 

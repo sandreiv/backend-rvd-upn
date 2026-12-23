@@ -67,6 +67,9 @@ public class CargaDocenteEntity implements Serializable, Cloneable {
     @Column(name = "ESTA_ID")
     private Long idEstado;
 
+    @Column(name = "NORG_ID")
+    private String idNormaGeneral;
+
     @Column(name = "CADO_FECHAINICIO")
     private Date fechaInicio;
 
@@ -123,9 +126,6 @@ public class CargaDocenteEntity implements Serializable, Cloneable {
 
     @Column(name = "CADO_OBSERVACION")
     private String observacion;
-
-    @Column(name = "CADO_NUMERORESOLUCION")
-    private String numeroResolucion;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "TIVC_ID", insertable = false, updatable = false)
