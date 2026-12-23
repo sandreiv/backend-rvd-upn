@@ -58,6 +58,19 @@ public interface PuntosVigenciaRepository
         """, nativeQuery = true)
     Page<PuntosVigenciaEntity> findAllPointsValidityPaginated(Pageable pageable);
 
+    @Query(value = """
+            SELECT
+                PUVI.*
+            FROM RVDIES.PUNTOSVIGENCIA PUVI
+            WHERE UPPER(PUVI.PUVI_ANIO) LIKE UPPER('%' || :texto || '%')
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.PUNTOSVIGENCIA PUVI
+            WHERE UPPER(PUVI.PUVI_ANIO) LIKE UPPER('%' || :texto || '%')
+        """, nativeQuery = true)
+    Page<PuntosVigenciaEntity> findAllPointsValidityPaginatedWithText(@Param("texto") String texto, Pageable pageable);
+
     @Procedure(
         name = "PuntosVigenciaEntity.deleteByProcedure"
     )

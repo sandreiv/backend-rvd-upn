@@ -15,7 +15,7 @@ public interface MateriaParticularService {
 
     List<MateriaParticularAdministracionDTO> listSubjects();
 
-    PageResponseDTO<MateriaParticularAdministracionDTO> listSubjectsPaginated(Pageable pageable);
+    PageResponseDTO<MateriaParticularAdministracionDTO> listSubjectsPaginated(Pageable pageable, String searchTerm);
 
     MateriaParticularAdministracionDTO getSubjectById(
             Long id

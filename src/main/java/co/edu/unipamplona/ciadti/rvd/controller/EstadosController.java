@@ -37,8 +37,8 @@ public class EstadosController {
     // Solo se lista por nombre porque el estado siguiente es algo calculado
     private String resolveSortColumn(String sortBy) {
         return switch (sortBy) {
-            case "nombre" -> "nombre";
-            default -> "nombre";
+            case "nombre" -> "ESTA_NOMBRE";
+            default -> "ESTA_NOMBRE";
         };
     }
 
@@ -63,14 +63,15 @@ public class EstadosController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "nombre") String sortBy,
-        @RequestParam(defaultValue = "ASC") String sortDirection
+        @RequestParam(defaultValue = "ASC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
         );
-        return ResponseEntity.ok(estadosService.listStatesPaginated(pageable));
+        return ResponseEntity.ok(estadosService.listStatesPaginated(pageable, searchTerm));
     }
 
     @Operation(summary = "Obtiene un estado por ID")

@@ -55,6 +55,8 @@ public class ProyectoGrupoServiceImpl implements ProyectoGrupoService {
     private final GrupoConvocatoriaRepository grupoConvocatoriaRepository;
     private final ConvocatoriaRepository convocatoriaRepository;
 
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
+
     @Override
     @Transactional(readOnly = true)
     public List<ProyectoGrupoListaDTO> listProjectGroups() {
@@ -87,13 +89,24 @@ public class ProyectoGrupoServiceImpl implements ProyectoGrupoService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<ProyectoGrupoListaDTO> listProjectGroupsPaginated(Pageable pageable) {
+    public PageResponseDTO<ProyectoGrupoListaDTO> listProjectGroupsPaginated(Pageable pageable, String term) {
         log.info("listProjectGroupsPaginated ===> Listando puntos por categoría. page={}, size={}",
             pageable.getPageNumber(),
             pageable.getPageSize()
         );
 
-        Page<ProyectoGrupoListaProjection> result = proyectoGrupoRepository.findAllProjectGroupsListPaginated(pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<ProyectoGrupoListaProjection> result;
+
+        if (!StringUtils.hasText(normalized)) {
+            result = proyectoGrupoRepository
+                .findAllProjectGroupsListPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = proyectoGrupoRepository
+                .findAllProjectGroupsListPaginatedWithText(normalized, pageable);
+        }
 
         List<ProyectoGrupoListaDTO> content = new ArrayList<>(result.getContent().size());
         for (ProyectoGrupoListaProjection p : result.getContent()) {

@@ -72,14 +72,15 @@ public class MateriaParticularController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "id") String sortBy,
-        @RequestParam(defaultValue = "ASC") String sortDirection
+        @RequestParam(defaultValue = "ASC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
         );
-        return ResponseEntity.ok(materiaParticularService.listSubjectsPaginated(pageable));
+        return ResponseEntity.ok(materiaParticularService.listSubjectsPaginated(pageable, searchTerm));
     }
 
 

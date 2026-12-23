@@ -52,6 +52,7 @@ public class VinculacionActividadAdministracionServiceImpl
     /** VIAC_MINIMOHORAS y VIAC_MAXIMOHORAS son VARCHAR2(30) pero guardan números. */
     private static final Pattern HORAS = Pattern.compile("^\\d{1,3}([.,]\\d{1,2})?$");
     private static final int MAX_HORAS_LENGTH = 30;
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
 
     private final VinculacionActividadRepository vinculacionActividadRepository;
 
@@ -77,13 +78,25 @@ public class VinculacionActividadAdministracionServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<VinculacionActividadListadoDTO> listVinculacionActividadesPaginated(Pageable pageable) {
+    public PageResponseDTO<VinculacionActividadListadoDTO> listVinculacionActividadesPaginated(Pageable pageable, String term) {
         log.info("listVinculacionActividadesPaginated ===> Listando registros. page={}, size={}",
             pageable.getPageNumber(),
             pageable.getPageSize()
         );
 
-        Page<VinculacionActividadProjection> result = vinculacionActividadRepository.findAllVinculacionActividadesPaginated(pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<VinculacionActividadProjection> result;
+
+        if (!StringUtils.hasText(normalized)) {
+            result = vinculacionActividadRepository
+                .findAllVinculacionActividadesPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = vinculacionActividadRepository
+                .findAllVinculacionActividadesPaginatedWithText(normalized, pageable);
+        }
+
         List<VinculacionActividadListadoDTO> content = vinculacionActividadMapper.toListadoDTOList(result.getContent());
 
         return new PageResponseDTO<>(

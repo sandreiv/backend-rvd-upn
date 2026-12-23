@@ -111,6 +111,48 @@ public interface RestriccionActividadesRepository
     Page<RestriccionActividadAdministracionProjection> findAllRestriccionesPaginated(Pageable pageable);
 
     @Query(value = """
+            SELECT
+                REAC.REAC_ID AS id,
+                REAC.TIVI_ID AS idTipoVinculacion,
+                CL.CLDO_DESCRIPCION || ' - ' || DE.DEDO_DESCRIPCION
+                    AS tipoVinculacion,
+                REAC.TIAC_ID AS idTipoActividad,
+                TIAC.TIAC_NOMBRE AS tipoActividad
+            FROM RVDIES.RESTRICCIONACTIVIDADES REAC
+            INNER JOIN RVDIES.TIPOVINCULACION TIVI
+                ON TIVI.TIVI_ID = REAC.TIVI_ID
+            INNER JOIN ACADEMICO.CLASIFICACIONDOCENTE CL
+                ON CL.CLDO_ID = TIVI.CLDO_ID
+            INNER JOIN ACADEMICO.DEDICACIONDOCENTE DE
+                ON DE.DEDO_ID = TIVI.DEDO_ID
+            INNER JOIN RVDIES.TIPOACTIVIDADES TIAC
+                ON TIAC.TIAC_ID = REAC.TIAC_ID
+            WHERE (
+                UPPER(CL.CLDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(DE.DEDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(TIAC.TIAC_NOMBRE) LIKE UPPER('%' || :texto || '%')
+            )
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.RESTRICCIONACTIVIDADES REAC
+            INNER JOIN RVDIES.TIPOVINCULACION TIVI
+                ON TIVI.TIVI_ID = REAC.TIVI_ID
+            INNER JOIN ACADEMICO.CLASIFICACIONDOCENTE CL
+                ON CL.CLDO_ID = TIVI.CLDO_ID
+            INNER JOIN ACADEMICO.DEDICACIONDOCENTE DE
+                ON DE.DEDO_ID = TIVI.DEDO_ID
+            INNER JOIN RVDIES.TIPOACTIVIDADES TIAC
+                ON TIAC.TIAC_ID = REAC.TIAC_ID
+            WHERE (
+                UPPER(CL.CLDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(DE.DEDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(TIAC.TIAC_NOMBRE) LIKE UPPER('%' || :texto || '%')
+            )
+        """, nativeQuery = true)
+    Page<RestriccionActividadAdministracionProjection> findAllRestriccionesPaginatedWithText(@Param("texto") String texto, Pageable pageable);
+
+    @Query(value = """
             SELECT COUNT(*)
             FROM RVDIES.RESTRICCIONACTIVIDADES REAC
             WHERE REAC.TIVI_ID = :idTipoVinculacion

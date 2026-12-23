@@ -24,7 +24,7 @@ public interface PuntosCategoriaService {
     
     List<PuntosCategoriaListadoDTO> listCategoryPoints();
 
-    PageResponseDTO<PuntosCategoriaListadoDTO> listCategoryPointsPaginated(Pageable pageable);
+    PageResponseDTO<PuntosCategoriaListadoDTO> listCategoryPointsPaginated(Pageable pageable, String searchTerm);
 
     void saveCategoryPoints(PuntosCategoriaFormularioDTO dto);
 

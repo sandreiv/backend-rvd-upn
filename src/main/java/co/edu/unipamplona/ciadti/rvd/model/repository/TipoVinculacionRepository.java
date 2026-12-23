@@ -13,7 +13,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
-
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
 
 public interface TipoVinculacionRepository
@@ -29,6 +28,42 @@ public interface TipoVinculacionRepository
     List<TipoVinculacionEntity> findAllWithDetails();
 
     List<TipoVinculacionEntity> findAllByOrderByIdAsc();
+
+    @Query(value = """
+            SELECT TIVI.*
+            FROM RVDIES.TIPOVINCULACION TIVI
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.TIPOVINCULACION TIVI
+        """, nativeQuery = true)
+    Page<TipoVinculacionEntity> findAllPaginated(Pageable pageable);
+
+    @Query(value = """
+            SELECT TIVI.*
+            FROM RVDIES.TIPOVINCULACION TIVI
+            INNER JOIN ACADEMICO.CLASIFICACIONDOCENTE CLDO
+                ON CLDO.CLDO_ID = TIVI.CLDO_ID
+            INNER JOIN ACADEMICO.DEDICACIONDOCENTE DEDO
+                ON DEDO.DEDO_ID = TIVI.DEDO_ID
+            WHERE (
+                UPPER(CLDO.CLDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(DEDO.DEDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+            )
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.TIPOVINCULACION TIVI
+            INNER JOIN ACADEMICO.CLASIFICACIONDOCENTE CLDO
+                ON CLDO.CLDO_ID = TIVI.CLDO_ID
+            INNER JOIN ACADEMICO.DEDICACIONDOCENTE DEDO
+                ON DEDO.DEDO_ID = TIVI.DEDO_ID
+            WHERE (
+                UPPER(CLDO.CLDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(DEDO.DEDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+            )
+        """, nativeQuery = true)
+    Page<TipoVinculacionEntity> findAllPaginatedWithText(@Param("texto") String texto, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

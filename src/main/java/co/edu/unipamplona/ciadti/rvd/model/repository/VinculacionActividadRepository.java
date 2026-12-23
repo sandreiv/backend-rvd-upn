@@ -89,6 +89,51 @@ public interface VinculacionActividadRepository
 
     @Query(value = """
             SELECT
+                VIAC.VIAC_ID AS id,
+                VIAC.TIVI_ID AS idTipoVinculacion,
+                CL.CLDO_DESCRIPCION || ' - ' || DE.DEDO_DESCRIPCION
+                    AS tipoVinculacion,
+                VIAC.TIAC_ID AS idTipoActividad,
+                TIAC.TIAC_NOMBRE AS tipoActividad,
+                VIAC.VIAC_ESTADO AS estado,
+                VIAC.VIAC_MINIMOHORAS AS minimoHoras,
+                VIAC.VIAC_MAXIMOHORAS AS maximoHoras
+            FROM RVDIES.VINCULACIONACTIVIDADES VIAC
+            INNER JOIN RVDIES.TIPOVINCULACION TIVI
+                ON TIVI.TIVI_ID = VIAC.TIVI_ID
+            INNER JOIN ACADEMICO.CLASIFICACIONDOCENTE CL
+                ON CL.CLDO_ID = TIVI.CLDO_ID
+            INNER JOIN ACADEMICO.DEDICACIONDOCENTE DE
+                ON DE.DEDO_ID = TIVI.DEDO_ID
+            INNER JOIN RVDIES.TIPOACTIVIDADES TIAC
+                ON TIAC.TIAC_ID = VIAC.TIAC_ID
+            WHERE (
+                UPPER(CL.CLDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(DE.DEDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(TIAC.TIAC_NOMBRE) LIKE UPPER('%' || :texto || '%')
+            )
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.VINCULACIONACTIVIDADES VIAC
+            INNER JOIN RVDIES.TIPOVINCULACION TIVI
+                ON TIVI.TIVI_ID = VIAC.TIVI_ID
+            INNER JOIN ACADEMICO.CLASIFICACIONDOCENTE CL
+                ON CL.CLDO_ID = TIVI.CLDO_ID
+            INNER JOIN ACADEMICO.DEDICACIONDOCENTE DE
+                ON DE.DEDO_ID = TIVI.DEDO_ID
+            INNER JOIN RVDIES.TIPOACTIVIDADES TIAC
+                ON TIAC.TIAC_ID = VIAC.TIAC_ID
+            WHERE (
+                UPPER(CL.CLDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(DE.DEDO_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(TIAC.TIAC_NOMBRE) LIKE UPPER('%' || :texto || '%')
+            )
+        """, nativeQuery = true)
+    Page<VinculacionActividadProjection> findAllVinculacionActividadesPaginatedWithText(@Param("texto") String texto, Pageable pageable);
+
+    @Query(value = """
+            SELECT
                 COUNT(*)
             FROM RVDIES.VINCULACIONACTIVIDADES VIAC
             WHERE VIAC.TIVI_ID = :idTipoVinculacion

@@ -78,6 +78,8 @@ public class PerfilServiceImpl implements PerfilService {
 
     private static final String NO = "0";
 
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
+
     /*
      * LISTAR PERFILES
      */
@@ -95,9 +97,21 @@ public class PerfilServiceImpl implements PerfilService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<PerfilDTO> listProfilesPaginated(Pageable pageable) {
+    public PageResponseDTO<PerfilDTO> listProfilesPaginated(Pageable pageable, String term) {
 
-        Page<PerfilEntity> result = perfilRepository.findAll(pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<PerfilEntity> result;
+
+        if (!StringUtils.hasText(normalized)) {
+            result = perfilRepository
+                .findAllPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = perfilRepository
+                .findAllPaginatedWithText(normalized, pageable);
+        }
+
         List<PerfilDTO> content = result.getContent()
             .stream()
             .map(this::mapToDTO)

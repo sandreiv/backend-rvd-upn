@@ -22,7 +22,7 @@ public interface RestriccionActividadAdministracionService {
 
     List<RestriccionActividadAdministracionListadoDTO> listRestricciones();
 
-    PageResponseDTO<RestriccionActividadAdministracionListadoDTO> listRestriccionesPaginated(Pageable pageable);
+    PageResponseDTO<RestriccionActividadAdministracionListadoDTO> listRestriccionesPaginated(Pageable pageable, String searchTerm);
 
     List<OpcionAgrupadaDTO> listTiposVinculacion();
 

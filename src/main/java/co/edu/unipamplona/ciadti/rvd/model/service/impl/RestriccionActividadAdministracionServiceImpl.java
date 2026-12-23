@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.RestriccionActividadAdministracionMapper;
@@ -49,6 +50,8 @@ public class RestriccionActividadAdministracionServiceImpl
     private final RestriccionActividadAdministracionMapper
             restriccionActividadAdministracionMapper;
 
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
+
     @Override
     @Transactional(readOnly = true)
     public List<RestriccionActividadAdministracionListadoDTO> listRestricciones() {
@@ -69,13 +72,25 @@ public class RestriccionActividadAdministracionServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<RestriccionActividadAdministracionListadoDTO> listRestriccionesPaginated(Pageable pageable) {
+    public PageResponseDTO<RestriccionActividadAdministracionListadoDTO> listRestriccionesPaginated(Pageable pageable, String term) {
         log.info("listRestriccionesPaginated ===> Listando restricciones. page={}, size={}",
             pageable.getPageNumber(),
             pageable.getPageSize()
         );
 
-        Page<RestriccionActividadAdministracionProjection> result = restriccionActividadesRepository.findAllRestriccionesPaginated(pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<RestriccionActividadAdministracionProjection> result;
+
+        if (!StringUtils.hasText(normalized)) {
+            result = restriccionActividadesRepository
+                .findAllRestriccionesPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = restriccionActividadesRepository
+                .findAllRestriccionesPaginatedWithText(normalized, pageable);
+        }
+
         List<RestriccionActividadAdministracionListadoDTO> content = restriccionActividadAdministracionMapper.toListadoDTOList(result.getContent());
 
         return new PageResponseDTO<>(

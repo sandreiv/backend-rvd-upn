@@ -48,6 +48,8 @@ public class PuntosVigenciaAdministracionServiceImpl
     private final PuntosVigenciaMapper
             puntosVigenciaMapper;
 
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
+
     @Override
     @Transactional(readOnly = true)
     public List<PuntosVigenciaListadoDTO>
@@ -73,13 +75,25 @@ public class PuntosVigenciaAdministracionServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<PuntosVigenciaListadoDTO> listPointsValidityPaginated(Pageable pageable) {
+    public PageResponseDTO<PuntosVigenciaListadoDTO> listPointsValidityPaginated(Pageable pageable, String term) {
         log.info("listPointsValidityPaginated ===> Listando vigencias. page={}, size={}",
             pageable.getPageNumber(),
             pageable.getPageSize()
         );
 
-        Page<PuntosVigenciaEntity> result = puntosVigenciaRepository.findAllPointsValidityPaginated(pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<PuntosVigenciaEntity> result;
+
+        if (!StringUtils.hasText(normalized)) {
+            result = puntosVigenciaRepository
+                .findAllPointsValidityPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = puntosVigenciaRepository
+                .findAllPointsValidityPaginatedWithText(normalized, pageable);
+        }
+
         List<PuntosVigenciaListadoDTO> content = puntosVigenciaMapper.toListadoDTOList(result.getContent());
 
         return new PageResponseDTO<>(

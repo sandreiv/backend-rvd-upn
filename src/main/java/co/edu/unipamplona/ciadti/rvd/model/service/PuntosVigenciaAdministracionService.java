@@ -24,7 +24,7 @@ public interface PuntosVigenciaAdministracionService {
             listPointsValidity();
 
     PageResponseDTO<PuntosVigenciaListadoDTO>
-            listPointsValidityPaginated(Pageable pageable);
+            listPointsValidityPaginated(Pageable pageable, String searchTerm);
 
     void savePointsValidity(
             PuntosVigenciaFormularioDTO dto
