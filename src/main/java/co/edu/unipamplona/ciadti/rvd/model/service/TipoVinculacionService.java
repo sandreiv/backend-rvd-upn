@@ -16,7 +16,7 @@ public interface TipoVinculacionService {
 
     List<TipoVinculacionDTO> listActive();
 
-    PageResponseDTO<TipoVinculacionDTO> listActivePaginated(Pageable pageable);
+    PageResponseDTO<TipoVinculacionDTO> listActivePaginated(Pageable pageable, String searchTerm);
 
     TipoVinculacionDTO getById(Long id);
 

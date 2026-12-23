@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 
@@ -79,8 +80,19 @@ public class MateriaParticularServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<MateriaParticularAdministracionDTO> listSubjectsPaginated(Pageable pageable) {
-        Page<MateriaParticularListadoProjection> result = materiaParticularRepository.findAllListadoPaginated(pageable);
+    public PageResponseDTO<MateriaParticularAdministracionDTO> listSubjectsPaginated(Pageable pageable, String term) {
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<MateriaParticularListadoProjection> result; materiaParticularRepository.findAllListadoPaginated(pageable);
+
+        if (!StringUtils.hasText(normalized)) {
+            result = materiaParticularRepository
+                .findAllListadoPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = materiaParticularRepository
+                .findAllListadoPaginatedWithText(normalized, pageable);
+        }
 
         List<MateriaParticularAdministracionDTO> content = result.getContent()
             .stream()

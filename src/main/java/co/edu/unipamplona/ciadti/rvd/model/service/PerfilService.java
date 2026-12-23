@@ -17,7 +17,7 @@ public interface PerfilService {
 
     List<PerfilDTO> listProfiles();
 
-    PageResponseDTO<PerfilDTO> listProfilesPaginated(Pageable pageable);
+    PageResponseDTO<PerfilDTO> listProfilesPaginated(Pageable pageable, String searchTerm);
 
     PerfilDTO getProfileById(Long id);
 

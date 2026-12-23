@@ -24,11 +24,11 @@ public interface CoordinacionAdministracionService {
 
     List<CoordinacionAdministracionListadoDTO> listParentCoordinations();
 
-    PageResponseDTO<CoordinacionAdministracionListadoDTO> listParentCoordinationsPaginated(Pageable pageable);
+    PageResponseDTO<CoordinacionAdministracionListadoDTO> listParentCoordinationsPaginated(Pageable pageable, String searchTerm);
 
     List<CoordinacionAdministracionListadoDTO> listChildCoordinations(Long idPadre);
 
-    PageResponseDTO<CoordinacionAdministracionListadoDTO> listChildCoordinationsPaginated(Long idPadre, Pageable pageable);
+    PageResponseDTO<CoordinacionAdministracionListadoDTO> listChildCoordinationsPaginated(Long idPadre, Pageable pageable, String searchTerm);
 
     void saveParentCoordination(CoordinacionAdministracionFormularioDTO dto);
 

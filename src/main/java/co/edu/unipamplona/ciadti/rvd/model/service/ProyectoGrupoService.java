@@ -22,7 +22,7 @@ public interface ProyectoGrupoService {
 
     List<ProyectoGrupoListaDTO> listProjectGroups();
 
-    PageResponseDTO<ProyectoGrupoListaDTO> listProjectGroupsPaginated(Pageable pageable);
+    PageResponseDTO<ProyectoGrupoListaDTO> listProjectGroupsPaginated(Pageable pageable, String searchTerm);
 
     ProyectoGrupoDTO getProjectGroupById(Long id);
 

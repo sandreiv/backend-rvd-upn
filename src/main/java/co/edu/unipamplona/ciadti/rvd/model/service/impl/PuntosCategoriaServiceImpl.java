@@ -48,6 +48,8 @@ public class PuntosCategoriaServiceImpl implements PuntosCategoriaService {
     private final NivelEducativoRepository nivelEducativoRepository;
     private final CategoriaCatedraticoRepository categoriaCatedraticoRepository;
 
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
+
     @Override
     @Transactional(readOnly = true)
     public PuntosCategoriaCatalogoDTO getCatalogs() {
@@ -87,13 +89,24 @@ public class PuntosCategoriaServiceImpl implements PuntosCategoriaService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<PuntosCategoriaListadoDTO> listCategoryPointsPaginated(Pageable pageable) {
+    public PageResponseDTO<PuntosCategoriaListadoDTO> listCategoryPointsPaginated(Pageable pageable, String term) {
         log.info("listCategoryPointsPaginated ===> Listando puntos por categoría. page={}, size={}",
             pageable.getPageNumber(),
             pageable.getPageSize()
         );
 
-        Page<PuntosCategoriaListadoProjection> result = puntosCategoriaRepository.findAllCategoryPointsPaginated(pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<PuntosCategoriaListadoProjection> result;
+
+        if (!StringUtils.hasText(normalized)) {
+            result = puntosCategoriaRepository
+                .findAllCategoryPointsPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = puntosCategoriaRepository
+                .findAllCategoryPointsPaginatedWithText(normalized, pageable);
+        }
 
         List<PuntosCategoriaListadoDTO> content = result.getContent()
             .stream()

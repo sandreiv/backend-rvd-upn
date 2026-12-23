@@ -60,6 +60,41 @@ public interface MateriaParticularRepository
         """, nativeQuery = true)
     Page<MateriaParticularListadoProjection> findAllListadoPaginated(Pageable pageable);
 
+    @Query(value = """
+            SELECT
+                MAPA.MAPA_ID AS id,
+                MAPA.MATE_CODIGOMATERIA AS codigoMateria,
+                MATE.MATE_NOMBRE AS nombreMateria,
+                MAPA.PROG_ID AS idPrograma,
+                PROG.PROG_NOMBRE AS nombrePrograma,
+                MAPA.MAPA_TIPOMATERIA AS tipoMateria,
+                MAPA.MAPA_DOCENTESXGRUPO AS docentesXgrupo
+            FROM RVDIES.MATERIAPARTICULAR MAPA
+            LEFT JOIN ACADEMICO.MATERIA MATE
+                ON MATE.MATE_CODIGOMATERIA = MAPA.MATE_CODIGOMATERIA
+            LEFT JOIN ACADEMICO.PROGRAMA PROG
+                ON PROG.PROG_ID = MAPA.PROG_ID
+            WHERE (
+                UPPER(MATE.MATE_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(PROG.PROG_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(MAPA.MAPA_TIPOMATERIA) LIKE UPPER('%' || :texto || '%')
+            )
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.MATERIAPARTICULAR MAPA
+            LEFT JOIN ACADEMICO.MATERIA MATE
+                ON MATE.MATE_CODIGOMATERIA = MAPA.MATE_CODIGOMATERIA
+            LEFT JOIN ACADEMICO.PROGRAMA PROG
+                ON PROG.PROG_ID = MAPA.PROG_ID
+            WHERE (
+                UPPER(MATE.MATE_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(PROG.PROG_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(MAPA.MAPA_TIPOMATERIA) LIKE UPPER('%' || :texto || '%')
+            )
+        """, nativeQuery = true)
+    Page<MateriaParticularListadoProjection> findAllListadoPaginatedWithText(@Param("texto") String texto, Pageable pageable);
+
     List<MateriaParticularEntity> findAllByOrderByIdAsc();
 
     List<MateriaParticularEntity> findAllByIdPrograma(

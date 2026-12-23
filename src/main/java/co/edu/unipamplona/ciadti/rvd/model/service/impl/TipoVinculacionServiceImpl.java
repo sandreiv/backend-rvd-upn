@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 
@@ -50,6 +51,8 @@ public class TipoVinculacionServiceImpl
 
     private final DedicacionDocenteRepository dedicacionDocenteRepository;
 
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
+
     /*
      * LISTAR TIPOS DE VINCULACION
      */
@@ -67,8 +70,20 @@ public class TipoVinculacionServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<TipoVinculacionDTO> listActivePaginated(Pageable pageable) {
-        Page<TipoVinculacionEntity> result = tipoVinculacionRepository.findAll(pageable);
+    public PageResponseDTO<TipoVinculacionDTO> listActivePaginated(Pageable pageable, String term) {
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<TipoVinculacionEntity> result;
+
+        if (!StringUtils.hasText(normalized)) {
+            result = tipoVinculacionRepository
+                .findAllPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = tipoVinculacionRepository
+                .findAllPaginatedWithText(normalized, pageable);
+        }
+
         List<TipoVinculacionDTO> content = result.getContent()
             .stream()
             .map(this::mapToDTO)

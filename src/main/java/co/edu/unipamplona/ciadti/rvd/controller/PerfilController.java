@@ -42,9 +42,9 @@ public class PerfilController {
     // Con alias en la columna porque el ordenado usa projection
     private String resolveSortColumn(String sortBy) {
         return switch (sortBy) {
-            case "nombre" -> "nombre";
-            case "descripcion" -> "descripcion";
-            default -> "nombre";
+            case "nombre" -> "PERF_NOMBRE";
+            case "descripcion" -> "PERF_DESCRIPCION";
+            default -> "PERF_NOMBRE";
         };
     }
 
@@ -70,14 +70,15 @@ public class PerfilController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "nombre") String sortBy,
-        @RequestParam(defaultValue = "ASC") String sortDirection
+        @RequestParam(defaultValue = "ASC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
         );
-        return ResponseEntity.ok(perfilService.listProfilesPaginated(pageable));
+        return ResponseEntity.ok(perfilService.listProfilesPaginated(pageable, searchTerm));
     }
 
     @Operation(

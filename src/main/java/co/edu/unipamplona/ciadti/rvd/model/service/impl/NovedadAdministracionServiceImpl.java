@@ -45,6 +45,7 @@ public class NovedadAdministracionServiceImpl
     /** Longitudes reales de RVDIES.NOVEDADES.NOVE_TIPO y NOVE_DESCRIPCION. */
     private static final int MAX_TIPO = 30;
     private static final int MAX_DESCRIPCION = 30;
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
 
     private final NovedadRepository novedadRepository;
 
@@ -69,13 +70,25 @@ public class NovedadAdministracionServiceImpl
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<NovedadListadoDTO> listNovedadesPaginated(Pageable pageable) {
+    public PageResponseDTO<NovedadListadoDTO> listNovedadesPaginated(Pageable pageable, String term) {
         log.info("listNovedadesPaginated ===> Listando novedades. page={}, size={}",
             pageable.getPageNumber(),
             pageable.getPageSize()
         );
 
-        Page<NovedadEntity> result = novedadRepository.findAllNovedadesPaginated(pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<NovedadEntity> result;
+
+        if (!StringUtils.hasText(normalized)) {
+            result = novedadRepository
+                .findAllNovedadesPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = novedadRepository
+                .findAllNovedadesPaginatedWithText(normalized, pageable);
+        }
+
         List<NovedadListadoDTO> content = novedadMapper.toListadoDTOList(result.getContent());
 
         return new PageResponseDTO<>(

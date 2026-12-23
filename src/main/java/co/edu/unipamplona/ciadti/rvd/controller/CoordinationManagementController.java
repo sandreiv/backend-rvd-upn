@@ -276,14 +276,15 @@ public class CoordinationManagementController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "unidad") String sortBy,
-        @RequestParam(defaultValue = "ASC") String sortDirection
+        @RequestParam(defaultValue = "ASC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
         );
-        return ResponseEntity.ok(coordinacionAdministracionService.listParentCoordinationsPaginated(pageable));
+        return ResponseEntity.ok(coordinacionAdministracionService.listParentCoordinationsPaginated(pageable, searchTerm));
     }
 
     @Operation(
@@ -306,14 +307,15 @@ public class CoordinationManagementController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "unidad") String sortBy,
-        @RequestParam(defaultValue = "ASC") String sortDirection
+        @RequestParam(defaultValue = "ASC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
         );
-        return ResponseEntity.ok(coordinacionAdministracionService.listChildCoordinationsPaginated(idPadre, pageable));
+        return ResponseEntity.ok(coordinacionAdministracionService.listChildCoordinationsPaginated(idPadre, pageable, searchTerm));
     }
 
     @Operation(

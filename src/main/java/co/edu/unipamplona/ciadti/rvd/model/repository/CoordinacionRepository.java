@@ -887,6 +887,44 @@ public interface CoordinacionRepository extends JpaRepository<CoordinacionesEnti
                 ON UNID_REG.UNID_ID = COOR.UNID_IDREGIONAL
             LEFT JOIN ACADEMICO.UNIDAD UNID_AREA
                 ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
+            WHERE COOR.COOR_IDPADRE IS NULL
+            AND (
+                UPPER(UNID_REG.UNID_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(UNID_AREA.UNID_NOMBRE) LIKE UPPER('%' || :texto || '%')
+            )
+        """, 
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.COORDINACIONES COOR
+            LEFT JOIN ACADEMICO.UNIDAD UNID_REG
+                ON UNID_REG.UNID_ID = COOR.UNID_IDREGIONAL
+            LEFT JOIN ACADEMICO.UNIDAD UNID_AREA
+                ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
+            WHERE COOR.COOR_IDPADRE IS NULL
+            AND (
+                UPPER(UNID_REG.UNID_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(UNID_AREA.UNID_NOMBRE) LIKE UPPER('%' || :texto || '%')
+            )
+        """, nativeQuery = true)
+    Page<CoordinacionAdministracionListadoProjection> findAdministrationParentCoordinationsPaginatedWithText(@Param("texto") String texto, Pageable pageable);
+
+    @Query(value = """
+            SELECT
+                COOR.COOR_ID AS id,
+                COOR.COOR_IDPADRE AS idCoordinacionPadre,
+
+                UNID_REG.UNID_ID AS idUnidadRegional,
+                UNID_REG.UNID_NOMBRE AS unidadRegional,
+
+                UNID_AREA.UNID_ID AS idUnidad,
+                UNID_AREA.UNID_NOMBRE AS unidad,
+                
+                COOR.COOR_ESACADEMICA AS esAcademica
+            FROM RVDIES.COORDINACIONES COOR
+            LEFT JOIN ACADEMICO.UNIDAD UNID_REG
+                ON UNID_REG.UNID_ID = COOR.UNID_IDREGIONAL
+            LEFT JOIN ACADEMICO.UNIDAD UNID_AREA
+                ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
             WHERE COOR.COOR_IDPADRE = :idPadre
             ORDER BY UNID_AREA.UNID_NOMBRE
             """, nativeQuery = true)
@@ -920,6 +958,48 @@ public interface CoordinacionRepository extends JpaRepository<CoordinacionesEnti
         """, nativeQuery = true)
     Page<CoordinacionAdministracionListadoProjection> findAdministrationChildCoordinationsPaginated(
             @Param("idPadre") Long idPadre,
+            Pageable pageable
+    );
+
+    @Query(value = """
+            SELECT
+                COOR.COOR_ID AS id,
+                COOR.COOR_IDPADRE AS idCoordinacionPadre,
+
+                UNID_REG.UNID_ID AS idUnidadRegional,
+                UNID_REG.UNID_NOMBRE AS unidadRegional,
+
+                UNID_AREA.UNID_ID AS idUnidad,
+                UNID_AREA.UNID_NOMBRE AS unidad,
+                
+                COOR.COOR_ESACADEMICA AS esAcademica
+            FROM RVDIES.COORDINACIONES COOR
+            LEFT JOIN ACADEMICO.UNIDAD UNID_REG
+                ON UNID_REG.UNID_ID = COOR.UNID_IDREGIONAL
+            LEFT JOIN ACADEMICO.UNIDAD UNID_AREA
+                ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
+            WHERE COOR.COOR_IDPADRE = :idPadre
+            AND (
+                UPPER(UNID_REG.UNID_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(UNID_AREA.UNID_NOMBRE) LIKE UPPER('%' || :texto || '%')
+            )
+        """, 
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.COORDINACIONES COOR
+            LEFT JOIN ACADEMICO.UNIDAD UNID_REG
+                ON UNID_REG.UNID_ID = COOR.UNID_IDREGIONAL
+            LEFT JOIN ACADEMICO.UNIDAD UNID_AREA
+                ON UNID_AREA.UNID_ID = COOR.UNID_IDAREA
+            WHERE COOR.COOR_IDPADRE = :idPadre
+            AND (
+                UPPER(UNID_REG.UNID_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(UNID_AREA.UNID_NOMBRE) LIKE UPPER('%' || :texto || '%')
+            )
+        """, nativeQuery = true)
+    Page<CoordinacionAdministracionListadoProjection> findAdministrationChildCoordinationsPaginatedWithText(
+            @Param("idPadre") Long idPadre,
+            @Param("texto") String texto,
             Pageable pageable
     );
 

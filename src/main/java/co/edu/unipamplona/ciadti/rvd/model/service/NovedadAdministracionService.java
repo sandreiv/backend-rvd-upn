@@ -21,7 +21,7 @@ public interface NovedadAdministracionService {
 
     List<NovedadListadoDTO> listNovedades();
 
-    PageResponseDTO<NovedadListadoDTO> listNovedadesPaginated(Pageable pageable);
+    PageResponseDTO<NovedadListadoDTO> listNovedadesPaginated(Pageable pageable, String searchTerm);
 
     void saveNovedad(NovedadFormularioDTO dto);
 

@@ -47,6 +47,25 @@ public interface NovedadRepository
 
     @Query(value = """
             SELECT
+                NOVE.*
+            FROM RVDIES.NOVEDADES NOVE
+            WHERE (
+                UPPER(NOVE.NOVE_TIPO) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(NOVE.NOVE_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+            )
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.NOVEDADES NOVE
+            WHERE (
+                UPPER(NOVE.NOVE_TIPO) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(NOVE.NOVE_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+            )
+        """, nativeQuery = true)
+    Page<NovedadEntity> findAllNovedadesPaginatedWithText(@Param("texto") String texto, Pageable pageable);
+
+    @Query(value = """
+            SELECT
                 COUNT(*)
             FROM RVDIES.NOVEDADES NOVE
             WHERE UPPER(TRIM(NOVE.NOVE_TIPO)) =

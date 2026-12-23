@@ -50,6 +50,7 @@ public class EstadosServiceImpl implements EstadosService {
     private final EntityManager entityManager;
 
     private static final String ORDEN_ESTADO_INICIAL = "1";
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
 
     @Override
     @Transactional(readOnly = true)
@@ -153,9 +154,21 @@ public class EstadosServiceImpl implements EstadosService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<EstadoDTO> listStatesPaginated(Pageable pageable) {
+    public PageResponseDTO<EstadoDTO> listStatesPaginated(Pageable pageable, String term) {
 
-        Page<EstadosEntity> result = estadosRepository.findAll(pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<EstadosEntity> result;
+
+        if (!StringUtils.hasText(normalized)) {
+            result = estadosRepository
+                .findAllPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = estadosRepository
+                .findAllPaginatedWithText(normalized, pageable);
+        }
+
         if (result.isEmpty()) {
             return new PageResponseDTO<>(
                 List.of(),

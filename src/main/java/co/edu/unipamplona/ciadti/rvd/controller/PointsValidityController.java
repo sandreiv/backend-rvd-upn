@@ -63,14 +63,15 @@ public class PointsValidityController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "valorPunto") String sortBy,
-        @RequestParam(defaultValue = "DESC") String sortDirection
+        @RequestParam(defaultValue = "DESC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
         );
-        return ResponseEntity.ok(service.listPointsValidityPaginated(pageable));
+        return ResponseEntity.ok(service.listPointsValidityPaginated(pageable, searchTerm));
     }
 
     @Operation(

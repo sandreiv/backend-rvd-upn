@@ -33,7 +33,7 @@ public interface ProyectoGrupoRepository extends JpaRepository<ProyectoGrupoEnti
             """, nativeQuery = true)
     List<ProyectoGrupoListaProjection> findAllProjectGroupsList();
 
-    // Envolver en un select para que el paginador tome el alias adecuadamente
+    // Envolver en un select para que el paginador tome el alias calculado adecuadamente
     @Query(value = """
             SELECT *
             FROM (
@@ -52,6 +52,33 @@ public interface ProyectoGrupoRepository extends JpaRepository<ProyectoGrupoEnti
             FROM RVDIES.PROYECTOGRUPO PG
         """, nativeQuery = true)
     Page<ProyectoGrupoListaProjection> findAllProjectGroupsListPaginated(Pageable pageable);
+
+    @Query(value = """
+            SELECT *
+            FROM (
+                SELECT
+                    PG.PRGR_ID AS id,
+                    PG.PRGR_NOMBRE AS nombre,
+                    PG.PRGR_DESCRIPCION AS descripcion,
+                    PG.PRGR_ESTADO AS estado,
+                    (SELECT COUNT(1) FROM RVDIES.PROYECTOS P WHERE P.PRGR_ID = PG.PRGR_ID) AS totalProyectos,
+                    (SELECT COUNT(1) FROM RVDIES.GRUPOCONVOCATORIA GC WHERE GC.PRGR_ID = PG.PRGR_ID AND GC.GRCO_ESTADO = '1') AS totalConvocatorias
+                FROM RVDIES.PROYECTOGRUPO PG
+                WHERE (
+                    UPPER(PG.PRGR_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                    OR UPPER(PG.PRGR_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                )
+            )
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.PROYECTOGRUPO PG
+            WHERE (
+                UPPER(PG.PRGR_NOMBRE) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(PG.PRGR_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+            )
+        """, nativeQuery = true)
+    Page<ProyectoGrupoListaProjection> findAllProjectGroupsListPaginatedWithText(@Param("texto") String texto, Pageable pageable);
 
     @Query("SELECT pg FROM ProyectoGrupoEntity pg WHERE pg.estado = '1' ORDER BY pg.nombre ASC")
     List<ProyectoGrupoEntity> findAllActiveOrderByNombre();

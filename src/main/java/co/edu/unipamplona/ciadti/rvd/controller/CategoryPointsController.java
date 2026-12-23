@@ -85,14 +85,15 @@ public class CategoryPointsController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam String sortBy,
-        @RequestParam(defaultValue = "ASC") String sortDirection
+        @RequestParam(defaultValue = "ASC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             resolveSort(sortBy, sortDirection)
         );
-        return ResponseEntity.ok(service.listCategoryPointsPaginated(pageable));
+        return ResponseEntity.ok(service.listCategoryPointsPaginated(pageable, searchTerm));
     }
 
     @Operation(

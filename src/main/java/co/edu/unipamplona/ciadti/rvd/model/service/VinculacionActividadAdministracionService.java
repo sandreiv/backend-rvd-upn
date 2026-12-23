@@ -24,7 +24,7 @@ public interface VinculacionActividadAdministracionService {
 
     List<VinculacionActividadListadoDTO> listVinculacionActividades();
 
-    PageResponseDTO<VinculacionActividadListadoDTO> listVinculacionActividadesPaginated(Pageable pageable);
+    PageResponseDTO<VinculacionActividadListadoDTO> listVinculacionActividadesPaginated(Pageable pageable, String searchTerm);
 
     List<OpcionAgrupadaDTO> listTiposVinculacion();
 

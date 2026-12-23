@@ -13,7 +13,7 @@ public interface EstadosService {
 
     List<EstadoDTO> listStates();
 
-    PageResponseDTO<EstadoDTO> listStatesPaginated(Pageable pageable);
+    PageResponseDTO<EstadoDTO> listStatesPaginated(Pageable pageable, String searchTerm);
 
     EstadoDTO getStateById(Long id);
 

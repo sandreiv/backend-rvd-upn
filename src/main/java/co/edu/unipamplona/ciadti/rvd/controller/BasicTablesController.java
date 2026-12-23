@@ -130,14 +130,15 @@ public class BasicTablesController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "tipo") String sortBy,
-        @RequestParam(defaultValue = "ASC") String sortDirection
+        @RequestParam(defaultValue = "ASC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumnNovedades(sortBy))
         );
-        return ResponseEntity.ok(novedadAdministracionService.listNovedadesPaginated(pageable));
+        return ResponseEntity.ok(novedadAdministracionService.listNovedadesPaginated(pageable, searchTerm));
     }
 
     @Operation(
@@ -214,14 +215,15 @@ public class BasicTablesController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam String sortBy,
-        @RequestParam(defaultValue = "ASC") String sortDirection
+        @RequestParam(defaultValue = "ASC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             resolveSortVinculacionActividades(sortBy, sortDirection)
         );
-        return ResponseEntity.ok(vinculacionActividadAdministracionService.listVinculacionActividadesPaginated(pageable));
+        return ResponseEntity.ok(vinculacionActividadAdministracionService.listVinculacionActividadesPaginated(pageable, searchTerm));
     }
 
     @Operation(
@@ -326,14 +328,15 @@ public class BasicTablesController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam String sortBy,
-        @RequestParam(defaultValue = "ASC") String sortDirection
+        @RequestParam(defaultValue = "ASC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             resolveSortRestriccionActividades(sortBy, sortDirection)
         );
-        return ResponseEntity.ok(restriccionActividadAdministracionService.listRestriccionesPaginated(pageable));
+        return ResponseEntity.ok(restriccionActividadAdministracionService.listRestriccionesPaginated(pageable, searchTerm));
     }
 
     @Operation(

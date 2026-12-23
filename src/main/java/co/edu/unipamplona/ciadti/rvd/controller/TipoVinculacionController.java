@@ -41,15 +41,15 @@ public class TipoVinculacionController {
     // Con alias en la columna porque el ordenado usa projection
     private String resolveSortColumn(String sortBy) {
         return switch (sortBy) {
-            case "id" -> "id";
-            case "clasificacionDocente" -> "idClasificacionDocente";
-            case "dedicacionDocente" -> "idDedicacionDocente";
-            case "tipoContrato" -> "tipoContrato";
-            case "formaPago" -> "formaPago";
-            case "tipoHoras" -> "tipoHoras";
-            case "esPlanta" -> "esPlanta";
-            case "esMedioTiempo" -> "esMedioTiempo";
-            default -> "clasificacionDocente";
+            case "id" -> "TIVI_ID";
+            case "clasificacionDocente" -> "CLDO_ID";
+            case "dedicacionDocente" -> "DEDO_ID";
+            case "tipoContrato" -> "TIVI_TIPOCONTRATO";
+            case "formaPago" -> "TIVI_FORMAPAGO";
+            case "tipoHoras" -> "TIVI_TIPOHORAS";
+            case "esPlanta" -> "TIVI_ESPLANTA";
+            case "esMedioTiempo" -> "TIVI_ESMEDIOTIEMPO";
+            default -> "CLDO_ID";
         };
     }
 
@@ -73,14 +73,15 @@ public class TipoVinculacionController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
         @RequestParam(defaultValue = "id") String sortBy,
-        @RequestParam(defaultValue = "ASC") String sortDirection
+        @RequestParam(defaultValue = "ASC") String sortDirection,
+        @RequestParam(required = false) String searchTerm
     ) {
         Pageable pageable = PageRequest.of(
             page,
             size,
             Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
         );
-        return ResponseEntity.ok(tipoVinculacionService.listActivePaginated(pageable));
+        return ResponseEntity.ok(tipoVinculacionService.listActivePaginated(pageable, searchTerm));
     }
 
 

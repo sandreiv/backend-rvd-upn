@@ -52,6 +52,8 @@ public class CoordinacionAdministracionServiceImpl implements CoordinacionAdmini
 
     private final AdministracionServiceImpl administracionServiceImpl;
 
+    private static final int MIN_SEARCH_TERM_LENGTH = 2;
+
     @Override
     @Transactional(readOnly = true)
     public List<CatalogoAdministracionDTO> searchUnits(String term) {
@@ -83,13 +85,25 @@ public class CoordinacionAdministracionServiceImpl implements CoordinacionAdmini
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<CoordinacionAdministracionListadoDTO> listParentCoordinationsPaginated(Pageable pageable) {
+    public PageResponseDTO<CoordinacionAdministracionListadoDTO> listParentCoordinationsPaginated(Pageable pageable, String term) {
         log.info("listParentCoordinationsPaginated ===> Listando coordinaciones padre. page={}, size={}",
             pageable.getPageNumber(),
             pageable.getPageSize()
         );
 
-        Page<CoordinacionAdministracionListadoProjection> result = coordinacionRepository.findAdministrationParentCoordinationsPaginated(pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<CoordinacionAdministracionListadoProjection> result;
+        
+        if (!StringUtils.hasText(normalized)) {
+            result = coordinacionRepository
+                .findAdministrationParentCoordinationsPaginated(pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = coordinacionRepository
+                .findAdministrationParentCoordinationsPaginatedWithText(normalized, pageable);
+        }
+
         List<CoordinacionAdministracionListadoDTO> content = result.getContent()
             .stream()
             .map(this::mapToDto)
@@ -129,7 +143,7 @@ public class CoordinacionAdministracionServiceImpl implements CoordinacionAdmini
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponseDTO<CoordinacionAdministracionListadoDTO> listChildCoordinationsPaginated(Long idPadre, Pageable pageable) {
+    public PageResponseDTO<CoordinacionAdministracionListadoDTO> listChildCoordinationsPaginated(Long idPadre, Pageable pageable, String term) {
         log.info("listChildCoordinationsPaginated ===> Listando coordinaciones hijas. idPadre={}, page={}, size={}",
             idPadre,
             pageable.getPageNumber(),
@@ -141,7 +155,21 @@ public class CoordinacionAdministracionServiceImpl implements CoordinacionAdmini
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe la coordinación padre");
         }
 
-        Page<CoordinacionAdministracionListadoProjection> result = coordinacionRepository.findAdministrationChildCoordinationsPaginated(idPadre, pageable);
+        String normalized = StringUtils.hasText(term) ? term.trim() : null;
+        Page<CoordinacionAdministracionListadoProjection> result;
+
+
+        if (!StringUtils.hasText(normalized)) {
+            result = coordinacionRepository
+                .findAdministrationChildCoordinationsPaginated(idPadre, pageable);
+        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+            result = Page.empty(pageable);
+        } else {
+            result = coordinacionRepository
+                .findAdministrationChildCoordinationsPaginatedWithText(idPadre, normalized, pageable);
+        }
+
+
         List<CoordinacionAdministracionListadoDTO> content = result.getContent()
             .stream()
             .map(this::mapToDto)
