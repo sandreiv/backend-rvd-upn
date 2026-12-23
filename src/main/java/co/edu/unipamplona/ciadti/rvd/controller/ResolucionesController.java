@@ -1,0 +1,87 @@
+package co.edu.unipamplona.ciadti.rvd.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionTipoVinculacionListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.service.ConvocatoriaPrecargaService;
+import co.edu.unipamplona.ciadti.rvd.model.service.PeriodoUniversidadService;
+import co.edu.unipamplona.ciadti.rvd.model.service.ResolucionService;
+import io.swagger.v3.oas.annotations.Operation;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/configuration/resolutions")
+public class ResolucionesController {
+    
+    private final PeriodoUniversidadService periodoUniversidadService;
+    private final ConvocatoriaPrecargaService convocatoriaPrecargaService;
+    private final ResolucionService resolucionService;
+
+    @Operation(
+        summary = "Obtiene la lista de periodos de universidad",
+        description = "Obtiene la lista de periodos de universidad"
+    )
+    @GetMapping("/list-university-period")
+    public ResponseEntity<List<PeriodoUniversidadDTO>> listUniversityPeriod() {
+        List<PeriodoUniversidadDTO> periods = periodoUniversidadService.findUniversityPeriodList();
+        return new ResponseEntity<>(periods, HttpStatus.OK);
+    }
+    
+    @Operation(
+        summary = "Obtiene las convocatorias activas",
+        description = "Obtiene las convocatorias."
+    )
+    @GetMapping("/list-active-calls")
+    public ResponseEntity<List<ConvocatoriaDTO>> listActivePreloadCalls(@RequestParam Long idPeriodoUniversidad) {
+        return ResponseEntity.ok(convocatoriaPrecargaService.findActivePreloadCalls(idPeriodoUniversidad));
+    }
+
+    @Operation(
+        summary = "Obtiene las coordinaciones padres",
+        description = """
+            Devuelve todas las coordinaciones padres registradas en el sistema.
+            unidadAreaPadre es NULL porque no tienen padre.
+            idPeriodoUniversidad es obligatorio. idConvocatoria, si se envía, debe pertenecer a ese periodo.
+            """
+    )
+    @GetMapping("/list-faculties")
+    public ResponseEntity<List<CoordinacionDTO>> listCoordinations(
+            @RequestParam(required = true) Long idConvocatoria,
+            @RequestParam Long idPeriodoUniversidad) {
+        return ResponseEntity.ok(resolucionService.findParentCoordinations(idConvocatoria, idPeriodoUniversidad));
+    }
+
+    @Operation(
+        summary = "Lista los tipos de vinculación con docentes en toda la coordinación padre indicada",
+        description = """
+            Une RVDIES.TIPOVINCULACIONCONVOCATORIA con RVDIES.TIPOVINCULACION por CONV_ID
+            y trae ACADEMICO.CLASIFICACIONDOCENTE y ACADEMICO.DEDICACIONDOCENTE.
+            Solo incluye los tipos que tengan docentes en RVDIES.CARGADOCENTE
+            cuyo CADO.ESTA_ID esté asociado al perfil Admin resoluciones en RVDIES.PERFILESTADO.
+            En cada tipo incluye esos docentes: persona, categoría, coordinación,
+            ESTA_ID de la carga (idEstado), estado de RVDIES.ESTADOS, fechas, valores,
+            horas, puntos, semanas y si tiene actividades en RVDIES.DETALLECARGADOCENTE.
+            El perfil usado es Admin resoluciones.
+            La respuesta es TipoVinculacionConDocentesListadoDTO.
+            Si la convocatoria o el perfil no existen, responde 404.
+            Si el perfil no tiene estados activos, la lista va vacía.
+            """
+    )
+    @GetMapping("/list-linkage-types-with-professors")
+    public ResponseEntity<ResolucionTipoVinculacionListadoDTO> listLinkageTypesWithProfessors(
+            @RequestParam Long idConvocatoria,
+            @RequestParam Long idCoordinacion) {
+        return ResponseEntity.ok(resolucionService.findLinkageTypesWithProfessorsByCallAndCoordination(idConvocatoria, idCoordinacion));
+    }
+}

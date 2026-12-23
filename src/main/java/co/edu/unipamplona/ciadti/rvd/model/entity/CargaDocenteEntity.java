@@ -124,6 +124,9 @@ public class CargaDocenteEntity implements Serializable, Cloneable {
     @Column(name = "CADO_OBSERVACION")
     private String observacion;
 
+    @Column(name = "CADO_NUMERORESOLUCION")
+    private String numeroResolucion;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "TIVC_ID", insertable = false, updatable = false)
     private TipoVinculacionConvocatoriaEntity tipoVinculacionConvocatoria;
