@@ -121,20 +121,31 @@ class VerificacionCargaHelper {
 
     TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(
             Long idConvocatoria,
+            Long idCoordinacion,
             String nombrePerfil) {
         validateConvocatoriaExists(idConvocatoria);
+        if (idCoordinacion != null && !coordinacionRepository.existsById(idCoordinacion)) {
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe la coordinación con id " + idCoordinacion);
+        }
+
         List<Long> idsEstados = idsEstadosActivosDelPerfil(nombrePerfil);
         if (idsEstados.isEmpty()) {
             return new TipoVinculacionConDocentesListadoDTO(List.of());
         }
 
         List<DocenteCargaDTO> docentesBase = docenteCargaMapper.toDtoList(
-                decanoRepository.findProfessorsByConvocatoriaAndEstados(idConvocatoria, idsEstados));
+                viceacadRepository.findProfessorsByConvocatoriaAndEstados(
+                        idConvocatoria, idsEstados, idCoordinacion));
+        if (docentesBase.isEmpty()) {
+            return new TipoVinculacionConDocentesListadoDTO(List.of());
+        }
 
         Map<Long, List<ActividadBloqueHorasDTO>> horasPorCarga = buildHorasPorBloqueMap(
-                idConvocatoria, idsEstados);
+                idConvocatoria, idsEstados, idCoordinacion);
         Map<Long, String> comentariosPorCarga = buildUltimoComentarioMap(
-                idConvocatoria, idsEstados);
+                idConvocatoria, idsEstados, idCoordinacion);
         Map<Long, List<EstadoDTO>> transicionesPorEstado = buildTransicionesPorEstadoMap(
                 docentesBase, nombrePerfil);
 
@@ -151,7 +162,8 @@ class VerificacionCargaHelper {
                         Collectors.toList()));
 
         return tipoVinculacionMapper.toConDocentesListadoDto(
-                decanoRepository.findLinkageTypesWithProfessorsByCallAndEstados(idConvocatoria, idsEstados),
+                viceacadRepository.findLinkageTypesWithProfessorsByCallAndEstados(
+                        idConvocatoria, idsEstados, idCoordinacion),
                 docentesPorTipo);
     }
 
@@ -273,10 +285,12 @@ class VerificacionCargaHelper {
 
     private Map<Long, List<ActividadBloqueHorasDTO>> buildHorasPorBloqueMap(
             Long idConvocatoria,
-            List<Long> idsEstados) {
+            List<Long> idsEstados,
+            Long idCoordinacion) {
         Map<Long, List<ActividadBloqueHorasDTO>> resultado = new HashMap<>();
         for (CargaBloqueHorasProjection row
-                : viceacadRepository.findActivityBlockHoursByConvocatoriaAndEstados(idConvocatoria, idsEstados)) {
+                : viceacadRepository.findActivityBlockHoursByConvocatoriaAndEstados(
+                        idConvocatoria, idsEstados, idCoordinacion)) {
             if (row.getIdCargaDocente() == null) {
                 continue;
             }
@@ -292,10 +306,12 @@ class VerificacionCargaHelper {
 
     private Map<Long, String> buildUltimoComentarioMap(
             Long idConvocatoria,
-            List<Long> idsEstados) {
+            List<Long> idsEstados,
+            Long idCoordinacion) {
         Map<Long, String> resultado = new HashMap<>();
         for (CargaUltimoComentarioProjection row
-                : viceacadRepository.findLatestCommentsByConvocatoriaAndEstados(idConvocatoria, idsEstados)) {
+                : viceacadRepository.findLatestCommentsByConvocatoriaAndEstados(
+                        idConvocatoria, idsEstados, idCoordinacion)) {
             if (row.getIdCargaDocente() != null && StringUtils.hasText(row.getUltimoComentario())) {
                 resultado.put(row.getIdCargaDocente(), row.getUltimoComentario().trim());
             }

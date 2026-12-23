@@ -74,10 +74,13 @@ public class ViceacadServiceImpl implements ViceacadService {
 
     @Override
     @Transactional(readOnly = true)
-    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria) {
+    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(
+            Long idConvocatoria,
+            Long idCoordinacion) {
         verificacionCargaHelper.requireActiveProfile(PERFIL_VICEACADEMICA);
         return verificacionCargaHelper.findLinkageTypesWithProfessorsByCall(
                 idConvocatoria,
+                idCoordinacion,
                 PERFIL_VICEACADEMICA);
     }
 

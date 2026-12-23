@@ -83,11 +83,14 @@ public class ViceacadController {
 
     @Operation(
         summary = "Lista los tipos de vinculación con docentes del perfil Viceacadémica",
-        description = "Incluye los tipos de vinculación y docentes cuyos estados están asociados al perfil VICEACADEMICA en PERFILESTADO."
+        description = "Incluye los tipos de vinculación y docentes cuyos estados están asociados al perfil VICEACADEMICA en PERFILESTADO, filtrados por coordinación cuando se indica."
     )
     @GetMapping("/list-linkage-types-with-professors")
-    public ResponseEntity<TipoVinculacionConDocentesListadoDTO> listLinkageTypesWithProfessors(@RequestParam Long idConvocatoria) {
-        return ResponseEntity.ok(viceacadService.findLinkageTypesWithProfessorsByCall(idConvocatoria));
+    public ResponseEntity<TipoVinculacionConDocentesListadoDTO> listLinkageTypesWithProfessors(
+            @RequestParam Long idConvocatoria,
+            @RequestParam(required = false) Long idCoordinacion) {
+        return ResponseEntity.ok(
+                viceacadService.findLinkageTypesWithProfessorsByCall(idConvocatoria, idCoordinacion));
     }
 
     @Operation(
