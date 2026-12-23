@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaMasivoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
@@ -132,6 +133,16 @@ public class ViceacadController {
     @PostMapping("/change-professor-load-state")
     public ResponseEntity<Void> changeProfessorLoadState(@RequestBody CambioEstadoCargaFormularioDTO dto) {
         viceacadService.changeProfessorLoadState(dto);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Cambia el estado de múltiples cargas docentes de forma atómica como Viceacadémica",
+        description = "Valida el perfil VICEACADEMICA y aplica la transición configurada en ESTADOSIGUIENTE/PERMISOS a todas las cargas seleccionadas dentro de una misma transacción."
+    )
+    @PostMapping("/change-professor-load-state-bulk")
+    public ResponseEntity<Void> changeProfessorLoadStateBulk(@RequestBody CambioEstadoCargaMasivoFormularioDTO dto) {
+        viceacadService.changeProfessorLoadStateBulk(dto);
         return ResponseEntity.ok().build();
     }
 }

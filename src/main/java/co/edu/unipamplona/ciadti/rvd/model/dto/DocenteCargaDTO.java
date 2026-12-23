@@ -13,6 +13,9 @@ package co.edu.unipamplona.ciadti.rvd.model.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 public record DocenteCargaDTO(
         Long idPersonaGeneral,
@@ -41,5 +44,53 @@ public record DocenteCargaDTO(
         String semanas,
         String onceMeses,
         Integer tieneActividades,
-        String idsCoordinacionesDetalle
-) {}
+        String idsCoordinacionesDetalle,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        BigDecimal horasAsignadas,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        String ultimoComentario,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        List<ActividadBloqueHorasDTO> horasPorBloque,
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        List<EstadoDTO> estadosSiguientes
+) {
+
+    public DocenteCargaDTO withVerificacionResumen(
+            BigDecimal horasAsignadas,
+            String ultimoComentario,
+            List<ActividadBloqueHorasDTO> horasPorBloque,
+            List<EstadoDTO> estadosSiguientes) {
+        return new DocenteCargaDTO(
+                idPersonaGeneral,
+                documentoIdentidad,
+                nombreCompleto,
+                idCargaDocente,
+                idTipoVinculacionConvocatoria,
+                idCategoriaCatedratico,
+                categoriaCatedratico,
+                idCategoriaEscalafon,
+                categoriaEscalafon,
+                idCoordinacion,
+                nombreCoordinacion,
+                idEstado,
+                estadoCarga,
+                cargaFechaInicio,
+                cargaFechaFin,
+                valorContrato,
+                valorPrestaciones,
+                asignacionSalarial,
+                totalContrato,
+                horas,
+                valorHora,
+                puntos,
+                valorPunto,
+                semanas,
+                onceMeses,
+                tieneActividades,
+                idsCoordinacionesDetalle,
+                horasAsignadas,
+                ultimoComentario,
+                horasPorBloque,
+                estadosSiguientes);
+    }
+}

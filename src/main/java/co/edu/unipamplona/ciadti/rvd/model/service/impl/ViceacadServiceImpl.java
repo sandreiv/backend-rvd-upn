@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaMasivoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -111,6 +112,16 @@ public class ViceacadServiceImpl implements ViceacadService {
     @Transactional
     public void changeProfessorLoadState(CambioEstadoCargaFormularioDTO dto) {
         transicionCargaService.changeLoadState(
+                dto,
+                PERFIL_VICEACADEMICA,
+                this::validarAlcanceViceacademica);
+    }
+
+    @Override
+    @Transactional
+    public void changeProfessorLoadStateBulk(CambioEstadoCargaMasivoFormularioDTO dto) {
+        verificacionCargaHelper.requireActiveProfile(PERFIL_VICEACADEMICA);
+        verificacionCargaHelper.changeProfessorLoadStateBulk(
                 dto,
                 PERFIL_VICEACADEMICA,
                 this::validarAlcanceViceacademica);

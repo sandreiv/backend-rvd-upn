@@ -17,6 +17,8 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,11 +33,16 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.DocenteCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TipoVinculacionMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadBloqueHorasDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadDirectaDetalleDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadHorasResumenDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaMasivoFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaMasivoItemDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ComentarioCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
@@ -55,8 +62,13 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoCargaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilEstadoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionConvocatoriaRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.ViceacadRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaBloqueHorasProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaUltimoComentarioProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteListadoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
+import co.edu.unipamplona.ciadti.rvd.model.service.AlcanceTransicionCarga;
+import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
 import co.edu.unipamplona.ciadti.rvd.model.service.UsuarioContextoService;
 import lombok.RequiredArgsConstructor;
 
@@ -73,6 +85,7 @@ class VerificacionCargaHelper {
     private final ConvocatoriaRepository convocatoriaRepository;
     private final CoordinacionRepository coordinacionRepository;
     private final DecanoRepository decanoRepository;
+    private final ViceacadRepository viceacadRepository;
     private final CargaDocenteRepository cargaDocenteRepository;
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
     private final TipoVinculacionConvocatoriaRepository tipoVinculacionConvocatoriaRepository;
@@ -83,6 +96,7 @@ class VerificacionCargaHelper {
     private final DocenteCargaMapper docenteCargaMapper;
     private final TotalCargaMapper totalCargaMapper;
     private final UsuarioContextoService usuarioContextoService;
+    private final TransicionCargaService transicionCargaService;
 
     void requireActiveProfile(String nombrePerfil) {
         PerfilEntity perfil = findPerfilByNombre(nombrePerfil);
@@ -114,10 +128,23 @@ class VerificacionCargaHelper {
             return new TipoVinculacionConDocentesListadoDTO(List.of());
         }
 
-        List<DocenteCargaDTO> docentes = docenteCargaMapper.toDtoList(
+        List<DocenteCargaDTO> docentesBase = docenteCargaMapper.toDtoList(
                 decanoRepository.findProfessorsByConvocatoriaAndEstados(idConvocatoria, idsEstados));
-        Map<Long, List<DocenteCargaDTO>> docentesPorTipo = docentes.stream()
+
+        Map<Long, List<ActividadBloqueHorasDTO>> horasPorCarga = buildHorasPorBloqueMap(
+                idConvocatoria, idsEstados);
+        Map<Long, String> comentariosPorCarga = buildUltimoComentarioMap(
+                idConvocatoria, idsEstados);
+        Map<Long, List<EstadoDTO>> transicionesPorEstado = buildTransicionesPorEstadoMap(
+                docentesBase, nombrePerfil);
+
+        Map<Long, List<DocenteCargaDTO>> docentesPorTipo = docentesBase.stream()
                 .filter(docente -> docente.idTipoVinculacionConvocatoria() != null)
+                .map(docente -> enrichDocenteResumen(
+                        docente,
+                        horasPorCarga,
+                        comentariosPorCarga,
+                        transicionesPorEstado))
                 .collect(Collectors.groupingBy(
                         DocenteCargaDTO::idTipoVinculacionConvocatoria,
                         LinkedHashMap::new,
@@ -126,6 +153,42 @@ class VerificacionCargaHelper {
         return tipoVinculacionMapper.toConDocentesListadoDto(
                 decanoRepository.findLinkageTypesWithProfessorsByCallAndEstados(idConvocatoria, idsEstados),
                 docentesPorTipo);
+    }
+
+    void changeProfessorLoadStateBulk(
+            CambioEstadoCargaMasivoFormularioDTO dto,
+            String nombrePerfil,
+            AlcanceTransicionCarga alcance) {
+        if (dto == null || dto.cargas() == null || dto.cargas().isEmpty()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "Debe seleccionar al menos una carga docente.");
+        }
+        if (dto.idEstadoDestino() == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El estado destino es obligatorio.");
+        }
+
+        Set<Long> procesadas = new HashSet<>();
+        for (CambioEstadoCargaMasivoItemDTO item : dto.cargas()) {
+            if (item == null || item.idCargaDocente() == null || item.idEstado() == null) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "Cada carga docente seleccionada debe incluir su identificador y estado actual.");
+            }
+            if (!procesadas.add(item.idCargaDocente())) {
+                continue;
+            }
+            transicionCargaService.changeLoadState(
+                    new CambioEstadoCargaFormularioDTO(
+                            item.idCargaDocente(),
+                            item.idEstado(),
+                            dto.idEstadoDestino(),
+                            dto.comentario()),
+                    nombrePerfil,
+                    alcance);
+        }
     }
 
     TotalCargaDTO buildCoordinationLoadTotal(Long idCoordinacion, Long idConvocatoria) {
@@ -206,6 +269,85 @@ class VerificacionCargaHelper {
                 buildActivityHours(detalles),
                 buildCostCenters(detalles, valorContratacion.totalContrato()),
                 listComentarios(idCargaDocente));
+    }
+
+    private Map<Long, List<ActividadBloqueHorasDTO>> buildHorasPorBloqueMap(
+            Long idConvocatoria,
+            List<Long> idsEstados) {
+        Map<Long, List<ActividadBloqueHorasDTO>> resultado = new HashMap<>();
+        for (CargaBloqueHorasProjection row
+                : viceacadRepository.findActivityBlockHoursByConvocatoriaAndEstados(idConvocatoria, idsEstados)) {
+            if (row.getIdCargaDocente() == null) {
+                continue;
+            }
+            BigDecimal horas = row.getHoras() != null ? row.getHoras() : BigDecimal.ZERO;
+            resultado.computeIfAbsent(row.getIdCargaDocente(), ignored -> new ArrayList<>())
+                    .add(new ActividadBloqueHorasDTO(
+                            row.getIdTipoActividadRaiz(),
+                            row.getNombreTipoActividadRaiz(),
+                            horas));
+        }
+        return resultado;
+    }
+
+    private Map<Long, String> buildUltimoComentarioMap(
+            Long idConvocatoria,
+            List<Long> idsEstados) {
+        Map<Long, String> resultado = new HashMap<>();
+        for (CargaUltimoComentarioProjection row
+                : viceacadRepository.findLatestCommentsByConvocatoriaAndEstados(idConvocatoria, idsEstados)) {
+            if (row.getIdCargaDocente() != null && StringUtils.hasText(row.getUltimoComentario())) {
+                resultado.put(row.getIdCargaDocente(), row.getUltimoComentario().trim());
+            }
+        }
+        return resultado;
+    }
+
+    private Map<Long, List<EstadoDTO>> buildTransicionesPorEstadoMap(
+            List<DocenteCargaDTO> docentes,
+            String nombrePerfil) {
+        Map<Long, List<EstadoDTO>> resultado = new HashMap<>();
+        for (DocenteCargaDTO docente : docentes) {
+            Long idEstado = resolveIdEstadoActual(docente);
+            if (idEstado == null || resultado.containsKey(idEstado)) {
+                continue;
+            }
+            resultado.put(idEstado, transicionCargaService.listNextStates(idEstado, nombrePerfil));
+        }
+        return resultado;
+    }
+
+    private DocenteCargaDTO enrichDocenteResumen(
+            DocenteCargaDTO docente,
+            Map<Long, List<ActividadBloqueHorasDTO>> horasPorCarga,
+            Map<Long, String> comentariosPorCarga,
+            Map<Long, List<EstadoDTO>> transicionesPorEstado) {
+        List<ActividadBloqueHorasDTO> bloques = docente.idCargaDocente() == null
+                ? List.of()
+                : List.copyOf(horasPorCarga.getOrDefault(docente.idCargaDocente(), List.of()));
+        BigDecimal horasAsignadas = bloques.stream()
+                .map(bloque -> bloque.horas() != null ? bloque.horas() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        String ultimoComentario = docente.idCargaDocente() == null
+                ? null
+                : comentariosPorCarga.get(docente.idCargaDocente());
+        Long idEstadoActual = resolveIdEstadoActual(docente);
+        List<EstadoDTO> estadosSiguientes = idEstadoActual == null
+                ? List.of()
+                : List.copyOf(transicionesPorEstado.getOrDefault(idEstadoActual, List.of()));
+
+        return docente.withVerificacionResumen(
+                horasAsignadas,
+                ultimoComentario,
+                bloques,
+                estadosSiguientes);
+    }
+
+    private static Long resolveIdEstadoActual(DocenteCargaDTO docente) {
+        if (docente.idEstado() != null) {
+            return docente.idEstado();
+        }
+        return docente.estadoCarga() != null ? docente.estadoCarga().id() : null;
     }
 
     private void validateConvocatoriaExists(Long idConvocatoria) {

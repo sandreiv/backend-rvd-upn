@@ -10,6 +10,7 @@ package co.edu.unipamplona.ciadti.rvd.model.service;
 import java.util.List;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaMasivoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -35,4 +36,6 @@ public interface ViceacadService {
     List<EstadoDTO> listNextLoadStates(Long idEstado);
 
     void changeProfessorLoadState(CambioEstadoCargaFormularioDTO dto);
+
+    void changeProfessorLoadStateBulk(CambioEstadoCargaMasivoFormularioDTO dto);
 }
