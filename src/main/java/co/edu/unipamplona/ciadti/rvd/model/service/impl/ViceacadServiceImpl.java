@@ -2,7 +2,7 @@
  * Aplicación: rvd
  * Archivo: ViceacadServiceImpl.java
  * Paquete: co.edu.unipamplona.ciadti.rvd.model.service.impl
- * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
+ * Autor: Leonel Perez
  * Fecha de creación: 22/12/2026
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
@@ -24,8 +24,6 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ViceacadRepository;
 import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
@@ -74,9 +72,7 @@ public class ViceacadServiceImpl implements ViceacadService {
 
     @Override
     @Transactional(readOnly = true)
-    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(
-            Long idConvocatoria,
-            Long idCoordinacion) {
+    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria, Long idCoordinacion) {
         verificacionCargaHelper.requireActiveProfile(PERFIL_VICEACADEMICA);
         return verificacionCargaHelper.findLinkageTypesWithProfessorsByCall(
                 idConvocatoria,
@@ -114,26 +110,14 @@ public class ViceacadServiceImpl implements ViceacadService {
     @Override
     @Transactional
     public void changeProfessorLoadState(CambioEstadoCargaFormularioDTO dto) {
-        transicionCargaService.changeLoadState(
-                dto,
-                PERFIL_VICEACADEMICA,
-                this::validarAlcanceViceacademica);
+        verificacionCargaHelper.requireActiveProfile(PERFIL_VICEACADEMICA);
+        transicionCargaService.changeLoadState(dto, PERFIL_VICEACADEMICA, null);
     }
 
     @Override
     @Transactional
     public void changeProfessorLoadStateBulk(CambioEstadoCargaMasivoFormularioDTO dto) {
         verificacionCargaHelper.requireActiveProfile(PERFIL_VICEACADEMICA);
-        verificacionCargaHelper.changeProfessorLoadStateBulk(
-                dto,
-                PERFIL_VICEACADEMICA,
-                this::validarAlcanceViceacademica);
-    }
-
-    private void validarAlcanceViceacademica(
-            CargaDocenteEntity carga,
-            EstadosEntity estadoActual,
-            Long idPersona) {
-        verificacionCargaHelper.requireActiveProfile(PERFIL_VICEACADEMICA);
+        verificacionCargaHelper.changeProfessorLoadStateBulk(dto, PERFIL_VICEACADEMICA, null);
     }
 }

@@ -119,12 +119,27 @@ public class DecanoServiceImpl implements DecanoService {
 
     @Override
     @Transactional(readOnly = true)
-    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria) {
+    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(
+            Long idConvocatoria,
+            Long idCoordinacion) {
         if (idConvocatoria == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La convocatoria es obligatoria");
         }
         if (!convocatoriaRepository.existsById(idConvocatoria)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no existe");
+        }
+        if (idCoordinacion != null) {
+            if (!coordinacionRepository.existsById(idCoordinacion)) {
+                throw new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe la coordinación con id " + idCoordinacion);
+            }
+            Long idPersona = requireIdPersona();
+            if (decanoRepository.findChildCoordinationIdForDean(idPersona, idCoordinacion) == null) {
+                throw new ApiException(
+                        HttpStatus.FORBIDDEN,
+                        "La coordinación no pertenece al decano autenticado.");
+            }
         }
 
         List<Long> idsEstados = idsEstadosActivosDelPerfil(PERFIL_DECANO);
@@ -133,7 +148,12 @@ public class DecanoServiceImpl implements DecanoService {
         }
 
         List<DocenteCargaDTO> docentes = docenteCargaMapper.toDtoList(
-                decanoRepository.findProfessorsByConvocatoriaAndEstados(idConvocatoria, idsEstados));
+                decanoRepository.findProfessorsByConvocatoriaAndEstados(
+                        idConvocatoria, idsEstados, idCoordinacion));
+        if (docentes.isEmpty()) {
+            return new TipoVinculacionConDocentesListadoDTO(List.of());
+        }
+
         Map<Long, List<DocenteCargaDTO>> docentesPorTipo = docentes.stream()
                 .filter(docente -> docente.idTipoVinculacionConvocatoria() != null)
                 .collect(Collectors.groupingBy(
@@ -142,7 +162,8 @@ public class DecanoServiceImpl implements DecanoService {
                         Collectors.toList()));
 
         return tipoVinculacionMapper.toConDocentesListadoDto(
-                decanoRepository.findLinkageTypesWithProfessorsByCallAndEstados(idConvocatoria, idsEstados),
+                decanoRepository.findLinkageTypesWithProfessorsByCallAndEstados(
+                        idConvocatoria, idsEstados, idCoordinacion),
                 docentesPorTipo);
     }
 

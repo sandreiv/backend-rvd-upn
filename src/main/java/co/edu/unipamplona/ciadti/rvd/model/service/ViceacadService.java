@@ -2,7 +2,7 @@
  * Aplicación: rvd
  * Archivo: ViceacadService.java
  * Paquete: co.edu.unipamplona.ciadti.rvd.model.service
- * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
+ * Autor: Leonel Perez
  * Fecha de creación: 22/12/2026
  */
 package co.edu.unipamplona.ciadti.rvd.model.service;
@@ -25,9 +25,7 @@ public interface ViceacadService {
 
     TipoVinculacionListadoDTO findLinkageTypesByCall(Long idConvocatoria);
 
-    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(
-            Long idConvocatoria,
-            Long idCoordinacion);
+    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria, Long idCoordinacion);
 
     TotalCargaDTO getCoordinationLoadTotal(Long idCoordinacion, Long idConvocatoria);
 
