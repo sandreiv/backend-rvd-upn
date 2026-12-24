@@ -192,6 +192,12 @@ public class ResolucionServiceImpl implements ResolucionService {
         cargaDocenteRepository.save(cargaDocente);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<EstadoDTO> listNextLoadStates(Long idEstado) {
+        return transicionCargaService.listNextStates(idEstado, PERFIL_ADMIN_RESOLUCIONES);
+    }
+
 
 
 

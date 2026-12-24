@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionTipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
@@ -105,5 +106,25 @@ public class ResolucionesController {
     public ResponseEntity<Void> removeResolutionNumber(@PathVariable Long idCargaDocente) {
         resolucionService.removeResolutionNumber(idCargaDocente);
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Lista los estados siguientes de un estado",
+        description = """
+            Recibe el ESTA_ID actual de la carga, el mismo idEstado del listado de docentes.
+            Usa el perfil Admin resoluciones y el PEGE_ID de la persona autenticada.
+            Devuelve los destinos de RVDIES.ESTADOSIGUIENTE cuyo permiso en
+            RVDIES.PERMISOS pertenece a ese perfil y la persona lo tiene activo
+            en RVDIES.PERFILPERSONA.
+            Cada estado trae id, nombre, descripción, tipo y orden.
+            Si no hay persona autenticada, responde 401.
+            Si el estado no existe, responde 404.
+            Si no hay transiciones para ese origen, o la persona no tiene
+            el perfil Admin restricciones activo, responde una lista vacía.
+            """
+    )
+    @GetMapping("/next-states")
+    public ResponseEntity<List<EstadoDTO>> listNextLoadStates(@RequestParam Long idEstado) {
+        return ResponseEntity.ok(resolucionService.listNextLoadStates(idEstado));
     }
 }
