@@ -177,6 +177,7 @@ public class ResolucionServiceImpl implements ResolucionService {
     @Override
     @Transactional
     public void removeResolutionNumber(Long idCargaDocente) {
+        /*
         if (idCargaDocente == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
         }
@@ -186,10 +187,10 @@ public class ResolucionServiceImpl implements ResolucionService {
                     HttpStatus.NOT_FOUND,
                     "No existe la carga docente con id " + idCargaDocente));
         
-        cargaDocente.setIdNormaGeneral(null);
         cargaDocente.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
         cargaDocente.setFechaCambio(new Date());
         cargaDocenteRepository.save(cargaDocente);
+        */
     }
 
     @Override

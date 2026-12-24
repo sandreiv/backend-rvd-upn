@@ -82,7 +82,7 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
                 CADO.CADO_VALORPUNTO AS valorPunto,
                 CADO.CADO_SEMANAS AS semanas,
                 CADO.CADO_ONCEMESES AS onceMeses,
-                NORG.NORG_NUMERO AS numeroResolucion,
+                NULL AS numeroResolucion,
                 CASE
                     WHEN EXISTS (
                         SELECT 1
@@ -114,8 +114,6 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
                 ON CACA.CACA_ID = CADO.CACA_ID
             LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
                 ON CAES.CAES_ID = CADO.CAES_ID
-            LEFT JOIN GENERAL.NORMAGENERAL NORG
-                ON NORG.NORG_ID = CADO.NORG_ID
             WHERE TIVC.CONV_ID = :idConvocatoria
                 AND CADO.ESTA_ID IN (:idsEstados)
                 AND COOR.COOR_IDPADRE = :idCoordinacion

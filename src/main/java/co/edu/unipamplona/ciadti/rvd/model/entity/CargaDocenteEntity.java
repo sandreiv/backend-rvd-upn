@@ -67,9 +67,6 @@ public class CargaDocenteEntity implements Serializable, Cloneable {
     @Column(name = "ESTA_ID")
     private Long idEstado;
 
-    @Column(name = "NORG_ID")
-    private String idNormaGeneral;
-
     @Column(name = "CADO_FECHAINICIO")
     private Date fechaInicio;
 
