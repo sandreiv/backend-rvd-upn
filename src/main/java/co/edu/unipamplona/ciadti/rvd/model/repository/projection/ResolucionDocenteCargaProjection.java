@@ -1,6 +1,12 @@
 package co.edu.unipamplona.ciadti.rvd.model.repository.projection;
 
+import java.sql.Clob;
+
 public interface ResolucionDocenteCargaProjection extends DocenteCargaProjection {
 
-    String getNumeroResolucion();
+    Long getIdDocumentoContrato();
+
+    Long getIdDocumentoVinculacion();
+
+    Clob getData();
 }

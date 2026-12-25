@@ -31,5 +31,7 @@ public record ResolucionDocenteCargaDTO(
     String onceMeses,
     Integer tieneActividades,
     String idsCoordinacionesDetalle,
+    Long idDocumentoContrato,
+    Long idDocumentoVinculacion,
     String numeroResolucion
 ) {}
