@@ -85,8 +85,8 @@ public class ResolucionesController {
     @GetMapping("/list-linkage-types-with-professors")
     public ResponseEntity<ResolucionTipoVinculacionListadoDTO> listLinkageTypesWithProfessors(
             @RequestParam Long idConvocatoria,
-            @RequestParam Long idCoordinacion) {
-        return ResponseEntity.ok(resolucionService.findLinkageTypesWithProfessorsByCallAndCoordination(idConvocatoria, idCoordinacion));
+            @RequestParam List<Long> idsCoordinacion) {
+        return ResponseEntity.ok(resolucionService.findLinkageTypesWithProfessorsByCallAndCoordination(idConvocatoria, idsCoordinacion));
     }
 
     @Operation(

@@ -13,6 +13,7 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -110,18 +111,32 @@ public class ResolucionServiceImpl implements ResolucionService {
                         idPeriodoUniversidad, idConvocatoria));
     }
 
-    public ResolucionTipoVinculacionListadoDTO findLinkageTypesWithProfessorsByCallAndCoordination(Long idConvocatoria, Long idCoordinacion) {
+    public ResolucionTipoVinculacionListadoDTO findLinkageTypesWithProfessorsByCallAndCoordination(Long idConvocatoria, List<Long> idsCoordinacion) {
         if (idConvocatoria == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La convocatoria es obligatoria");
         }
         if (!convocatoriaRepository.existsById(idConvocatoria)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no existe");
         }
-        if (idCoordinacion == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "La coordinación es obligatoria");
+        if (idsCoordinacion == null || idsCoordinacion.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Debe seleccionar al menos una facultad");
         }
-        if (!coordinacionRepository.existsById(idCoordinacion)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "La coordinación no existe");
+        List<Long> idsCoordinacionesValidas = idsCoordinacion.stream()
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+
+        if (idsCoordinacionesValidas.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Debe seleccionar al menos una facultad");
+        }
+
+        for (Long idCoordinacion : idsCoordinacionesValidas) {
+            if (!coordinacionRepository.existsById(idCoordinacion)) {
+                throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "La coordinación con ID " + idCoordinacion + " no existe"
+                );
+            }
         }
 
         List<Long> idsEstados = idsEstadosActivosDelPerfil(PERFIL_ADMIN_RESOLUCIONES);
@@ -130,7 +145,7 @@ public class ResolucionServiceImpl implements ResolucionService {
         }
 
         List<ResolucionDocenteCargaDTO> docentes = resolucionDocenteCargaMapper.toDtoList(
-            adminRestriccionesRepository.findProfessorsByConvocatoriaAndCoordinacionAndEstados(idConvocatoria, idCoordinacion, idsEstados));
+            adminRestriccionesRepository.findProfessorsByConvocatoriaAndCoordinacionAndEstados(idConvocatoria, idsCoordinacionesValidas, idsEstados));
         Map<Long, List<ResolucionDocenteCargaDTO>> docentesPorTipo = docentes.stream()
             .filter(docente -> docente.idTipoVinculacionConvocatoria() != null)
             .collect(Collectors.groupingBy(
@@ -139,7 +154,7 @@ public class ResolucionServiceImpl implements ResolucionService {
                 Collectors.toList()));
 
         return resolucionTipoVinculacionMapper.toListadoDto(
-            adminRestriccionesRepository.findLinkageTypesWithProfessorsByCallAndConvocatoriaAndEstados(idConvocatoria, idCoordinacion, idsEstados),
+            adminRestriccionesRepository.findNormaLinkageTypesWithProfessorsByCallAndConvocatoriaAndEstadosForResolutions(idConvocatoria, idsCoordinacionesValidas, idsEstados),
             docentesPorTipo
         );
     }

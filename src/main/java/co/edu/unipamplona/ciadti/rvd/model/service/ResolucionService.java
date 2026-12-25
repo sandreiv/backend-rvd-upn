@@ -10,7 +10,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
 public interface ResolucionService {
     List<CoordinacionDTO> findParentCoordinations(Long idConvocatoria, Long idPeriodoUniversidad);
 
-    ResolucionTipoVinculacionListadoDTO findLinkageTypesWithProfessorsByCallAndCoordination(Long idConvocatoria, Long idCoordinacion);
+    ResolucionTipoVinculacionListadoDTO findLinkageTypesWithProfessorsByCallAndCoordination(Long idConvocatoria, List<Long> idsCoordinacion);
 
     ResumenCargaDocenteDTO getProfessorLoadSummary(Long idCargaDocente);
 

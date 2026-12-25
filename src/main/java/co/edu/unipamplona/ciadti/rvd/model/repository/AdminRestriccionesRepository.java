@@ -64,6 +64,7 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
                 CADO.CAES_ID AS idCategoriaEscalafon,
                 CAES.CAES_DESCRIPCION AS categoriaEscalafon,
                 CADO.COOR_ID AS idCoordinacion,
+                UNID.UNID_NOMBRE AS nombreCoordinacion,
                 CADO.ESTA_ID AS idEstadoCarga,
                 CADO.ESTA_ID AS idEstado,               -- Solo dejar CADO de estado en pruebas, el flujo normal deberia llevar ESTA correctamente
                 ESTA.ESTA_NOMBRE AS nombreEstado,
@@ -97,6 +98,8 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
                 ON TIVC.TIVC_ID = CADO.TIVC_ID
             LEFT JOIN RVDIES.COORDINACIONES COOR
                 ON COOR.COOR_ID = CADO.COOR_ID
+            LEFT JOIN ACADEMICO.UNIDAD UNID
+                ON UNID.UNID_ID = COOR.UNID_IDAREA
             LEFT JOIN GENERAL.PERSONAGENERAL PEGE
                 ON PEGE.PEGE_ID = CADO.PEGE_ID
             LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
@@ -116,7 +119,7 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
                 ON CAES.CAES_ID = CADO.CAES_ID
             WHERE TIVC.CONV_ID = :idConvocatoria
                 AND CADO.ESTA_ID IN (:idsEstados)
-                AND COOR.COOR_IDPADRE = :idCoordinacion
+                AND COOR.COOR_IDPADRE IN (:idsCoordinacion)
             ORDER BY
                 CADO.TIVC_ID,
                 CASE
@@ -136,7 +139,7 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
             """, nativeQuery = true)
     List<ResolucionDocenteCargaProjection> findProfessorsByConvocatoriaAndCoordinacionAndEstados(
             @Param("idConvocatoria") Long idConvocatoria,
-            @Param("idCoordinacion") Long idCoordinacion,
+            @Param("idsCoordinacion") List<Long> idsCoordinacion,
             @Param("idsEstados") List<Long> idsEstados);
     
     @Query(value = """
@@ -162,6 +165,8 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
             LEFT JOIN ACADEMICO.DEDICACIONDOCENTE DEDO
                 ON DEDO.DEDO_ID = TIVI.DEDO_ID
             WHERE TIVC.CONV_ID = :idConvocatoria
+                AND TIVI.TIVI_TIPOCONTRATO = 'NORMA'
+                AND TIVI.TIVI_ESPLANTA = '0'
                 AND EXISTS (
                     SELECT 1
                     FROM RVDIES.CARGADOCENTE CADO
@@ -169,12 +174,12 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
                         ON COOR.COOR_ID = CADO.COOR_ID
                     WHERE CADO.TIVC_ID = TIVC.TIVC_ID
                         AND CADO.ESTA_ID IN (:idsEstados)
-                        AND COOR.COOR_IDPADRE = :idCoordinacion
+                        AND COOR.COOR_IDPADRE IN (:idsCoordinacion)
                 )
             ORDER BY TIVI.TIVI_ID
             """, nativeQuery = true)
-    List<TipoVinculacionListaProjection> findLinkageTypesWithProfessorsByCallAndConvocatoriaAndEstados(
+    List<TipoVinculacionListaProjection> findNormaLinkageTypesWithProfessorsByCallAndConvocatoriaAndEstadosForResolutions(
             @Param("idConvocatoria") Long idConvocatoria,
-            @Param("idCoordinacion") Long idCoordinacion,
+            @Param("idsCoordinacion") List<Long> idsCoordinacion,
             @Param("idsEstados") List<Long> idsEstados);
 }
