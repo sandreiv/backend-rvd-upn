@@ -21,6 +21,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
 import co.edu.unipamplona.ciadti.rvd.config.security.SecurityUtils;
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionMapper;
@@ -32,12 +36,14 @@ import co.edu.unipamplona.ciadti.rvd.mapper.TipoVinculacionMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadDirectaDetalleDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadHorasResumenDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.AsignarResolucionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ComentarioCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.NumeroResolucionDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionDocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionTipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
@@ -47,6 +53,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalHorasCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorContratacionResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.DocumentoContratoCargaDocenteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoCargaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
@@ -57,6 +64,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.ConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CoordinacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.DecanoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.DetalleCargaDocenteRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.DocumentoContratoCargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoCargaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilEstadoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilRepository;
@@ -78,6 +86,8 @@ public class ResolucionServiceImpl implements ResolucionService {
     private static final BigDecimal CIEN = new BigDecimal("100");
     private static final String CENTRO_SIN_NOMBRE = "Sin nombre";
     private static final String PERFIL_ADMIN_RESOLUCIONES = "ADMIN RESOLUCIONES";
+    private static final int MAX_CARGAS_RESOLUCION = 200;
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final ConvocatoriaRepository convocatoriaRepository;
     private final DecanoRepository decanoRepository;
@@ -94,6 +104,7 @@ public class ResolucionServiceImpl implements ResolucionService {
     private final ResolucionDocenteCargaMapper resolucionDocenteCargaMapper;
     private final EstadoCargaRepository estadoCargaRepository;
     private final TransicionCargaService transicionCargaService;
+    private final DocumentoContratoCargaDocenteRepository documentoContratoCargaDocenteRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -187,25 +198,57 @@ public class ResolucionServiceImpl implements ResolucionService {
                 listComentarios(idCargaDocente));
     }
 
-    // Falta la eliminacion de las tablas relacionadas con la norma si es que se hacen en el proceso de asignacion de numero
-    // Si ningun otro docente tiene su norg_id, eliminar de normageneral le registro o ponerlo no vigente
+    @Override
+    @Transactional
+    public void assignResolutionsNumbers(AsignarResolucionFormularioDTO dto) {
+        validarFormularioAsignacion(dto);
+
+        List<Long> idsCargaDocente = dto.docentes().stream()
+            .map(NumeroResolucionDocenteDTO::idCargaDocente)
+            .toList();
+
+        List<CargaDocenteEntity> cargas = cargaDocenteRepository.findAllById(idsCargaDocente);
+        if (cargas.size() != idsCargaDocente.size()) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "Algunas cargas docentes no existen."
+            );
+        }
+        if (documentoContratoCargaDocenteRepository.existsByIdCargaDocenteIn(idsCargaDocente)) {
+            throw new ApiException(
+                HttpStatus.CONFLICT,
+                "Algunas cargas docentes ya tienen un documento de contrato asociado."
+            );
+        }
+
+        List<DocumentoContratoCargaDocenteEntity> documentos = dto.docentes()
+            .stream()
+            .map(docente -> crearDocumentoResolucion(docente, dto))
+            .toList();
+
+        documentoContratoCargaDocenteRepository.saveAll(documentos);
+    }    
+
     @Override
     @Transactional
     public void removeResolutionNumber(Long idCargaDocente) {
-        /*
         if (idCargaDocente == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
         }
-
-        CargaDocenteEntity cargaDocente = cargaDocenteRepository.findById(idCargaDocente)
+        if (!cargaDocenteRepository.existsById(idCargaDocente)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No existe la carga docente con id " + idCargaDocente);
+        }
+        
+        DocumentoContratoCargaDocenteEntity documentoCarga = documentoContratoCargaDocenteRepository.findByIdCargaDocente(idCargaDocente)
             .orElseThrow(() -> new ApiException(
                     HttpStatus.NOT_FOUND,
-                    "No existe la carga docente con id " + idCargaDocente));
+                    "No existe un documento de contrato para la carga docente con id " + idCargaDocente));
+
+        if (documentoCarga.getIdDocumentoVinculacion() != null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente ya tiene un documento generado. No es posible eliminar el número de resolución");
+        }
         
-        cargaDocente.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
-        cargaDocente.setFechaCambio(new Date());
-        cargaDocenteRepository.save(cargaDocente);
-        */
+        documentoContratoCargaDocenteRepository.delete(documentoCarga);
     }
 
     @Override
@@ -226,6 +269,17 @@ public class ResolucionServiceImpl implements ResolucionService {
 
 
 
+    private DocumentoContratoCargaDocenteEntity crearDocumentoResolucion(NumeroResolucionDocenteDTO docente, AsignarResolucionFormularioDTO dto) {
+        DocumentoContratoCargaDocenteEntity documento = new DocumentoContratoCargaDocenteEntity();
+
+        documento.setIdCargaDocente(docente.idCargaDocente());
+        documento.setData(construirDataResolucion(docente, dto));
+        documento.setFechaCambio(new Date());
+        documento.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
+
+        return documento;
+    }
+    
     private void validarAlcanceDecano(CargaDocenteEntity carga, EstadosEntity estadoActual, Long idPersona) {
 
         if (carga.getIdCoordinacion() == null || decanoRepository.findChildCoordinationIdForDean(idPersona, carga.getIdCoordinacion()) == null) {
@@ -443,6 +497,106 @@ public class ResolucionServiceImpl implements ResolucionService {
         private CentroCostoAcumulado(Long idCentroCosto, String nombre) {
             this.idCentroCosto = idCentroCosto;
             this.nombre = nombre;
+        }
+    }
+
+    private void validarFormularioAsignacion(AsignarResolucionFormularioDTO dto) {
+        if (dto == null || dto.docentes() == null || dto.docentes().isEmpty()) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "Debe seleccionar al menos una carga docente."
+            );
+        }
+
+        if (dto.docentes().size() > MAX_CARGAS_RESOLUCION) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "No se pueden asignar resoluciones a más de "
+                    + MAX_CARGAS_RESOLUCION + " cargas docentes."
+            );
+        }
+
+        if (dto.fechaExpedicion() == null
+            || dto.fechaInicio() == null
+            || dto.fechaFin() == null) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "Las fechas de la resolución son obligatorias."
+            );
+        }
+
+        if (dto.fechaFin().isBefore(dto.fechaInicio())) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "La fecha de finalización no puede ser anterior a la fecha de inicio."
+            );
+        }
+
+        if (dto.docentes().stream().anyMatch(docente ->
+                docente == null
+                || docente.idCargaDocente() == null
+                || docente.numeroResolucion() == null
+                || docente.numeroResolucion().isBlank())) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "Todas las cargas docentes deben tener un ID y un número de resolución."
+            );
+        }
+
+        long cantidadIds = dto.docentes().stream()
+            .map(NumeroResolucionDocenteDTO::idCargaDocente)
+            .distinct()
+            .count();
+
+        if (cantidadIds != dto.docentes().size()) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "No se permiten cargas docentes duplicadas."
+            );
+        }
+    }
+
+    private String construirDataResolucion(NumeroResolucionDocenteDTO docente, AsignarResolucionFormularioDTO dto) {
+        ObjectNode raiz = JSON.createObjectNode();
+
+        ObjectNode resolucion = raiz.putObject("resolucion");
+
+        resolucion.put("numero", docente.numeroResolucion());
+        resolucion.put("fechaInicio", dto.fechaInicio().toString());
+        resolucion.put("fechaFin", dto.fechaFin().toString());
+        resolucion.put("fechaExpedicion", dto.fechaExpedicion().toString());
+
+        raiz.putObject("contrato");
+
+        ObjectNode plantilla = raiz.putObject("plantilla");
+
+        plantilla.putNull("tipoPlanilla");
+        plantilla.putNull("tipoVinculacion");
+        plantilla.put("numeroResolucion", docente.numeroResolucion());
+        plantilla.putNull("anioVigencia");
+
+        plantilla.put("fechaInicio", dto.fechaInicio().toString());
+        plantilla.put("fechaFin", dto.fechaFin().toString());
+        plantilla.put("fechaExpedicion", dto.fechaExpedicion().toString());
+
+        plantilla.putNull("numeroCiarp");
+        plantilla.putNull("fechaCiarp");
+        plantilla.putNull("numeroCdp");
+        plantilla.putNull("fechaCdp");
+        // De momento String pero falta preguntar
+        plantilla.putNull("firmas");
+
+        plantilla.putObject("datosAcademicos");
+
+        raiz.putNull("ubicacion");
+
+        try {
+            return JSON.writeValueAsString(raiz);
+        } catch (JsonProcessingException ex) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "No se pudo construir la información de la resolución."
+            );
         }
     }
 }

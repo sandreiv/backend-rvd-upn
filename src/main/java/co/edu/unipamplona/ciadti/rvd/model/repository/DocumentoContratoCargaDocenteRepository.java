@@ -9,10 +9,16 @@
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.DocumentoContratoCargaDocenteEntity;
 
 public interface DocumentoContratoCargaDocenteRepository extends JpaRepository<DocumentoContratoCargaDocenteEntity, Long> {
     
+    Optional<DocumentoContratoCargaDocenteEntity> findByIdCargaDocente(Long idCargaDocente);
+
+    boolean existsByIdCargaDocenteIn(List<Long> idsCargaDocente);
 }

@@ -6,11 +6,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import co.edu.unipamplona.ciadti.rvd.model.dto.AsignarResolucionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -96,6 +99,19 @@ public class ResolucionesController {
     @GetMapping("/professor-load-summary")
     public ResponseEntity<ResumenCargaDocenteDTO> getProfessorLoadSummary(@RequestParam Long idCargaDocente) {
         return ResponseEntity.ok(resolucionService.getProfessorLoadSummary(idCargaDocente));
+    }
+
+    @Operation(
+        summary = "Asigna un número de resolución a una carga docente con sus respectivas fechas",
+        description = """
+            Crea un registro en RVDIES.DOCUMENTOCONTRATOCARGADOCENTE con las fechas y número de resolución
+            para cada uno de los docentes enviados
+        """
+    )
+    @PostMapping("/assign-resolutions-number")
+    public ResponseEntity<Void> assignResolutionsNumbers(@RequestBody AsignarResolucionFormularioDTO dto) {
+        resolucionService.assignResolutionsNumbers(dto);
+        return ResponseEntity.ok().build();
     }
 
     @Operation(
