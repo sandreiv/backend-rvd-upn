@@ -44,6 +44,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.projection.GrupoCuposRepor
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.HorasActividadPadreProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.HorasCodigoActividadReporteProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.HorasProgramaProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.HorasTipoActividadProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleNovedadResumenProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalHorasPreasignacionProjection;
 
@@ -246,6 +247,9 @@ public interface DetalleCargaDocenteRepository
     @Query(value = """
             SELECT
                 decd.DECD_HORAS AS horas,
+                decd.TIAC_ID AS idTipoActividad,
+                decd.PROG_ID AS idPrograma,
+                decd.MATE_CODIGOMATERIA AS codigoMateria,
                 decd.GRUP_ID AS idGrupo,
                 decd.DECD_DATA AS data,
                 tiac.TIAC_COMPONENTE AS componenteTipoActividad,
@@ -773,6 +777,45 @@ public interface DetalleCargaDocenteRepository
                 nombre
             """, nativeQuery = true)
     List<TotalHorasCargaProjection> findTotalHorasByCoordinacionAndConvocatoria(
+            @Param("idCoordinacion") Long idCoordinacion,
+            @Param("idConvocatoria") Long idConvocatoria);
+
+    @Query(value = """
+            SELECT
+                DECD.TIAC_ID AS idTipoActividad,
+                SUM(
+                    CASE
+                        WHEN REGEXP_LIKE(REPLACE(TRIM(DECD.DECD_HORAS), ',', '.'), '^[0-9]{1,10}(\\.[0-9]{1,9})?$')
+                        THEN TO_NUMBER(
+                            REPLACE(TRIM(DECD.DECD_HORAS), ',', '.'),
+                            '9999999990D999999999',
+                            'NLS_NUMERIC_CHARACTERS=''.,'''
+                        )
+                        ELSE 0
+                    END
+                ) AS horas
+            FROM RVDIES.CARGADOCENTE CADO
+            INNER JOIN RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
+                ON TIVC.TIVC_ID = CADO.TIVC_ID
+            INNER JOIN RVDIES.DETALLECARGADOCENTE DECD
+                ON DECD.CADO_ID = CADO.CADO_ID
+            LEFT JOIN RVDIES.CONVOCATORIA CONV
+                ON CONV.CONV_ID = TIVC.CONV_ID
+            LEFT JOIN ACADEMICO.PERIODOUNIVERSIDAD PEUN
+                ON PEUN.PEUN_ID = CONV.PEUN_ID
+            WHERE CADO.COOR_ID = :idCoordinacion
+                AND TIVC.CONV_ID = :idConvocatoria
+                AND NVL(CADO.CADO_VIGENTE, '1') = '1'
+                AND NVL(CADO.CADO_ESNOVEDAD, '0') <> '1'
+                AND NOT (
+                    NVL(CADO.CADO_ONCEMESES, '0') = '1'
+                    AND TRIM(PEUN.PEUN_PERIODO) = '2'
+                )
+                AND DECD.TIAC_ID IS NOT NULL
+            GROUP BY
+                DECD.TIAC_ID
+            """, nativeQuery = true)
+    List<HorasTipoActividadProjection> findHorasPorTipoActividadByCoordinacionAndConvocatoria(
             @Param("idCoordinacion") Long idCoordinacion,
             @Param("idConvocatoria") Long idConvocatoria);
 }

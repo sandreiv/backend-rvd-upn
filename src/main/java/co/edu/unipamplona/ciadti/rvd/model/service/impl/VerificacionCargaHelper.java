@@ -8,15 +8,15 @@
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
+import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.DocenteCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TipoVinculacionMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.*;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEstadoEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.*;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaBloqueHorasProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaUltimoComentarioProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionResumenVerificacionProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.AlcanceTransicionCarga;
 import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
@@ -38,6 +38,11 @@ import static co.edu.unipamplona.ciadti.rvd.util.BigDecimalUtils.toLong;
 class VerificacionCargaHelper {
 
     private static final String ESTADO_ACTIVO = "1";
+    private static final Long ID_ESTADO_CENTINELA = -1L;
+    private static final int BANDERA_ACTIVA = 1;
+    private static final int BANDERA_INACTIVA = 0;
+
+    private record ClaveCoordinacionConvocatoria(Long idCoordinacion, Long idConvocatoria) {}
 
     private final ConvocatoriaRepository convocatoriaRepository;
     private final CoordinacionRepository coordinacionRepository;
@@ -48,9 +53,10 @@ class VerificacionCargaHelper {
     private final TipoVinculacionConvocatoriaRepository tipoVinculacionConvocatoriaRepository;
     private final PerfilRepository perfilRepository;
     private final PerfilEstadoRepository perfilEstadoRepository;
+    private final CoordinacionMapper coordinacionMapper;
     private final TipoVinculacionMapper tipoVinculacionMapper;
     private final DocenteCargaMapper docenteCargaMapper;
-    private final TotalCargaMapper totalCargaMapper;
+    private final HorasActividadArbolBuilder horasActividadArbolBuilder;
     private final UsuarioContextoService usuarioContextoService;
     private final TransicionCargaService transicionCargaService;
     private final ResumenCargaDocenteBuilder resumenCargaDocenteBuilder;
@@ -68,6 +74,82 @@ class VerificacionCargaHelper {
                     HttpStatus.FORBIDDEN,
                     "El usuario autenticado no tiene activo el perfil " + nombrePerfil + ".");
         }
+    }
+
+    List<CoordinacionDTO> findAllCoordinationsWithSummary(Long idConvocatoria, Long idPeriodoUniversidad, String nombrePerfil) {
+        if (idPeriodoUniversidad == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El periodo universitario es obligatorio");
+        }
+        requireActiveProfile(nombrePerfil);
+
+        if (idConvocatoria != null
+                && !convocatoriaRepository.existsByIdAndIdPeriodoUniversidad(
+                        idConvocatoria, idPeriodoUniversidad)) {
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "La convocatoria no pertenece al periodo indicado");
+        }
+
+        List<CoordinacionDTO> coordinations = coordinacionMapper.toDtoList(
+                viceacadRepository.findAllCoordinationsByCall(
+                        idPeriodoUniversidad,
+                        idConvocatoria,
+                        ESTADO_ACTIVO));
+        return enrichCoordinationsWithSummary(
+                coordinations,
+                idPeriodoUniversidad,
+                idConvocatoria,
+                ESTADO_ACTIVO,
+                nombrePerfil);
+    }
+
+    List<CoordinacionDTO> enrichCoordinationsWithSummary(
+            List<CoordinacionDTO> coordinations,
+            Long idPeriodoUniversidad,
+            Long idConvocatoria,
+            String estadoActivo,
+            String nombrePerfil) {
+        if (coordinations == null || coordinations.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> idsEstadosAccionables = idsEstadosAccionablesDelPerfil(nombrePerfil);
+        int tieneEstadosAccionables = idsEstadosAccionables.isEmpty() ? BANDERA_INACTIVA : BANDERA_ACTIVA;
+        List<Long> idsEstadosConsulta = idsEstadosAccionables.isEmpty()
+                ? List.of(ID_ESTADO_CENTINELA)
+                : idsEstadosAccionables;
+
+        Map<ClaveCoordinacionConvocatoria, ResumenCoordinacionVerificacionDTO> resumenPorClave = new HashMap<>();
+        for (CoordinacionResumenVerificacionProjection row
+                : viceacadRepository.findCoordinationVerificationSummaries(
+                        idPeriodoUniversidad,
+                        idConvocatoria,
+                        estadoActivo,
+                        tieneEstadosAccionables,
+                        idsEstadosConsulta)) {
+            if (row.getIdCoordinacion() == null || row.getIdConvocatoria() == null) {
+                continue;
+            }
+            resumenPorClave.put(
+                    new ClaveCoordinacionConvocatoria(row.getIdCoordinacion(), row.getIdConvocatoria()),
+                    new ResumenCoordinacionVerificacionDTO(
+                            toLong(row.getDocentesPendientes()),
+                            toLong(row.getTotalDocentes()),
+                            row.getTotalHoras() != null ? row.getTotalHoras() : BigDecimal.ZERO,
+                            money(row.getTotalCarga())));
+        }
+
+        return coordinations.stream()
+                .map(coordinacion -> {
+                    Long idConv = coordinacion.convocatoria() != null ? coordinacion.convocatoria().id() : null;
+                    ResumenCoordinacionVerificacionDTO resumen = idConv == null
+                            ? ResumenCoordinacionVerificacionDTO.VACIO
+                            : resumenPorClave.getOrDefault(
+                                    new ClaveCoordinacionConvocatoria(coordinacion.id(), idConv),
+                                    ResumenCoordinacionVerificacionDTO.VACIO);
+                    return coordinacion.withResumenVerificacion(resumen);
+                })
+                .toList();
     }
 
     TipoVinculacionListadoDTO findLinkageTypesByCall(Long idConvocatoria) {
@@ -162,8 +244,8 @@ class VerificacionCargaHelper {
 
         TotalCargaProjection totales = cargaDocenteRepository.findTotalsByCoordinacionAndConvocatoria(
                 idCoordinacion, idConvocatoria);
-        List<TotalHorasCargaDTO> horasPorTipo = totalCargaMapper.toArbol(
-                detalleCargaDocenteRepository.findTotalHorasByCoordinacionAndConvocatoria(
+        List<TotalHorasCargaDTO> horasPorTipo = horasActividadArbolBuilder.construirArbolHoras(
+                detalleCargaDocenteRepository.findHorasPorTipoActividadByCoordinacionAndConvocatoria(
                         idCoordinacion, idConvocatoria));
         BigDecimal sumaHoras = horasPorTipo.stream()
                 .map(item -> item.horas() != null ? item.horas() : BigDecimal.ZERO)
@@ -211,21 +293,9 @@ class VerificacionCargaHelper {
             Long idConvocatoria,
             List<Long> idsEstados,
             Long idCoordinacion) {
-        Map<Long, List<ActividadBloqueHorasDTO>> resultado = new HashMap<>();
-        for (CargaBloqueHorasProjection row
-                : viceacadRepository.findActivityBlockHoursByConvocatoriaAndEstados(
-                idConvocatoria, idsEstados, idCoordinacion)) {
-            if (row.getIdCargaDocente() == null) {
-                continue;
-            }
-            BigDecimal horas = row.getHoras() != null ? row.getHoras() : BigDecimal.ZERO;
-            resultado.computeIfAbsent(row.getIdCargaDocente(), ignored -> new ArrayList<>())
-                    .add(new ActividadBloqueHorasDTO(
-                            row.getIdTipoActividadRaiz(),
-                            row.getNombreTipoActividadRaiz(),
-                            horas));
-        }
-        return resultado;
+        return horasActividadArbolBuilder.construirBloquesRaizPorCarga(
+                viceacadRepository.findHorasPorCargaYTipoActividadByConvocatoriaAndEstados(
+                        idConvocatoria, idsEstados, idCoordinacion));
     }
 
     private Map<Long, String> buildUltimoComentarioMap(
@@ -314,6 +384,12 @@ class VerificacionCargaHelper {
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "No existe el perfil con nombre " + nombrePerfil));
+    }
+
+    private List<Long> idsEstadosAccionablesDelPerfil(String nombrePerfil) {
+        return idsEstadosActivosDelPerfil(nombrePerfil).stream()
+                .filter(idEstado -> !transicionCargaService.listNextStates(idEstado, nombrePerfil).isEmpty())
+                .toList();
     }
 
     private List<Long> idsEstadosActivosDelPerfil(String nombrePerfil) {

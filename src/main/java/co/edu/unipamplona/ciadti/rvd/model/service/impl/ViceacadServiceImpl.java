@@ -9,12 +9,9 @@ package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
-import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaMasivoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
@@ -24,8 +21,6 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.repository.ConvocatoriaRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.ViceacadRepository;
 import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
 import co.edu.unipamplona.ciadti.rvd.model.service.ViceacadService;
 import lombok.RequiredArgsConstructor;
@@ -35,32 +30,17 @@ import lombok.RequiredArgsConstructor;
 public class ViceacadServiceImpl implements ViceacadService {
 
     private static final String PERFIL_VICEACADEMICA = "VICEACADEMICA";
-    private static final String ESTADO_ACTIVO = "1";
 
-    private final ConvocatoriaRepository convocatoriaRepository;
-    private final ViceacadRepository viceacadRepository;
-    private final CoordinacionMapper coordinacionMapper;
     private final VerificacionCargaHelper verificacionCargaHelper;
     private final TransicionCargaService transicionCargaService;
 
     @Override
     @Transactional(readOnly = true)
     public List<CoordinacionDTO> findCoordinations(Long idConvocatoria, Long idPeriodoUniversidad) {
-        if (idPeriodoUniversidad == null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "El periodo universitario es obligatorio");
-        }
-        verificacionCargaHelper.requireActiveProfile(PERFIL_VICEACADEMICA);
-
-        if (idConvocatoria != null
-                && !convocatoriaRepository.existsByIdAndIdPeriodoUniversidad(idConvocatoria, idPeriodoUniversidad)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no pertenece al periodo indicado");
-        }
-
-        return coordinacionMapper.toDtoList(
-                viceacadRepository.findAllCoordinationsByCall(
-                        idPeriodoUniversidad,
-                        idConvocatoria,
-                        ESTADO_ACTIVO));
+        return verificacionCargaHelper.findAllCoordinationsWithSummary(
+                idConvocatoria,
+                idPeriodoUniversidad,
+                PERFIL_VICEACADEMICA);
     }
 
     @Override

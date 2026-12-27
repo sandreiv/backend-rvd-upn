@@ -25,7 +25,6 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.DocenteCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TipoVinculacionMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadDirectaDetalleDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadHorasResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
@@ -76,7 +75,7 @@ public class DecanoServiceImpl implements DecanoService {
     private final TipoVinculacionConvocatoriaRepository tipoVinculacionConvocatoriaRepository;
     private final CoordinacionRepository coordinacionRepository;
     private final CargaDocenteRepository cargaDocenteRepository;
-    private final TotalCargaMapper totalCargaMapper;
+    private final HorasActividadArbolBuilder horasActividadArbolBuilder;
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
     private final PerfilRepository perfilRepository;
     private final PerfilEstadoRepository perfilEstadoRepository;
@@ -192,8 +191,8 @@ public class DecanoServiceImpl implements DecanoService {
 
         TotalCargaProjection totales = cargaDocenteRepository.findTotalsByCoordinacionAndConvocatoria(
                 idCoordinacion, idConvocatoria);
-        List<TotalHorasCargaDTO> horasPorTipo = totalCargaMapper.toArbol(
-                detalleCargaDocenteRepository.findTotalHorasByCoordinacionAndConvocatoria(
+        List<TotalHorasCargaDTO> horasPorTipo = horasActividadArbolBuilder.construirArbolHoras(
+                detalleCargaDocenteRepository.findHorasPorTipoActividadByCoordinacionAndConvocatoria(
                         idCoordinacion, idConvocatoria));
         BigDecimal sumaHoras = horasPorTipo.stream()
                 .map(item -> item.horas() != null ? item.horas() : BigDecimal.ZERO)

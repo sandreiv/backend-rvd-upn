@@ -31,7 +31,8 @@ public interface CoordinacionMapper {
                 toUnidad(projection.getIdUnidadArea(), projection.getNombreUnidadArea()),
                 toUnidad(projection.getIdUnidadAreaPadre(), projection.getNombreUnidadAreaPadre()),
                 projection.getEsAcademica(),
-                toConvocatoria(projection));
+                toConvocatoria(projection),
+                null);
     }
 
     default UnidadDTO toUnidad(Long id, String nombre) {

@@ -89,7 +89,6 @@ import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.DetalleCargaDocenteMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TipoActividadListadoMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TipoVinculacionMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.BusquedaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -239,7 +238,7 @@ public class CargaServiceImpl implements CargaService {
     private final CentroCostoRepository centroCostoRepository;
     private final CoordinacionCentrosCostoMapper coordinacionCentrosCostoMapper;
     private final CentroCostoMapper centroCostoMapper;
-    private final TotalCargaMapper totalCargaMapper;
+    private final HorasActividadArbolBuilder horasActividadArbolBuilder;
 
     @Override
     @Transactional(readOnly = true)
@@ -1003,6 +1002,7 @@ public class CargaServiceImpl implements CargaService {
         }
 
         Set<Long> idsActividadApoyo = idsActividadesApoyo(dto.detalles());
+        validarDuplicadosApoyo(dto.detalles(), detallesExistentes, idsActividadApoyo);
         Map<Long, Long> cargaTitularPorGrupo = cargaTitularPorGrupo(dto.detalles(), idConvocatoria, idsActividadApoyo);
         for (DetalleCargaDocenteFormularioDTO detalle : dto.detalles()) {
             boolean titular = !idsActividadApoyo.contains(detalle.idTipoActividad())
@@ -1242,8 +1242,8 @@ public class CargaServiceImpl implements CargaService {
 
         TotalCargaProjection totales = cargaDocenteRepository.findTotalsByCoordinacionAndConvocatoria(
                 idCoordinacion, idConvocatoria);
-        List<TotalHorasCargaDTO> horasPorTipo = totalCargaMapper.toArbol(
-                detalleCargaDocenteRepository.findTotalHorasByCoordinacionAndConvocatoria(
+        List<TotalHorasCargaDTO> horasPorTipo = horasActividadArbolBuilder.construirArbolHoras(
+                detalleCargaDocenteRepository.findHorasPorTipoActividadByCoordinacionAndConvocatoria(
                         idCoordinacion, idConvocatoria));
         BigDecimal sumaHoras = horasPorTipo.stream()
                 .map(item -> item.horas() != null ? item.horas() : BigDecimal.ZERO)
@@ -1430,6 +1430,61 @@ public class CargaServiceImpl implements CargaService {
             }
         }
         return apoyo;
+    }
+
+    private void validarDuplicadosApoyo(
+            List<DetalleCargaDocenteFormularioDTO> nuevosDetalles,
+            List<DetalleCargaHorarioResumenProjection> detallesExistentes,
+            Set<Long> idsActividadApoyo) {
+        if (idsActividadApoyo.isEmpty()) {
+            return;
+        }
+
+        Set<String> clavesExistentes = new LinkedHashSet<>();
+        for (DetalleCargaHorarioResumenProjection existente : detallesExistentes) {
+            if (existente == null
+                    || existente.getComponenteTipoActividad() == null
+                    || !"APOYO".equalsIgnoreCase(existente.getComponenteTipoActividad().trim())) {
+                continue;
+            }
+            String clave = claveDetalleApoyo(
+                    existente.getIdTipoActividad(),
+                    existente.getIdPrograma(),
+                    existente.getCodigoMateria(),
+                    existente.getIdGrupo());
+            if (clave != null) {
+                clavesExistentes.add(clave);
+            }
+        }
+
+        for (DetalleCargaDocenteFormularioDTO nuevo : nuevosDetalles) {
+            if (nuevo == null || !idsActividadApoyo.contains(nuevo.idTipoActividad())) {
+                continue;
+            }
+            String clave = claveDetalleApoyo(
+                    nuevo.idTipoActividad(),
+                    nuevo.idPrograma(),
+                    codigoMateria(nuevo.materia()),
+                    nuevo.idGrupo());
+            if (clave != null && !clavesExistentes.add(clave)) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "La materia y grupo seleccionados ya se encuentran registrados en esta actividad.");
+            }
+        }
+    }
+
+    private static String claveDetalleApoyo(
+            Long idTipoActividad,
+            Long idPrograma,
+            String codigoMateria,
+            Long idGrupo) {
+        if (idTipoActividad == null || idPrograma == null || codigoMateria == null || codigoMateria.isBlank()) {
+            return null;
+        }
+        String codigoNormalizado = codigoMateria.trim().toUpperCase();
+        String grupoTexto = idGrupo == null ? "NULL" : String.valueOf(idGrupo);
+        return idTipoActividad + "|" + idPrograma + "|" + codigoNormalizado + "|" + grupoTexto;
     }
 
     private Map<Long, Long> cargaTitularPorGrupo(
