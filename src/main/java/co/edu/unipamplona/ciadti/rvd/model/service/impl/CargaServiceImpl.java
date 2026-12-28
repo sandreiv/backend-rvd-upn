@@ -90,6 +90,7 @@ import co.edu.unipamplona.ciadti.rvd.mapper.DetalleCargaDocenteMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TipoActividadListadoMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TipoVinculacionMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
+import co.edu.unipamplona.ciadti.rvd.mapper.PublicHiringRecordMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.BusquedaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -120,6 +121,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.TotalHorasCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValidacionHorarioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosPrecargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PublicHiringRecordDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.ConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CoordinacionesEntity;
@@ -132,6 +134,8 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosVigenciaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoActividadesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEstadoEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.BancoMateriasRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CategoriaCatedraticoRepository;
@@ -158,6 +162,11 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.RestriccionActividadesRepo
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilEstadoRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PermisoRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PublicHiringRecordProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.EstadoDestinoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaActivaConvocatoriaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
@@ -187,6 +196,11 @@ public class CargaServiceImpl implements CargaService {
 
     private static final String ORDEN_ESTADO_INICIAL = "1";
     private static final String PERFIL_FUNCIONALIDAD_CARGA = "DIRECTOR";
+    private static final String PERFIL_FUNCIONALIDAD_PUBLICA = "DOCENTE";
+    private static final String ESTADO_APROBADO_CIARP = "VERIFICADO VICEACADÉMICA";
+    private static final String ESTADO_ACEPTACION_PT = "ACEPTACIÓN PT";
+    private static final String ESTADO_RECHAZO_PT = "RECHAZADO PT";
+    private static final String ESTADO_PERFIL_PUBLICO_ACTIVO = "1";
     private static final String INDICADOR_ONCE_MESES = "1";
     private static final String TIPO_DOCENTE = "tipoDocente";
     private static final String TITULAR = "TITULAR";
@@ -209,6 +223,10 @@ public class CargaServiceImpl implements CargaService {
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
     private final EstadoCargaRepository estadoCargaRepository;
     private final EstadosRepository estadosRepository;
+    private final PerfilRepository perfilRepository;
+    private final PerfilEstadoRepository perfilEstadoRepository;
+    private final PermisoRepository permisoRepository;
+    private final PublicHiringRecordMapper publicHiringRecordMapper;
     private final TransicionCargaService transicionCargaService;
     private final CategoriaCatedraticoRepository categoriaCatedraticoRepository;
     private final CategoriaEscalafonRepository categoriaEscalafonRepository;
@@ -1597,6 +1615,117 @@ public class CargaServiceImpl implements CargaService {
         } catch (JsonProcessingException ex) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El data del detalle no es un JSON válido.");
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PublicHiringRecordDTO> findPublicHiringRecords(
+            Long idPersonaGeneral
+    ) {
+
+        if (idPersonaGeneral == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El id de la persona es obligatorio."
+            );
+        }
+
+        PerfilEntity perfilDocente = perfilRepository
+                .findByNombreIgnoreCase(PERFIL_FUNCIONALIDAD_PUBLICA)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe el perfil DOCENTE."
+                ));
+
+        List<Long> idsEstadosVisibles = perfilEstadoRepository
+                .findAllByIdPerfil(perfilDocente.getId())
+                .stream()
+                .filter(relacion ->
+                        ESTADO_PERFIL_PUBLICO_ACTIVO.equals(
+                                relacion.getEstado()
+                        )
+                )
+                .map(PerfilEstadoEntity::getIdEstado)
+                .distinct()
+                .toList();
+
+        if (idsEstadosVisibles.isEmpty()) {
+            return List.of();
+        }
+
+        List<EstadosEntity> estadosAprobacion =
+                estadosRepository.findAllByNombresNormalizados(
+                        List.of(ESTADO_APROBADO_CIARP)
+                );
+
+        if (estadosAprobacion.size() != 1) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Debe existir un único estado Verificado Viceacadémica."
+            );
+        }
+
+        Long idEstadoAprobadoCiarp =
+                estadosAprobacion.get(0).getId();
+
+        List<PublicHiringRecordProjection> registros =
+                cargaDocenteRepository.findPublicHiringRecordsByProfessor(
+                        idPersonaGeneral,
+                        idEstadoAprobadoCiarp,
+                        idsEstadosVisibles
+                );
+
+        Map<Long, List<EstadoDestinoProjection>> permisosPorEstado =
+                new LinkedHashMap<>();
+
+        return registros.stream()
+                .map(registro -> {
+
+                    List<EstadoDestinoProjection> destinosPermitidos =
+                            permisosPorEstado.computeIfAbsent(
+                                    registro.getIdEstado(),
+                                    idEstado -> permisoRepository
+                                            .findDestinosPermitidos(
+                                                    idEstado,
+                                                    PERFIL_FUNCIONALIDAD_PUBLICA,
+                                                    idPersonaGeneral,
+                                                    ESTADO_PERFIL_PUBLICO_ACTIVO
+                                            )
+                            );
+
+                    boolean pendienteDecision =
+                            idEstadoAprobadoCiarp.equals(
+                                    registro.getIdEstado()
+                            );
+
+                    boolean puedeAceptar = pendienteDecision
+                            && destinosPermitidos.stream()
+                                    .anyMatch(destino ->
+                                            ESTADO_ACEPTACION_PT.equalsIgnoreCase(
+                                                    destino.getNombre().trim()
+                                            )
+                                    );
+
+                    boolean puedeRechazar = pendienteDecision
+                            && destinosPermitidos.stream()
+                                    .anyMatch(destino ->
+                                            ESTADO_RECHAZO_PT.equalsIgnoreCase(
+                                                    destino.getNombre().trim()
+                                            )
+                                    );
+
+                    boolean puedeGestionar =
+                            puedeAceptar || puedeRechazar;
+
+                    return publicHiringRecordMapper.toDto(
+                            registro,
+                            puedeGestionar,
+                            puedeAceptar,
+                            puedeRechazar
+                    );
+
+                })
+                .toList();
     }
 
 }

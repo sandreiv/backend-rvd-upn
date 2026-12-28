@@ -4,33 +4,27 @@ import java.util.Date;
 
 public interface PublicHiringRecordProjection {
 
-    Long getIdCarga();
-
     Long getIdCargaDocente();
 
-    Long getIdPeriodoUniversitario();
+    Long getIdConvocatoria();
 
-    Long getIdConvocatoriaPreasignacion();
+    Long getIdTipoVinculacionConvocatoria();
 
-    Long getIdConvocatoriaContratacion();
+    Long getIdTipoVinculacion();
 
     Long getIdCoordinacion();
 
     Long getIdUnidadRegional();
 
-    Long getIdNivelEducativo();
-
-    Long getIdModalidadContratacion();
+    Long getIdEstado();
 
     String getConvocatoria();
-
-    String getNivelEducativo();
 
     String getUnidadRegional();
 
     String getCoordinacion();
 
-    String getModalidadContratacion();
+    String getTipoVinculacion();
 
     Date getFechaInicio();
 
@@ -38,5 +32,5 @@ public interface PublicHiringRecordProjection {
 
     String getEstadoCategorizacion();
 
-    String getEstadoPlanTrabajo();
+    String getNombreEstado();
 }

@@ -67,6 +67,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PensumListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaProyectoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProgramaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosCargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PublicHiringRecordDTO;
 
 
 public interface CargaService {
@@ -140,6 +141,8 @@ public interface CargaService {
             Long idPersona,
             Long idModalidadContratacion,
             Long idTipoVinculacion);
+
+    List<PublicHiringRecordDTO> findPublicHiringRecords(Long idPersonaGeneral);        
 
 
     

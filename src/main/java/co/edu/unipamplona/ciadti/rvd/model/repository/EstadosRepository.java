@@ -20,6 +20,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
+
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 
 public interface EstadosRepository
@@ -58,5 +60,14 @@ public interface EstadosRepository
             WHERE UPPER(ESTA.ESTA_NOMBRE) LIKE UPPER('%' || :texto || '%')
         """, nativeQuery = true)
     Page<EstadosEntity> findAllPaginatedWithText(@Param("texto") String texto, Pageable pageable);
+
+    @Query("""
+            SELECT e
+            FROM EstadosEntity e
+            WHERE UPPER(TRIM(e.nombre)) IN :nombres
+            """)
+    List<EstadosEntity> findAllByNombresNormalizados(
+            @Param("nombres") List<String> nombres
+    );
 
 }
