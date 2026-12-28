@@ -17,7 +17,9 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.AsignarResolucionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.GenerarNormaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionCatalogosDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionTipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.ConvocatoriaPrecargaService;
@@ -67,6 +69,15 @@ public class ResolucionesController {
             @RequestParam(required = true) Long idConvocatoria,
             @RequestParam Long idPeriodoUniversidad) {
         return ResponseEntity.ok(resolucionService.findParentCoordinations(idConvocatoria, idPeriodoUniversidad));
+    }
+
+    @Operation  (
+        summary = "Obtiene catálogos para la generación de la norma",
+        description = "Lista tipos de norma y entidades emisoras para el formulario de generación"
+    )
+    @GetMapping("/catalogs")
+    public ResponseEntity<ResolucionCatalogosDTO> getCatalogs() {
+        return ResponseEntity.ok(resolucionService.getCatalogs());
     }
 
     @Operation(
@@ -121,6 +132,19 @@ public class ResolucionesController {
     @PutMapping("/remove-resolution-number/{idCargaDocente}")
     public ResponseEntity<Void> removeResolutionNumber(@PathVariable Long idCargaDocente) {
         resolucionService.removeResolutionNumber(idCargaDocente);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Crea la tabla de norma y relaciona con las entidades necesarias para completar la generación del documento",
+        description = """
+            Crea registros en TALENTOV3.DOCUMENTOVINCULACION, GENERAL.NORMAGENERAL y GENERAL.PERSONANORMADOCUMENTOGENERAL,
+            y actualiza el registro en RVDIES.DOCUMENTOCONTRATOCARGADOCENTE del docente con los nuevos datos de la plantilla para cada uno de los docentes enviados
+        """
+    )
+    @PostMapping("/generate-norm-document")
+    public ResponseEntity<Void> generateNormDocument(@RequestBody GenerarNormaFormularioDTO dto) {
+        resolucionService.generateNormDocument(dto);
         return ResponseEntity.ok().build();
     }
 

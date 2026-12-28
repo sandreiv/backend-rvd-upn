@@ -48,6 +48,7 @@ public final class ResumenCargaAssembler {
             String nombreMateria,
             String nombreGrupo,
             Long idCentroCosto,
+            String codigoCentroCosto,
             String descripcionCentroCosto) {
     }
 
@@ -66,6 +67,7 @@ public final class ResumenCargaAssembler {
                 detalle.getNombreMateria(),
                 detalle.getNombreGrupo(),
                 detalle.getIdCentroCosto(),
+                detalle.getCodigoCentroCosto(),
                 detalle.getDescripcionCentroCosto());
     }
 
@@ -84,6 +86,7 @@ public final class ResumenCargaAssembler {
                 detalle.getNombreMateria(),
                 detalle.getNombreGrupo(),
                 detalle.getIdCentroCosto(),
+                detalle.getCodigoCentroCosto(),
                 detalle.getDescripcionCentroCosto());
     }
 
@@ -221,6 +224,7 @@ public final class ResumenCargaAssembler {
                 detalle.idCentroCosto(),
                 key -> new CentroCostoAcumulado(
                         detalle.idCentroCosto(),
+                        detalle.codigoCentroCosto(),
                         resolveNombreCentro(detalle)));
         actual.numeroActividades++;
         actual.totalHoras = actual.totalHoras.add(horas);
@@ -252,6 +256,7 @@ public final class ResumenCargaAssembler {
                 .divide(CIEN, ESCALA_MONETARIA, RoundingMode.HALF_UP);
         return new CentroCostoResumenDTO(
                 item.idCentroCosto,
+                item.codigo,
                 item.nombre,
                 item.numeroActividades,
                 item.totalHoras,
@@ -359,12 +364,14 @@ public final class ResumenCargaAssembler {
 
     private static final class CentroCostoAcumulado {
         private final Long idCentroCosto;
+        private String codigo;
         private final String nombre;
         private long numeroActividades;
         private BigDecimal totalHoras = BigDecimal.ZERO;
 
-        private CentroCostoAcumulado(Long idCentroCosto, String nombre) {
+        private CentroCostoAcumulado(Long idCentroCosto, String codigo, String nombre) {
             this.idCentroCosto = idCentroCosto;
+            this.codigo = codigo;
             this.nombre = nombre;
         }
     }

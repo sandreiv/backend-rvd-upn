@@ -1,6 +1,7 @@
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -8,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.CoordinacionesEntity;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DatosAcademicosResolucionProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.ResolucionDocenteCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoVinculacionListaProjection;
 
@@ -52,6 +54,7 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
     @Query(value = """
             SELECT
                 PEGE.PEGE_ID AS idPersonaGeneral,
+                PEGE.PEGE_DOCUMENTOIDENTIDAD AS documentoIdentidad,
                 TRIM(
                     TRIM(PENG.PENG_PRIMERNOMBRE || ' ' || PENG.PENG_SEGUNDONOMBRE)
                     || ' ' ||
@@ -123,6 +126,7 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
                 ON DCCD.CADO_ID = CADO.CADO_ID
             WHERE TIVC.CONV_ID = :idConvocatoria
                 AND CADO.ESTA_ID IN (:idsEstados)
+                AND CADO.CADO_ONCEMESES IS NULL
                 AND COOR.COOR_IDPADRE IN (:idsCoordinacion)
             ORDER BY
                 CADO.TIVC_ID,
@@ -186,4 +190,60 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
             @Param("idConvocatoria") Long idConvocatoria,
             @Param("idsCoordinacion") List<Long> idsCoordinacion,
             @Param("idsEstados") List<Long> idsEstados);
+
+    @Query(value = """
+        SELECT
+            CADO.CADO_ID AS idCargaDocente,
+            PEGE.PEGE_ID AS idPersonaGeneral,
+            PEGE.PEGE_DOCUMENTOIDENTIDAD AS documentoIdentidad,
+
+            TRIM(
+                TRIM(
+                    NVL(PENG.PENG_PRIMERNOMBRE, '') || ' ' ||
+                    NVL(PENG.PENG_SEGUNDONOMBRE, '')
+                )
+                || ' ' ||
+                TRIM(
+                    NVL(PENG.PENG_PRIMERAPELLIDO, '') || ' ' ||
+                    NVL(PENG.PENG_SEGUNDOAPELLIDO, '')
+                )
+            ) AS nombreCompleto,
+
+            UNID_PADRE.UNID_NOMBRE AS facultad,
+            UNID.UNID_NOMBRE AS departamento,
+
+            NVL(
+                CACA.CACA_DESCRIPCION,
+                CAES.CAES_DESCRIPCION
+            ) AS categoria
+
+        FROM RVDIES.CARGADOCENTE CADO
+
+        LEFT JOIN GENERAL.PERSONAGENERAL PEGE
+            ON PEGE.PEGE_ID = CADO.PEGE_ID
+
+        LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
+            ON PENG.PEGE_ID = PEGE.PEGE_ID
+
+        LEFT JOIN RVDIES.COORDINACIONES COOR
+            ON COOR.COOR_ID = CADO.COOR_ID
+        
+        LEFT JOIN ACADEMICO.UNIDAD UNID
+            ON UNID.UNID_ID = COOR.UNID_IDAREA
+
+        LEFT JOIN RVDIES.COORDINACIONES COOR_PADRE
+            ON COOR_PADRE.COOR_ID = COOR.COOR_IDPADRE
+        
+        LEFT JOIN ACADEMICO.UNIDAD UNID_PADRE
+            ON UNID_PADRE.UNID_ID = COOR_PADRE.UNID_IDAREA
+
+        LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
+            ON CACA.CACA_ID = CADO.CACA_ID
+
+        LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
+            ON CAES.CAES_ID = CADO.CAES_ID
+
+        WHERE CADO.CADO_ID = :idCargaDocente
+        """, nativeQuery = true)
+    Optional<DatosAcademicosResolucionProjection> findAcademicDataForResolutionByIdCargaDocente(@Param("idCargaDocente") Long idCargaDocente);
 }

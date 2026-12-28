@@ -20,5 +20,7 @@ public interface DocumentoContratoCargaDocenteRepository extends JpaRepository<D
     
     Optional<DocumentoContratoCargaDocenteEntity> findByIdCargaDocente(Long idCargaDocente);
 
+    List<DocumentoContratoCargaDocenteEntity> findAllByIdCargaDocenteIn(List<Long> idsCargaDocente);
+
     boolean existsByIdCargaDocenteIn(List<Long> idsCargaDocente);
 }

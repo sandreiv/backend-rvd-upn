@@ -1,7 +1,6 @@
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import static co.edu.unipamplona.ciadti.rvd.util.BigDecimalUtils.money;
-import static co.edu.unipamplona.ciadti.rvd.util.BigDecimalUtils.toLong;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -22,56 +21,61 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import co.edu.unipamplona.ciadti.rvd.config.security.AuthUserDetails;
 import co.edu.unipamplona.ciadti.rvd.config.security.SecurityUtils;
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.DocenteCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.ResolucionDocenteCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.ResolucionTipoVinculacionMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.ResolucionTipoVinculacionMapperImpl;
-import co.edu.unipamplona.ciadti.rvd.mapper.TipoVinculacionMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadDirectaDetalleDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadHorasResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.AsignarResolucionFormularioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CatalogoAdministracionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ComentarioCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.FechasNormaResolucionDocenteDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.FirmasNormaResolucionDocenteDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.GenerarNormaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.NumeroResolucionDocenteDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionCatalogosDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionDocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionTipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.TotalHorasCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorContratacionResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.DocumentoContratoCargaDocenteEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.DocumentoVinculacionEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoCargaEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.NormaGeneralEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEstadoEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PersonaNormaDocumentoGeneralEntity;
+import co.edu.unipamplona.ciadti.rvd.model.entity.PersonaNormaDocumentoGeneralEntityId;
+import co.edu.unipamplona.ciadti.rvd.model.enums.TipoPlantillaEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.AdminRestriccionesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CoordinacionRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.DecanoRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.DetalleCargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.DocumentoContratoCargaDocenteRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.DocumentoVinculacionRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.EntidadEmisoraGeneralRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoCargaRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.NormaGeneralRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilEstadoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PerfilRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionConvocatoriaRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaNormaDocumentoGeneralRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.TipoNormaGeneralRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CatalogoAdministracionProjection;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DatosAcademicosResolucionProjection;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteListadoProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
-import co.edu.unipamplona.ciadti.rvd.model.service.DecanoService;
 import co.edu.unipamplona.ciadti.rvd.model.service.ResolucionService;
 import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
@@ -86,7 +90,10 @@ public class ResolucionServiceImpl implements ResolucionService {
     private static final BigDecimal CIEN = new BigDecimal("100");
     private static final String CENTRO_SIN_NOMBRE = "Sin nombre";
     private static final String PERFIL_ADMIN_RESOLUCIONES = "ADMIN RESOLUCIONES";
+    private static final int LONGITUD_REGISTRADOPOR = 30;
     private static final int MAX_CARGAS_RESOLUCION = 200;
+    private static final String ESTADO_ACTIVO = "1";
+    private static final String ESTADO_INACTIVO = "0";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final ConvocatoriaRepository convocatoriaRepository;
@@ -94,18 +101,37 @@ public class ResolucionServiceImpl implements ResolucionService {
     private final AdminRestriccionesRepository adminRestriccionesRepository;
     private final CoordinacionMapper coordinacionMapper;
     private final ResolucionTipoVinculacionMapper resolucionTipoVinculacionMapper;
-    private final TipoVinculacionConvocatoriaRepository tipoVinculacionConvocatoriaRepository;
     private final CoordinacionRepository coordinacionRepository;
     private final CargaDocenteRepository cargaDocenteRepository;
-    private final TotalCargaMapper totalCargaMapper;
-    private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
     private final PerfilRepository perfilRepository;
     private final PerfilEstadoRepository perfilEstadoRepository;
     private final ResolucionDocenteCargaMapper resolucionDocenteCargaMapper;
     private final EstadoCargaRepository estadoCargaRepository;
     private final TransicionCargaService transicionCargaService;
     private final DocumentoContratoCargaDocenteRepository documentoContratoCargaDocenteRepository;
+    private final TipoNormaGeneralRepository tipoNormaGeneralRepository;
+    private final EntidadEmisoraGeneralRepository entidadEmisoraGeneralRepository;
+    private final NormaGeneralRepository normaGeneralRepository;
+    private final DocumentoVinculacionRepository documentoVinculacionRepository;
+    private final PersonaNormaDocumentoGeneralRepository personaNormaDocumentoGeneralRepository;
 
+    private record DocenteNormaContexto(
+        FechasNormaResolucionDocenteDTO docente,
+        CargaDocenteEntity carga,
+        DocumentoContratoCargaDocenteEntity documento
+    ) {}
+
+    @Override
+    @Transactional(readOnly = true)
+    public ResolucionCatalogosDTO getCatalogs() {
+        ResolucionCatalogosDTO result = new ResolucionCatalogosDTO(
+            mapCatalog(tipoNormaGeneralRepository.findAdministrationOptions()),
+            mapCatalog(entidadEmisoraGeneralRepository.findAdministrationOptions())
+        );
+
+        return result;
+    }
+    
     @Override
     @Transactional(readOnly = true)
     public List<CoordinacionDTO> findParentCoordinations(Long idConvocatoria, Long idPeriodoUniversidad) {
@@ -252,6 +278,36 @@ public class ResolucionServiceImpl implements ResolucionService {
     }
 
     @Override
+    @Transactional
+    public void generateNormDocument(GenerarNormaFormularioDTO dto) {
+        validarFormularioGeneracionNorma(dto);
+        validarCatalogosNorma(dto);
+
+        List<Long> idsCargas = dto.docentes()
+            .stream()
+            .map(FechasNormaResolucionDocenteDTO::idCargaDocente)
+            .toList();
+        
+        Map<Long, CargaDocenteEntity> cargas = cargarYValidarCargas(idsCargas);
+        Map<Long, DocumentoContratoCargaDocenteEntity> documentos = cargarYValidarDocumentos(idsCargas);
+
+        List<DocenteNormaContexto> contextos = dto.docentes()
+            .stream()
+            .map(docente -> new DocenteNormaContexto(
+                docente,
+                cargas.get(docente.idCargaDocente()),
+                documentos.get(docente.idCargaDocente())
+            ))
+            .toList();
+        
+        DocumentoVinculacionEntity vinculacion = obtenerOCrearNormaYVinculacion(dto);
+
+        crearRelacionesPersonasNormas(contextos, vinculacion);
+
+        actualizarDocumentosCargas(dto, contextos, vinculacion);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<EstadoDTO> listNextLoadStates(Long idEstado) {
         return transicionCargaService.listNextStates(idEstado, PERFIL_ADMIN_RESOLUCIONES);
@@ -278,13 +334,6 @@ public class ResolucionServiceImpl implements ResolucionService {
         documento.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
 
         return documento;
-    }
-    
-    private void validarAlcanceDecano(CargaDocenteEntity carga, EstadosEntity estadoActual, Long idPersona) {
-
-        if (carga.getIdCoordinacion() == null || decanoRepository.findChildCoordinationIdForDean(idPersona, carga.getIdCoordinacion()) == null) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "La carga docente no pertenece a una coordinación del decano autenticado.");
-        }
     }
 
     private Map<Long, DetalleCargaDocenteListadoProjection> loadDetallesUnicosByCargaDocente(
@@ -357,6 +406,7 @@ public class ResolucionServiceImpl implements ResolucionService {
                     detalle.getIdCentroCosto(),
                     id -> new CentroCostoAcumulado(
                             id,
+                            detalle.getCodigoCentroCosto(),
                             StringUtils.hasText(detalle.getDescripcionCentroCosto())
                                     ? detalle.getDescripcionCentroCosto()
                                     : CENTRO_SIN_NOMBRE));
@@ -373,6 +423,7 @@ public class ResolucionServiceImpl implements ResolucionService {
                     .divide(CIEN, 2, RoundingMode.HALF_UP);
             resultado.add(new CentroCostoResumenDTO(
                     item.idCentroCosto,
+                    item.codigo,
                     item.nombre,
                     item.numeroActividades,
                     item.totalHoras,
@@ -466,14 +517,6 @@ public class ResolucionServiceImpl implements ResolucionService {
                 && (relacion.getEstado() == null || "1".equals(relacion.getEstado()));
     }
 
-    private Long requireIdPersona() {
-        try {
-            return SecurityUtils.requireIdPersona();
-        } catch (IllegalStateException ex) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
-        }
-    }
-
     private static final class ActividadHorasAcumulado {
         private final String tipo;
         private final String codigo;
@@ -490,14 +533,23 @@ public class ResolucionServiceImpl implements ResolucionService {
 
     private static final class CentroCostoAcumulado {
         private final Long idCentroCosto;
+        private String codigo;
         private final String nombre;
         private long numeroActividades;
         private BigDecimal totalHoras = BigDecimal.ZERO;
 
-        private CentroCostoAcumulado(Long idCentroCosto, String nombre) {
+        private CentroCostoAcumulado(Long idCentroCosto, String codigo, String nombre) {
             this.idCentroCosto = idCentroCosto;
+            this.codigo = codigo;
             this.nombre = nombre;
         }
+    }
+
+    private List<CatalogoAdministracionDTO> mapCatalog(List<CatalogoAdministracionProjection> projections) {
+        return projections
+            .stream()
+            .map(item -> new CatalogoAdministracionDTO(item.getId(), item.getLabel(), item.getCodigo()))
+            .toList();
     }
 
     private void validarFormularioAsignacion(AsignarResolucionFormularioDTO dto) {
@@ -570,7 +622,7 @@ public class ResolucionServiceImpl implements ResolucionService {
 
         ObjectNode plantilla = raiz.putObject("plantilla");
 
-        plantilla.putNull("tipoPlanilla");
+        plantilla.putNull("tipoPlantilla");
         plantilla.putNull("tipoVinculacion");
         plantilla.put("numeroResolucion", docente.numeroResolucion());
         plantilla.putNull("anioVigencia");
@@ -583,9 +635,7 @@ public class ResolucionServiceImpl implements ResolucionService {
         plantilla.putNull("fechaCiarp");
         plantilla.putNull("numeroCdp");
         plantilla.putNull("fechaCdp");
-        // De momento String pero falta preguntar
-        plantilla.putNull("firmas");
-
+        plantilla.putObject("firmas");
         plantilla.putObject("datosAcademicos");
 
         raiz.putNull("ubicacion");
@@ -598,5 +648,415 @@ public class ResolucionServiceImpl implements ResolucionService {
                 "No se pudo construir la información de la resolución."
             );
         }
+    }
+
+    private void validarFormularioGeneracionNorma(GenerarNormaFormularioDTO dto) {
+        if (dto == null || dto.docentes() == null || dto.docentes().isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Debe seleccionar al menos una carga docente.");
+        }
+
+        if (dto.firmas() == null || dto.firmas().isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Debe seleccionar al menos una firma para el documento.");
+        }
+
+        if (dto.docentes().size() > MAX_CARGAS_RESOLUCION) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "No se pueden generar normas para más de "
+                    + MAX_CARGAS_RESOLUCION + " cargas docentes."
+            );
+        }
+
+        if (!StringUtils.hasText(dto.nombrePlantilla())
+            || dto.anioVigencia() == null
+            || dto.anioVigencia() < 1
+            || dto.idTipoNormaGeneral() == null
+            || dto.idEntidadEmisora() == null
+            || dto.fechaCiarp() == null
+            || !StringUtils.hasText(dto.numeroCiarp())
+            || dto.fechaCdp() == null
+            || !StringUtils.hasText(dto.numeroCdp())
+            || !StringUtils.hasText(dto.descripcion())
+            || !StringUtils.hasText(dto.numeroNorma())
+            || dto.fechaExpedicion() == null
+            || dto.fechaInicioVigencia() == null
+            || dto.fechaFinVigencia() == null) {
+
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Todos los campos obligatorios para generar la norma deben estar completos.");
+        }
+
+        if (dto.firmas().stream().anyMatch(firma ->
+            firma == null
+            || firma.rol() == null
+            || firma.nombre() == null
+        )) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Cada firma debe tener rol y nombre.");
+        }
+
+        if (dto.docentes().stream().anyMatch(docente ->
+            docente == null
+            || docente.idCargaDocente() == null
+            || docente.fechaInicio() == null
+            || docente.fechaFin() == null
+        )) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Cada docente debe tener una carga y sus fechas de vigencia.");
+        }
+
+        if (dto.fechaFinVigencia().isBefore(dto.fechaInicioVigencia())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La fecha de finalización de vigencia de la norma no puede ser anterior a la fecha de inicio.");
+        }
+
+        if (dto.docentes().stream().anyMatch(docente ->
+            docente.fechaFin().isBefore(docente.fechaInicio())
+        )) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La fecha de finalización no puede ser anterior a la fecha de inicio.");
+        }
+
+        long cantidadIds = dto.docentes()
+            .stream()
+            .map(FechasNormaResolucionDocenteDTO::idCargaDocente)
+            .distinct()
+            .count();
+
+        if (cantidadIds != dto.docentes().size()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No se permiten cargas docentes duplicadas.");
+        }
+    }
+
+    private void validarCatalogosNorma(GenerarNormaFormularioDTO dto) {
+        if (!tipoNormaGeneralRepository.existsById(dto.idTipoNormaGeneral())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El tipo de norma general seleccionado no existe.");
+        }
+
+        if (!entidadEmisoraGeneralRepository.existsById(dto.idEntidadEmisora())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La entidad emisora seleccionada no existe.");
+        }
+    }
+
+    private Map<Long, CargaDocenteEntity> cargarYValidarCargas(List<Long> idsCargas) {
+        List<CargaDocenteEntity> cargas = cargaDocenteRepository.findAllById(idsCargas);
+
+        if (cargas.size() != idsCargas.size()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Algunas cargas docentes seleccionadas no existen.");
+        }
+
+        return cargas
+            .stream()
+            .collect(Collectors.toMap(
+                CargaDocenteEntity::getId,
+                carga -> carga
+            ));
+    }
+
+    private Map<Long, DocumentoContratoCargaDocenteEntity> cargarYValidarDocumentos(List<Long> idsCargas) {
+        List<DocumentoContratoCargaDocenteEntity> documentos = documentoContratoCargaDocenteRepository.findAllByIdCargaDocenteIn(idsCargas);
+
+        if (documentos.size() != idsCargas.size()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Todas las cargas docentes deben tener un documento de contrato asociado.");
+        }
+
+        if (documentos.stream().anyMatch(
+            documento -> documento.getIdDocumentoVinculacion() != null
+        )) {
+            throw new ApiException(HttpStatus.CONFLICT, "Una o varias cargas docentes ya tienen una norma vinculada.");
+        }
+
+        return documentos
+            .stream()
+            .collect(Collectors.toMap(
+                DocumentoContratoCargaDocenteEntity::getIdCargaDocente,
+                documento -> documento
+            ));
+    }
+
+    private DocumentoVinculacionEntity obtenerOCrearNormaYVinculacion(GenerarNormaFormularioDTO dto) {
+        NormaGeneralEntity norma = normaGeneralRepository.findNormForResolutionByUniqueGroup(
+            dto.idEntidadEmisora(),
+            dto.idTipoNormaGeneral(),
+            dto.numeroNorma().trim(),
+            java.sql.Date.valueOf(dto.fechaExpedicion()),
+            java.sql.Date.valueOf(dto.fechaInicioVigencia()),
+            java.sql.Date.valueOf(dto.fechaFinVigencia())
+        ).orElseGet(() -> crearNormaGeneral(dto));
+
+        return obtenerOCrearDocumentoVinculacion(norma.getId());
+    }
+
+    private NormaGeneralEntity crearNormaGeneral(GenerarNormaFormularioDTO dto) {
+        AuthUserDetails usuario = requireUsuario();
+        NormaGeneralEntity norma = new NormaGeneralEntity();
+
+        norma.setNumero(dto.numeroNorma().trim());
+        norma.setDescripcion(dto.descripcion().trim());
+
+        norma.setFechaExpedicion(java.sql.Date.valueOf(dto.fechaExpedicion()));
+        norma.setFechaInicioVigencia(java.sql.Date.valueOf(dto.fechaInicioVigencia()));
+        norma.setFechaFinVigencia(java.sql.Date.valueOf(dto.fechaFinVigencia()));
+
+        norma.setIdEntidadEmisoraGeneral(dto.idEntidadEmisora());
+        norma.setVigente(ESTADO_ACTIVO);
+        norma.setIdTipoNormaGeneral(dto.idTipoNormaGeneral());
+
+        norma.setFechaCambio(new Date());
+        norma.setRegistradoPor(formatRegistradoPor(usuario.getIdPersonaGeneral(), LONGITUD_REGISTRADOPOR));
+
+        norma.setRestringido(ESTADO_INACTIVO);
+
+        return normaGeneralRepository.save(norma);
+    }
+
+    private DocumentoVinculacionEntity obtenerOCrearDocumentoVinculacion(Long idNormaGeneral) {
+        AuthUserDetails usuario = requireUsuario();
+
+        return documentoVinculacionRepository.findByIdNormaGeneral(idNormaGeneral)
+        .orElseGet(() -> {
+            DocumentoVinculacionEntity vinculacion = new DocumentoVinculacionEntity();
+
+            vinculacion.setIdNormaGeneral(idNormaGeneral);
+            vinculacion.setIdContrato(null);
+            vinculacion.setFechaCambio(new Date());
+            vinculacion.setRegistradoPor(formatRegistradoPor(usuario.getIdPersonaGeneral(), LONGITUD_REGISTRADOPOR));
+
+            return documentoVinculacionRepository.save(vinculacion);
+        });
+    }
+
+    private void crearRelacionesPersonasNormas(List<DocenteNormaContexto> contextos, DocumentoVinculacionEntity vinculacion) {
+        AuthUserDetails usuario = requireUsuario();
+        Long idNorma = vinculacion.getIdNormaGeneral();
+
+        Map<PersonaNormaDocumentoGeneralEntityId, PersonaNormaDocumentoGeneralEntity> relaciones = new LinkedHashMap<>();
+
+        for (DocenteNormaContexto contexto : contextos) {
+            Long idPersona = contexto.carga().getIdPersonaGeneral();
+
+            if (idPersona == null) {
+                throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La carga docente " + contexto.carga().getId()
+                        + " no tiene una persona asociada."
+                );
+            }
+
+            PersonaNormaDocumentoGeneralEntityId id = new PersonaNormaDocumentoGeneralEntityId();
+
+            id.setIdPersonaGeneral(idPersona);
+            id.setIdNormaGeneral(idNorma);
+            id.setIdDocu(0L);
+
+            if (relaciones.containsKey(id)
+                || personaNormaDocumentoGeneralRepository.existsById(id)) {
+                continue;
+            }
+
+            PersonaNormaDocumentoGeneralEntity relacion = new PersonaNormaDocumentoGeneralEntity();
+
+            relacion.setIdPersonaGeneral(idPersona);
+            relacion.setIdNormaGeneral(idNorma);
+            relacion.setIdDocu(0L);
+            relacion.setFechaCambio(new Date());
+            relacion.setRegistradoPor(formatRegistradoPor(usuario.getIdPersonaGeneral(), LONGITUD_REGISTRADOPOR));
+
+            relaciones.put(id, relacion);
+        }
+
+        if (!relaciones.isEmpty()) {
+            personaNormaDocumentoGeneralRepository.saveAll(relaciones.values());
+        }
+    }
+
+    private void actualizarDocumentosCargas(
+        GenerarNormaFormularioDTO dto,
+        List<DocenteNormaContexto> contextos,
+        DocumentoVinculacionEntity vinculacion
+    ) {
+        List<DocumentoContratoCargaDocenteEntity> documentosActualizados = new ArrayList<>();
+
+        for (DocenteNormaContexto contexto : contextos) {
+            DocumentoContratoCargaDocenteEntity documento = contexto.documento();
+
+            documento.setIdDocumentoVinculacion(vinculacion.getId());
+
+            documento.setData(actualizarDataResolucion(
+                documento.getData(),
+                dto,
+                contexto
+            ));
+
+            documento.setFechaCambio(new Date());
+            documento.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
+            documentosActualizados.add(documento);
+        }
+
+        documentoContratoCargaDocenteRepository.saveAll(documentosActualizados);
+    }
+
+    private String actualizarDataResolucion(
+        String data,
+        GenerarNormaFormularioDTO dto,
+        DocenteNormaContexto contexto
+    ) {
+        try {
+            if (!StringUtils.hasText(data)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "El documento de contrato no contiene información JSON.");
+            }
+
+            JsonNode json = JSON.readTree(data);
+
+            if (json == null || !json.isObject()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "La información del documento de contrato no tiene una estructura válida.");
+            }
+
+            ObjectNode raiz = (ObjectNode) json;
+
+            ObjectNode plantilla = obtenerObjeto(raiz, "plantilla");
+
+            plantilla.put("tipoPlantilla", dto.nombrePlantilla());
+            plantilla.put("tipoVinculacion", obtenerTipoVinculacion(dto.nombrePlantilla()));
+            plantilla.put("anioVigencia", dto.anioVigencia());
+
+            plantilla.put("fechaInicio", contexto.docente.fechaInicio().toString());
+            plantilla.put("fechaFin", contexto.docente.fechaFin().toString());
+
+            plantilla.put("numeroCiarp", dto.numeroCiarp().trim());
+            plantilla.put("fechaCiarp", dto.fechaCiarp().toString());
+
+            plantilla.put("numeroCdp", dto.numeroCdp().trim());
+            plantilla.put("fechaCdp", dto.fechaCdp().toString());
+
+            plantilla.set("firmas", construirFirmas(dto.firmas()));
+            
+            plantilla.set("datosAcademicos", construirDatosAcademicos(contexto));
+
+            // Falta la ubicacion
+
+            return JSON.writeValueAsString(raiz);
+
+        } catch (JsonProcessingException ex) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "No se pudo actualizar la información JSON del documento de contrato."
+            );
+        }
+    }
+
+    private ObjectNode obtenerObjeto(ObjectNode raiz, String propiedad) {
+        JsonNode nodo = raiz.get(propiedad);
+
+        if (nodo == null || nodo.isNull()) {
+            return raiz.putObject(propiedad);
+        }
+
+        if (!nodo.isObject()) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "La propiedad '" + propiedad + "' del documento no tiene una estructura válida."
+            );
+        }
+
+        return (ObjectNode) nodo;
+    }
+
+    private String obtenerTipoVinculacion(String nombrePlantilla) {
+        try {
+            return TipoPlantillaEnum
+                .fromValue(nombrePlantilla)
+                .getTipoVinculacion();
+        } catch (IllegalArgumentException ex) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage()
+            );
+        }
+    }
+
+    private ObjectNode construirDatosAcademicos(DocenteNormaContexto contexto) {
+        Long idCargaDocente = contexto.carga().getId();
+
+        DatosAcademicosResolucionProjection academicos =
+            adminRestriccionesRepository.findAcademicDataForResolutionByIdCargaDocente(idCargaDocente)
+                .orElseThrow(() -> new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "No se encontró la información académica de la carga docente "
+                        + idCargaDocente
+                ));
+
+        Collection<DetalleCargaDocenteListadoProjection> detalles = loadDetallesUnicosByCargaDocente(idCargaDocente).values();
+        List<CentroCostoResumenDTO> centrosCosto = buildCostCenters(
+            detalles,
+            contexto.carga().getTotalContrato()
+        );
+
+        ObjectNode datos = JSON.createObjectNode();
+
+        datos.put("facultad", academicos.getFacultad());
+        datos.put("departamento", academicos.getDepartamento());
+        datos.put("documento", academicos.getDocumentoIdentidad());
+        datos.put("nombreCompleto", academicos.getNombreCompleto());
+        datos.put("categoria", academicos.getCategoria());
+
+        ArrayNode centros = datos.putArray("centrosCosto");
+
+        BigDecimal totalHoras = BigDecimal.ZERO;
+
+        for (CentroCostoResumenDTO centro : centrosCosto) {
+            ObjectNode item = centros.addObject();
+
+            if (centro.idCentroCosto() != null) {
+                item.put("id", centro.idCentroCosto());
+            } else {
+                item.putNull("id");
+            }
+
+            if (centro.codigo() != null) {
+                item.put("codigo", centro.codigo());
+            } else {
+                item.putNull("codigo");
+            }
+
+            BigDecimal horas = centro.totalHoras() != null
+                ? centro.totalHoras()
+                : BigDecimal.ZERO;
+
+            item.put("horas", horas);
+
+            totalHoras = totalHoras.add(horas);
+        }
+
+        datos.put("totalHorasCentrosCosto", totalHoras);
+
+        return datos;
+    }
+
+    private ArrayNode construirFirmas(List<FirmasNormaResolucionDocenteDTO> firmas) {
+        ArrayNode resultado = JSON.createArrayNode();
+
+        for (FirmasNormaResolucionDocenteDTO firma : firmas) {
+            ObjectNode item = resultado.addObject();
+
+            item.put("rol", firma.rol());
+            item.put("nombre", firma.nombre());
+            item.put("funcion", firma.funcion());
+        }
+
+        return resultado;
+    }
+
+    private AuthUserDetails requireUsuario() {
+        try {
+            AuthUserDetails usuario = SecurityUtils.requireUser();
+            if (usuario.getIdPersonaGeneral() == null) {
+                throw new ApiException(
+                        HttpStatus.FORBIDDEN,
+                        "El token no trae idPersona para registrar el contratante");
+            }
+            return usuario;
+        } catch (IllegalStateException ex) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        }
+    }
+
+    private String formatRegistradoPor(Long valor, int longitud) {
+        return valor != null ? String.valueOf(valor) : null;
     }
 }

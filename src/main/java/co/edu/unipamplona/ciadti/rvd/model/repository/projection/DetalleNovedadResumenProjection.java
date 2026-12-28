@@ -26,5 +26,7 @@ public interface DetalleNovedadResumenProjection {
 
     Long getIdCentroCosto();
 
+    String getCodigoCentroCosto();
+
     String getDescripcionCentroCosto();
 }

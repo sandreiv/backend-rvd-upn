@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoCargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ItemResolucionDocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionDocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.ResolucionDocenteCargaProjection;
 
@@ -60,28 +61,56 @@ public interface ResolucionDocenteCargaMapper {
                 projection.getOnceMeses(),
                 projection.getTieneActividades(),
                 projection.getIdsCoordinacionesDetalle(),
-                projection.getIdDocumentoContrato(),
-                projection.getIdDocumentoVinculacion(),
-                extraerNumeroResolucion(readClob(projection.getData()))
+                extraerResolucion
+                    (readClob(projection.getData()),
+                    projection.getIdDocumentoContrato(),
+                    projection.getIdDocumentoVinculacion()
+                )
         );
     }
 
-    private static String extraerNumeroResolucion(String json) {
+    private static ItemResolucionDocenteCargaDTO extraerResolucion(String json, Long idDocumentoContrato, Long idDocumentoVinculacion) {
         if (json == null || json.isBlank()) {
-            return null;
+            return new ItemResolucionDocenteCargaDTO(
+                idDocumentoContrato,
+                idDocumentoVinculacion,
+                null,
+                null,
+                null,
+                null
+            );
         }
 
         try {
             JsonNode resolucion = JSON.readTree(json).path("resolucion");
-            JsonNode numero = resolucion.path("numero");
-
-            if (numero.isMissingNode() || numero.isNull()) {
-                return null;
+            if (resolucion.isMissingNode() || resolucion.isNull()) {
+                return new ItemResolucionDocenteCargaDTO(
+                    idDocumentoContrato,
+                    idDocumentoVinculacion,
+                    null,
+                    null,
+                    null,
+                    null
+                );
             }
 
-            return numero.asText().isBlank() ? null : numero.asText().trim();
+            return new ItemResolucionDocenteCargaDTO(
+                idDocumentoContrato,
+                idDocumentoVinculacion,
+                resolucion.path("numero").asText(null),
+                toLocalDateText(resolucion.path("fechaExpedicion").asText(null)),
+                toLocalDateText(resolucion.path("fechaInicio").asText(null)),
+                toLocalDateText(resolucion.path("fechaFin").asText(null))
+            );
         } catch (Exception ex) {
-            return null;
+            return new ItemResolucionDocenteCargaDTO(
+                idDocumentoContrato,
+                idDocumentoVinculacion,
+                null,
+                null,
+                null,
+                null
+            );
         }
     }
 
@@ -105,6 +134,18 @@ public interface ResolucionDocenteCargaMapper {
             return fechaSql.toLocalDate();
         }
         return new java.sql.Date(fecha.getTime()).toLocalDate();
+    }
+
+    private static LocalDate toLocalDateText(String fecha) {
+        if (fecha == null || fecha.isBlank()) {
+            return null;
+        }
+
+        try {
+            return LocalDate.parse(fecha.trim());
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     public static String readClob(Clob clob) {

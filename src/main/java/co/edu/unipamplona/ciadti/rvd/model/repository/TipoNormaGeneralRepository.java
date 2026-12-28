@@ -9,11 +9,22 @@
  */
 package co.edu.unipamplona.ciadti.rvd.model.repository;
 
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import co.edu.unipamplona.ciadti.rvd.model.entity.TipoNormaGeneralEntity;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CatalogoAdministracionProjection;
 
 public interface TipoNormaGeneralRepository extends JpaRepository<TipoNormaGeneralEntity, Long> {
 
-    
+    @Query(value = """
+            SELECT
+                TING.TING_ID AS id,
+                TING.TING_DESCRIPCION AS label
+            FROM GENERAL.TIPONORMAGENERAL TING
+            ORDER BY TING_DESCRIPCION
+            """, nativeQuery = true)
+    List<CatalogoAdministracionProjection> findAdministrationOptions();
 }

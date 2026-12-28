@@ -1,3 +1,12 @@
+/**
+ * Aplicación: rvd
+ * Archivo: ResolucionDocenteCargaDTO.java
+ * Paquete: co.edu.unipamplona.ciadti.rvd.model.dto
+ * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
+ * Fecha de creación: 26/12/2026
+ * Modificaciones:
+ * 26/12/2026 - Andrés Hernández - Creación inicial
+ */
 package co.edu.unipamplona.ciadti.rvd.model.dto;
 
 import java.math.BigDecimal;
@@ -31,7 +40,5 @@ public record ResolucionDocenteCargaDTO(
     String onceMeses,
     Integer tieneActividades,
     String idsCoordinacionesDetalle,
-    Long idDocumentoContrato,
-    Long idDocumentoVinculacion,
-    String numeroResolucion
+    ItemResolucionDocenteCargaDTO resolucion
 ) {}

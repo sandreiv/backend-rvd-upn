@@ -357,6 +357,7 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 mate.MATE_NOMBRE AS nombreMateria,
                 ceco.CECO_ID AS idCentroCosto,
                 ceco.CECO_DESCRIPCION AS descripcionCentroCosto,
+                ceco.CECO_CODIGO AS codigoCentroCosto,
                 pepr.PEPR_ID AS idPersonaProyecto,
                 pepr.PROY_ID AS idProyecto,
                 proy.PROY_IDPROYECTO AS idProyectoPadre,

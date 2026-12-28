@@ -311,6 +311,7 @@ class VerificacionCargaHelper {
                     detalle.getIdCentroCosto(),
                     id -> new CentroCostoAcumulado(
                             id,
+                            detalle.getCodigoCentroCosto(),
                             StringUtils.hasText(detalle.getDescripcionCentroCosto())
                                     ? detalle.getDescripcionCentroCosto()
                                     : CENTRO_SIN_NOMBRE));
@@ -327,6 +328,7 @@ class VerificacionCargaHelper {
                     .divide(CIEN, ESCALA_PORCENTAJE, RoundingMode.HALF_UP);
             resultado.add(new CentroCostoResumenDTO(
                     item.idCentroCosto,
+                    item.codigo,
                     item.nombre,
                     item.numeroActividades,
                     item.totalHoras,
@@ -414,12 +416,14 @@ class VerificacionCargaHelper {
 
     private static final class CentroCostoAcumulado {
         private final Long idCentroCosto;
+        private String codigo;
         private final String nombre;
         private long numeroActividades;
         private BigDecimal totalHoras = BigDecimal.ZERO;
 
-        private CentroCostoAcumulado(Long idCentroCosto, String nombre) {
+        private CentroCostoAcumulado(Long idCentroCosto, String codigo, String nombre) {
             this.idCentroCosto = idCentroCosto;
+            this.codigo = codigo;
             this.nombre = nombre;
         }
     }

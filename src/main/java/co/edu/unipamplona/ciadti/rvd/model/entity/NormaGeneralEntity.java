@@ -38,7 +38,7 @@ public class NormaGeneralEntity {
     private Long idEntidadEmisoraGeneral;
 
     @Column(name = "TING_ID")
-    private String idTipoNormaGeneral;
+    private Long idTipoNormaGeneral;
 
     @Column(name = "NORG_NUMERO")
     private String numero;

@@ -76,6 +76,7 @@ public interface DetalleCargaDocenteRepository
                 mate.MATE_NOMBRE AS nombreMateria,
                 ceco.CECO_ID AS idCentroCosto,
                 ceco.CECO_DESCRIPCION AS descripcionCentroCosto,
+                ceco.CECO_CODIGO AS codigoCentroCosto,
                 pepr.PEPR_ID AS idPersonaProyecto,
                 pepr.PROY_ID AS idProyecto,
                 proy.PROY_IDPROYECTO AS idProyectoPadre,
@@ -498,6 +499,7 @@ public interface DetalleCargaDocenteRepository
                 grup.GRUP_NOMBRE AS nombreGrupo,
                 mate.MATE_NOMBRE AS nombreMateria,
                 ceco.CECO_ID AS idCentroCosto,
+                ceco.CECO_CODIGO AS codigoCentroCosto,
                 ceco.CECO_DESCRIPCION AS descripcionCentroCosto,
 
                 -- Info proyectos
@@ -634,6 +636,7 @@ public interface DetalleCargaDocenteRepository
                 mate.MATE_NOMBRE AS nombreMateria,
                 ceco.CECO_ID AS idCentroCosto,
                 ceco.CECO_DESCRIPCION AS descripcionCentroCosto,
+                ceco.CECO_CODIGO AS codigoCentroCosto,
                 pepr.PEPR_ID AS idPersonaProyecto,
                 pepr.PROY_ID AS idProyecto,
                 proy.PROY_IDPROYECTO AS idProyectoPadre,
