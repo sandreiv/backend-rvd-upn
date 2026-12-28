@@ -109,8 +109,10 @@ public class DecanoController {
     )
     @GetMapping("/list-linkage-types-with-professors")
     public ResponseEntity<TipoVinculacionConDocentesListadoDTO> listLinkageTypesWithProfessors(
-            @RequestParam Long idConvocatoria) {
-        return ResponseEntity.ok(decanoService.findLinkageTypesWithProfessorsByCall(idConvocatoria));
+            @RequestParam Long idConvocatoria,
+            @RequestParam(required = false) Long idCoordinacion) {
+        return ResponseEntity.ok(
+                decanoService.findLinkageTypesWithProfessorsByCall(idConvocatoria, idCoordinacion));
     }
 
     @Operation(

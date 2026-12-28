@@ -63,9 +63,10 @@ public class TalentoHumanoServiceImpl
                 PERFIL_TH);
 
         return verificacionCargaHelper
-                .findLinkageTypesWithProfessorsByCall(
-                        idConvocatoria,
-                        PERFIL_TH);
+        .findLinkageTypesWithProfessorsByCall(
+                idConvocatoria,
+                null,
+                PERFIL_TH);
 
     }
 

@@ -6,6 +6,12 @@ public interface DetalleCargaHorarioResumenProjection {
 
     String getHoras();
 
+    Long getIdTipoActividad();
+
+    Long getIdPrograma();
+
+    String getCodigoMateria();
+
     Long getIdGrupo();
 
     Clob getData();
