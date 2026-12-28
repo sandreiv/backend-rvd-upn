@@ -61,13 +61,4 @@ public interface EstadosRepository
         """, nativeQuery = true)
     Page<EstadosEntity> findAllPaginatedWithText(@Param("texto") String texto, Pageable pageable);
 
-    @Query("""
-            SELECT e
-            FROM EstadosEntity e
-            WHERE UPPER(TRIM(e.nombre)) IN :nombres
-            """)
-    List<EstadosEntity> findAllByNombresNormalizados(
-            @Param("nombres") List<String> nombres
-    );
-
 }

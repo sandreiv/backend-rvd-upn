@@ -21,6 +21,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Lob;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -38,6 +39,7 @@ public class CargaDocumentoEntity implements Serializable, Cloneable {
     @Column(name = "CADO_ID", nullable = false)
     private Long idCargaDocente;
 
+    @Lob
     @Column(name = "CDOC_ADJUNTO")
     private String adjunto;
 

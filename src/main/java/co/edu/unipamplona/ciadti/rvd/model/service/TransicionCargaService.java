@@ -16,10 +16,16 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 
 public interface TransicionCargaService {
 
-    List<EstadoDTO> listNextStates(Long idEstado, String nombrePerfil);
+    List<EstadoDTO> listNextStates(
+            Long idEstado,
+            String nombrePerfil);
 
     void changeLoadState(
             CambioEstadoCargaFormularioDTO dto,
             String nombrePerfil,
+            AlcanceTransicionCarga alcance);
+
+    void changePublicLoadState(
+            CambioEstadoCargaFormularioDTO dto,
             AlcanceTransicionCarga alcance);
 }

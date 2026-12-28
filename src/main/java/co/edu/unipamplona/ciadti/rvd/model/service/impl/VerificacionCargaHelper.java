@@ -99,6 +99,38 @@ class VerificacionCargaHelper {
         }
     }
 
+    CargaDocenteEntity requireVisibleLoad(
+            Long idCargaDocente,
+            String nombrePerfil) {
+
+        requireActiveProfile(nombrePerfil);
+
+        if (idCargaDocente == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La carga docente es obligatoria");
+        }
+
+        CargaDocenteEntity carga = cargaDocenteRepository
+                .findById(idCargaDocente)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe la carga docente seleccionada"));
+
+        List<Long> idsEstados =
+                idsEstadosActivosDelPerfil(nombrePerfil);
+
+        if (!idsEstados.contains(carga.getIdEstado())) {
+
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "La carga docente no está disponible para el perfil indicado");
+
+        }
+
+        return carga;
+    }
+
     TipoVinculacionListadoDTO findLinkageTypesByCall(Long idConvocatoria) {
         validateConvocatoriaExists(idConvocatoria);
         return tipoVinculacionMapper.toListadoDto(
@@ -206,6 +238,16 @@ class VerificacionCargaHelper {
                 buildActivityHours(detalles),
                 buildCostCenters(detalles, valorContratacion.totalContrato()),
                 listComentarios(idCargaDocente));
+    }
+
+    List<ActividadHorasResumenDTO> buildProfessorLoadActivities(
+            Long idCargaDocente) {
+
+        return buildActivityHours(
+                loadDetallesUnicosByCargaDocente(
+                        idCargaDocente
+                ).values()
+        );
     }
 
     private void validateConvocatoriaExists(Long idConvocatoria) {

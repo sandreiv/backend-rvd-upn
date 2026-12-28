@@ -182,15 +182,8 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     ON PEGE.PEGE_ID = CADO.PEGE_ID
                 LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                     ON PENG.PEGE_ID = PEGE.PEGE_ID
-                LEFT JOIN RVDIES.ESTADOCARGA ESCA
-                    ON ESCA.CADO_ID = CADO.CADO_ID
-                   AND ESCA.ESCA_ID = (
-                        SELECT MAX(ULTIMO.ESCA_ID)
-                        FROM RVDIES.ESTADOCARGA ULTIMO
-                        WHERE ULTIMO.CADO_ID = CADO.CADO_ID
-                   )
                 LEFT JOIN RVDIES.ESTADOS ESTA
-                    ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                    ON ESTA.ESTA_ID = CADO.ESTA_ID
                 LEFT JOIN RVDIES.COORDINACIONES COOR
                     ON COOR.COOR_ID = CADO.COOR_ID
                 LEFT JOIN ACADEMICO.UNIDAD UNID_COOR
@@ -275,15 +268,8 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     ON PEGE.PEGE_ID = CADO.PEGE_ID
                 LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                     ON PENG.PEGE_ID = PEGE.PEGE_ID
-                LEFT JOIN RVDIES.ESTADOCARGA ESCA
-                    ON ESCA.CADO_ID = CADO.CADO_ID
-                   AND ESCA.ESCA_ID = (
-                        SELECT MAX(ULTIMO.ESCA_ID)
-                        FROM RVDIES.ESTADOCARGA ULTIMO
-                        WHERE ULTIMO.CADO_ID = CADO.CADO_ID
-                   )
                 LEFT JOIN RVDIES.ESTADOS ESTA
-                    ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                    ON ESTA.ESTA_ID = CADO.ESTA_ID
                 LEFT JOIN RVDIES.COORDINACIONES COOR
                     ON COOR.COOR_ID = CADO.COOR_ID
                 LEFT JOIN ACADEMICO.UNIDAD UNID_COOR
@@ -518,7 +504,7 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                 TIVI.TIVI_ID AS idTipoVinculacion,
                 COOR.COOR_ID AS idCoordinacion,
                 UNID_REG.UNID_ID AS idUnidadRegional,
-                ESTA.ESTA_ID AS idEstado,
+                CADO.ESTA_ID AS idEstado,
 
                 CONV.CONV_NOMBRE AS convocatoria,
                 UNID_REG.UNID_NOMBRE AS unidadRegional,
@@ -565,29 +551,14 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
             LEFT JOIN ACADEMICO.UNIDAD UNID_COOR
                 ON UNID_COOR.UNID_ID = COOR.UNID_IDAREA
 
-            INNER JOIN RVDIES.ESTADOCARGA ESCA
-                ON ESCA.CADO_ID = CADO.CADO_ID
-                AND ESCA.ESCA_ID = (
-                    SELECT MAX(ULTIMO.ESCA_ID)
-                    FROM RVDIES.ESTADOCARGA ULTIMO
-                    WHERE ULTIMO.CADO_ID = CADO.CADO_ID
-                )
-
             INNER JOIN RVDIES.ESTADOS ESTA
-                ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                ON ESTA.ESTA_ID = CADO.ESTA_ID
 
             WHERE CADO.PEGE_ID = :idPersonaGeneral
 
-            AND NVL(CADO.CADO_VIGENTE, '1') = '1'
+                AND NVL(CADO.CADO_VIGENTE, '1') = '1'
 
-            AND ESTA.ESTA_ID IN (:idsEstadosVisibles)
-
-            AND EXISTS (
-                SELECT 1
-                FROM RVDIES.ESTADOCARGA HIST
-                WHERE HIST.CADO_ID = CADO.CADO_ID
-                    AND HIST.ESTA_IDNUEVO = :idEstadoAprobadoCiarp
-            )
+                AND CADO.ESTA_ID IN (:idsEstadosVisibles)
 
             ORDER BY
                 CADO.CADO_FECHAINICIO DESC NULLS LAST,
@@ -598,8 +569,7 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
             """, nativeQuery = true)
     List<PublicHiringRecordProjection> findPublicHiringRecordsByProfessor(
             @Param("idPersonaGeneral") Long idPersonaGeneral,
-            @Param("idEstadoAprobadoCiarp") Long idEstadoAprobadoCiarp,
             @Param("idsEstadosVisibles") List<Long> idsEstadosVisibles
-    );        
+    );     
 
 }

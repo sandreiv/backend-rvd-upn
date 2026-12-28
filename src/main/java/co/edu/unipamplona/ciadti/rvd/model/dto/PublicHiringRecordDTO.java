@@ -19,12 +19,9 @@ public record PublicHiringRecordDTO(
 
         Date fechaInicio,
         Date fechaFin,
-
         String estadoCategorizacion,
         String nombreEstado,
 
-        boolean puedeGestionar,
-        boolean puedeAceptar,
-        boolean puedeRechazar
+        boolean puedeGestionar
 
 ) {}

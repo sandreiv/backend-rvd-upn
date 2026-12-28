@@ -162,15 +162,8 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 ON PEGE.PEGE_ID = CADO.PEGE_ID
             LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                 ON PENG.PEGE_ID = PEGE.PEGE_ID
-            LEFT JOIN RVDIES.ESTADOCARGA ESCA
-                ON ESCA.CADO_ID = CADO.CADO_ID
-               AND ESCA.ESCA_ID = (
-                    SELECT MAX(ULTIMO.ESCA_ID)
-                    FROM RVDIES.ESTADOCARGA ULTIMO
-                    WHERE ULTIMO.CADO_ID = CADO.CADO_ID
-               )
             LEFT JOIN RVDIES.ESTADOS ESTA
-                ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                ON ESTA.ESTA_ID = CADO.ESTA_ID
             LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
                 ON CACA.CACA_ID = CADO.CACA_ID
             LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
@@ -246,15 +239,8 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 ON PEGE.PEGE_ID = CADO.PEGE_ID
             LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                 ON PENG.PEGE_ID = PEGE.PEGE_ID
-            LEFT JOIN RVDIES.ESTADOCARGA ESCA
-                ON ESCA.CADO_ID = CADO.CADO_ID
-               AND ESCA.ESCA_ID = (
-                    SELECT MAX(ULTIMO.ESCA_ID)
-                    FROM RVDIES.ESTADOCARGA ULTIMO
-                    WHERE ULTIMO.CADO_ID = CADO.CADO_ID
-               )
             LEFT JOIN RVDIES.ESTADOS ESTA
-                ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                ON ESTA.ESTA_ID = CADO.ESTA_ID
             LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
                 ON CACA.CACA_ID = CADO.CACA_ID
             LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES

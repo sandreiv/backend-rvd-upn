@@ -707,7 +707,7 @@ public class LoadController {
         description = """
             Recibe idCargaDocente, el idEstado actual del listado de docentes y el
             idEstadoDestino elegido entre las salidas de GET /configuration/load/next-states.
-            El idEstado enviado debe coincidir con el ESTA_IDNUEVO del último
+            El idEstado enviado debe coincidir con el ESTA_ID actual de RVDIES.CARGADOCENTE.
             RVDIES.ESTADOCARGA de esa carga.
             La pareja origen-destino debe existir en RVDIES.ESTADOSIGUIENTE.
             Inserta un historial nuevo con ESTA_IDANTERIOR en el estado actual,

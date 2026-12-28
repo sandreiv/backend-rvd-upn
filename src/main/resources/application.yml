@@ -35,6 +35,11 @@ file:
     root-path: ${file.storage.root-path}
     path: ${file.storage.root-path}/archivos/ptd
 
+  cdoc:
+    root-path: ${file.storage.root-path}
+    path: ${file.storage.root-path}/archivos/cdoc
+    max-size-bytes: 10485760
+
 
 # SpringDoc OpenAPI (Swagger)
 springdoc:

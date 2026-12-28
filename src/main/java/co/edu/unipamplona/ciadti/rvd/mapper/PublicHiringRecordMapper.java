@@ -10,9 +10,7 @@ public interface PublicHiringRecordMapper {
 
     default PublicHiringRecordDTO toDto(
             PublicHiringRecordProjection projection,
-            boolean puedeGestionar,
-            boolean puedeAceptar,
-            boolean puedeRechazar
+            boolean puedeGestionar
     ) {
 
         if (projection == null) {
@@ -35,13 +33,10 @@ public interface PublicHiringRecordMapper {
 
                 projection.getFechaInicio(),
                 projection.getFechaFin(),
-
                 projection.getEstadoCategorizacion(),
                 projection.getNombreEstado(),
 
-                puedeGestionar,
-                puedeAceptar,
-                puedeRechazar
+                puedeGestionar
         );
     }
 }

@@ -39,8 +39,9 @@
  */
 package co.edu.unipamplona.ciadti.rvd.model.service;
 
-import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -68,6 +69,11 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaProyectoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProgramaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PublicHiringRecordDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PublicBasicInformationDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PublicActivitiesDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PublicSupportDocumentCategoryDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PublicSupportDocumentsDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocumentoArchivoDescargaDTO;
 
 
 public interface CargaService {
@@ -142,8 +148,39 @@ public interface CargaService {
             Long idModalidadContratacion,
             Long idTipoVinculacion);
 
-    List<PublicHiringRecordDTO> findPublicHiringRecords(Long idPersonaGeneral);        
-
-
+    List<PublicHiringRecordDTO> findPublicHiringRecords(Long idPersonaGeneral); 
     
+    List<EstadoDTO> listPublicNextStates(
+        Long idCargaDocente,
+        Long idPersonaGeneral);
+
+    void changePublicProfessorLoadState(
+            CambioEstadoCargaFormularioDTO dto,
+            Long idPersonaGeneral);
+    
+
+    PublicBasicInformationDTO getBasicInformation(Long idCargaDocente,Long idPersonaGeneral);
+
+    PublicActivitiesDTO getActivities(Long idCargaDocente, Long idPersonaGeneral);
+
+    List<PublicSupportDocumentCategoryDTO> getSupportDocumentCategories(Long idPersonaGeneral);
+
+    PublicSupportDocumentsDTO getSupportDocuments(Long idCargaDocente, Long idPersonaGeneral);
+
+    PublicSupportDocumentsDTO uploadSupportDocuments(
+        Long idCargaDocente,
+        Long idPersonaGeneral,
+        String codigoCategoria,
+        List<MultipartFile> archivos);
+
+    CargaDocumentoArchivoDescargaDTO getSupportDocumentFile(
+        Long idCargaDocente,
+        Long idPersonaGeneral,
+        String fileId);  
+        
+    PublicSupportDocumentsDTO deleteSupportDocumentFile(
+        Long idCargaDocente,
+        Long idPersonaGeneral,
+        String fileId);    
+
 }
