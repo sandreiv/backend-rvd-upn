@@ -41,6 +41,9 @@ public class DocumentoContratoCargaDocenteEntity {
     @Column(name = "DOVI_ID")
     private Long idDocumentoVinculacion;
 
+    @Column(name = "LABO_ID")
+    private Long idLabor;
+
     @Lob
     @Column(name = "DCCD_DATA")
     private String data;
@@ -69,6 +72,7 @@ public class DocumentoContratoCargaDocenteEntity {
         return "DetalleNormaCargaDocenteEntity{" +
                 "idCargaDocente=" + idCargaDocente +
                 ", idDocumentoVinculacion=" + idDocumentoVinculacion +
+                ", idLabor=" + idLabor +
                 ", registradoPor=" + registradoPor +
                 ", fechaCambio=" + fechaCambio +
                 '}';
