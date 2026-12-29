@@ -19,4 +19,6 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.DocumentoVinculacionEntity;
 public interface DocumentoVinculacionRepository extends JpaRepository<DocumentoVinculacionEntity, Long> {
     
     Optional<DocumentoVinculacionEntity> findByIdNormaGeneral(Long idNormaGeneral);
+
+    boolean existsByIdNormaGeneral(Long idNormaGeneral);
 }

@@ -23,4 +23,6 @@ public interface DocumentoContratoCargaDocenteRepository extends JpaRepository<D
     List<DocumentoContratoCargaDocenteEntity> findAllByIdCargaDocenteIn(List<Long> idsCargaDocente);
 
     boolean existsByIdCargaDocenteIn(List<Long> idsCargaDocente);
+
+    long countByIdDocumentoVinculacion(Long idDocumentoVinculacion);
 }

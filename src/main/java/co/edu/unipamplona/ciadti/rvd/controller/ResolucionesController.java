@@ -149,6 +149,19 @@ public class ResolucionesController {
     }
 
     @Operation(
+        summary = "Actualiza una carga docente para eliminar su documento de norma",
+        description = """
+            Actualiza una carga docente para eliminar su documento de norma, revisando registros en TALENTOV3.DOCUMENTOVINCULACION,
+            GENERAL.NORMAGENERAL, GENERAL.PERSONANORMADOCUMENTOGENERAL, y actualizando el registro en RVDIES.DOCUMENTOCONTRATOCARGADOCENTE del docente
+        """
+    )
+    @PutMapping("/remove-norm-document/{idCargaDocente}")
+    public ResponseEntity<Void> removeNormDocument(@PathVariable Long idCargaDocente) {
+        resolucionService.removeNormDocument(idCargaDocente);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
         summary = "Lista los estados siguientes de un estado",
         description = """
             Recibe el ESTA_ID actual de la carga, el mismo idEstado del listado de docentes.

@@ -34,5 +34,7 @@ public interface ResolucionService {
 
     void generateNormDocument(GenerarNormaFormularioDTO dto);
 
+    void removeNormDocument(Long idCargaDocente);
+
     List<EstadoDTO> listNextLoadStates(Long idEstado);
 }

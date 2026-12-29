@@ -308,6 +308,63 @@ public class ResolucionServiceImpl implements ResolucionService {
     }
 
     @Override
+    @Transactional
+    public void removeNormDocument(Long idCargaDocente) {
+        if (idCargaDocente == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
+        }
+
+        CargaDocenteEntity cargaDocente = cargaDocenteRepository.findById(idCargaDocente)
+            .orElseThrow(() -> new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "No existe la carga docente con id " + idCargaDocente
+            ));
+        
+        DocumentoContratoCargaDocenteEntity documentoCarga = documentoContratoCargaDocenteRepository.findByIdCargaDocente(idCargaDocente)
+            .orElseThrow(() -> new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe un documento de contrato para la carga docente con id " + idCargaDocente));
+
+        Long idDocumentoVinculacion = documentoCarga.getIdDocumentoVinculacion();
+        if (idDocumentoVinculacion == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente no tiene un documento generado. No es posible eliminar el documento de su norma");
+        }
+
+        DocumentoVinculacionEntity vinculacion = documentoVinculacionRepository.findById(idDocumentoVinculacion)
+            .orElseThrow(() -> new ApiException(
+                HttpStatus.NOT_FOUND,
+                "No existe el documento de vinculación asociado a la carga docente."
+            ));
+        
+        Long idNormaGeneral = vinculacion.getIdNormaGeneral();
+        Long idPersonaGeneral = cargaDocente.getIdPersonaGeneral();
+        if (idNormaGeneral == null || idPersonaGeneral == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No fue posible identificar la persona o la norma asociada al documento.");
+        }
+
+        eliminarRelacionPersonaNormaDocumentoGeneral(idPersonaGeneral, idNormaGeneral);
+
+        boolean doviCompartido = documentoContratoCargaDocenteRepository.countByIdDocumentoVinculacion(idDocumentoVinculacion) > 1;
+
+        // Si ninguna otra carga utiliza el mismo DOVI, se borra el registro DOCUMENTOVINCULACION y NORMAGENERAL
+        if (!doviCompartido) {
+            documentoVinculacionRepository.delete(vinculacion);
+
+            boolean normaCompartida = documentoVinculacionRepository.existsByIdNormaGeneral(idNormaGeneral);
+            if (!normaCompartida) {
+                normaGeneralRepository.deleteById(idNormaGeneral);
+            }
+        }
+
+        documentoCarga.setIdDocumentoVinculacion(null);
+        documentoCarga.setData(restaurarDataResolucion(documentoCarga.getData()));
+        documentoCarga.setFechaCambio(new Date());
+        documentoCarga.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
+
+        documentoContratoCargaDocenteRepository.save(documentoCarga);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<EstadoDTO> listNextLoadStates(Long idEstado) {
         return transicionCargaService.listNextStates(idEstado, PERFIL_ADMIN_RESOLUCIONES);
@@ -635,7 +692,7 @@ public class ResolucionServiceImpl implements ResolucionService {
         plantilla.putNull("fechaCiarp");
         plantilla.putNull("numeroCdp");
         plantilla.putNull("fechaCdp");
-        plantilla.putObject("firmas");
+        plantilla.putArray("firmas");
         plantilla.putObject("datosAcademicos");
 
         raiz.putNull("ubicacion");
@@ -1040,6 +1097,90 @@ public class ResolucionServiceImpl implements ResolucionService {
         }
 
         return resultado;
+    }
+
+    private void eliminarRelacionPersonaNormaDocumentoGeneral(Long idPersonaGeneral, Long idNormaGeneral) {
+        PersonaNormaDocumentoGeneralEntityId id = new PersonaNormaDocumentoGeneralEntityId();
+
+        id.setIdPersonaGeneral(idPersonaGeneral);
+        id.setIdNormaGeneral(idNormaGeneral);
+        id.setIdDocu(0L);
+
+        personaNormaDocumentoGeneralRepository.deleteById(id);
+    }
+
+    private String restaurarDataResolucion(String data) {
+        try {
+            if (!StringUtils.hasText(data)) {
+                throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El documento de contrato no contiene información JSON."
+                );
+            }
+
+            JsonNode json = JSON.readTree(data);
+
+            if (json == null || !json.isObject()) {
+                throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La información del documento de contrato no tiene una estructura válida."
+                );
+            }
+
+            ObjectNode raiz = (ObjectNode) json;
+
+            JsonNode resolucionNode = raiz.get("resolucion");
+
+            if (resolucionNode == null || !resolucionNode.isObject()) {
+                throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El documento de contrato no contiene información válida de la resolución."
+                );
+            }
+
+            ObjectNode resolucion = (ObjectNode) resolucionNode;
+
+            ObjectNode plantilla = JSON.createObjectNode();
+
+            plantilla.putNull("tipoPlantilla");
+            plantilla.putNull("tipoVinculacion");
+            copiarPropiedad(resolucion, plantilla, "numero", "numeroResolucion");
+            plantilla.putNull("anioVigencia");
+
+            copiarPropiedad(resolucion, plantilla, "fechaInicio", "fechaInicio");
+            copiarPropiedad(resolucion, plantilla, "fechaFin", "fechaFin");
+            copiarPropiedad(resolucion, plantilla, "fechaExpedicion", "fechaExpedicion");
+
+            plantilla.putNull("numeroCiarp");
+            plantilla.putNull("fechaCiarp");
+            plantilla.putNull("numeroCdp");
+            plantilla.putNull("fechaCdp");
+            plantilla.putArray("firmas");
+            plantilla.putObject("datosAcademicos");
+
+            // Falta eliminar la ubicacion y su documento
+
+            raiz.set("plantilla", plantilla);
+
+            return JSON.writeValueAsString(raiz);
+            
+        } catch (JsonProcessingException ex) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "No se pudo restaurar la información JSON del documento de contrato."
+            );
+        }
+    }
+
+    private void copiarPropiedad(ObjectNode origen, ObjectNode destino, String propiedadOrigen, String propiedadDestino) {
+        JsonNode valor = origen.get(propiedadOrigen);
+
+        if (valor == null) {
+            destino.putNull(propiedadDestino);
+            return;
+        }
+
+        destino.set(propiedadDestino, valor.deepCopy());
     }
 
     private AuthUserDetails requireUsuario() {
