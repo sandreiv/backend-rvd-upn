@@ -167,6 +167,12 @@ public interface DetalleCargaDocenteRepository
                 grup.GRUP_ID AS idGrupo,
                 grup.GRUP_NOMBRE AS nombreGrupo,
                 grup.GRUP_CAPACIDAD AS capacidadGrupo,
+                peun.PEUN_ID AS idPeriodoGrupo,
+                peun.PEUN_ANO AS anioGrupo,
+                peun.PEUN_PERIODO AS periodoGrupo,
+                peun.PEUN_CODIGOPERIODO AS codigoPeriodoGrupo,
+                tppa.TPPA_ID AS idTipoPeriodoGrupo,
+                tppa.TPPA_DESCRIPCION AS tipoPeriodoGrupo,
                 NVL(decd.MATE_CODIGOMATERIA, grup.MATE_CODIGOMATERIA) AS codigoMateria,
                 mate.MATE_NOMBRE AS nombreMateria,
                 mate.MATE_PONDERACIONACADEMICA AS ponderacionAcademica,
@@ -192,6 +198,10 @@ public interface DetalleCargaDocenteRepository
                 ON tiac_padre.TIAC_ID = tiac.TIAC_IDPADRE
             LEFT JOIN ACADEMICO.GRUPO grup
                 ON grup.GRUP_ID = decd.GRUP_ID
+            LEFT JOIN ACADEMICO.PERIODOUNIVERSIDAD peun
+                ON peun.PEUN_ID = grup.PEUN_ID
+            LEFT JOIN ACADEMICO.TIPOPERIODOACADEMICO tppa
+                ON tppa.TPPA_ID = peun.TPPA_ID    
             LEFT JOIN ACADEMICO.MATERIA mate
                 ON mate.MATE_CODIGOMATERIA = NVL(decd.MATE_CODIGOMATERIA, grup.MATE_CODIGOMATERIA)
             LEFT JOIN ACADEMICO.MATERIA mate_banco

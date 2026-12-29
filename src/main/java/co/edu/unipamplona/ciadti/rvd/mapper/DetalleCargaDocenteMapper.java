@@ -39,6 +39,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ProgramaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TerminoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.UnidadDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
 import co.edu.unipamplona.ciadti.rvd.util.DetalleCargaDataUtils;
 
@@ -140,17 +141,27 @@ public interface DetalleCargaDocenteMapper {
                         : new ProgramaDTO(projection.getIdPrograma(), projection.getNombrePrograma(), null),
                 materia(projection),
                 projection.getIdGrupo() == null
-                        ? null
-                        : new GrupoDTO(
-                                projection.getIdGrupo(),
-                                projection.getNombreGrupo(),
-                                projection.getCapacidadGrupo(),
-                                null,
-                                projection.getIdUnidadRegional() == null
-                                        ? null
-                                        : new UnidadDTO(
-                                                projection.getIdUnidadRegional(),
-                                                projection.getNombreUnidadRegional())),
+                ? null
+                : new GrupoDTO(
+                        projection.getIdGrupo(),
+                        projection.getNombreGrupo(),
+                        projection.getCapacidadGrupo(),
+
+                        projection.getIdPeriodoGrupo() == null
+                                ? null
+                                : new PeriodoUniversidadDTO(
+                                        projection.getIdPeriodoGrupo(),
+                                        projection.getAnioGrupo(),
+                                        projection.getPeriodoGrupo(),
+                                        projection.getCodigoPeriodoGrupo(),
+                                        projection.getIdTipoPeriodoGrupo(),
+                                        projection.getTipoPeriodoGrupo()),
+
+                        projection.getIdUnidadRegional() == null
+                                ? null
+                                : new UnidadDTO(
+                                        projection.getIdUnidadRegional(),
+                                        projection.getNombreUnidadRegional())),
                 projection.getIdCentroCosto() == null
                         ? null
                         : new CentroCostoDTO(projection.getIdCentroCosto(), projection.getDescripcionCentroCosto(), projection.getCodigoCentroCosto()),
