@@ -1,6 +1,7 @@
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.ArrayList;
@@ -33,6 +34,8 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PermisoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ProcesoPerfilDTO;
+import co.edu.unipamplona.ciadti.rvd.model.enums.ProcesoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEstadoEntity;
@@ -92,6 +95,16 @@ public class PerfilServiceImpl implements PerfilService {
                 Sort.by(Sort.Direction.ASC, "id")
         ).stream()
                 .map(this::mapToDTO)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProcesoPerfilDTO> listAvailableProcesses() {
+        return Arrays.stream(ProcesoPerfilEnum.values())
+                .map(proceso -> new ProcesoPerfilDTO(
+                        proceso.getCodigo(),
+                        proceso.getDescripcion()))
                 .toList();
     }
 
@@ -366,10 +379,12 @@ public class PerfilServiceImpl implements PerfilService {
     public void saveProfile(PerfilFormularioDTO dto) {
 
         validateForm(dto);
+        validateUniqueCode(dto.codigo(), null);
+        String procesosNormalizados = validateAndNormalizeProcesses(dto, null);
 
         PerfilEntity entity = new PerfilEntity();
 
-        applyForm(entity, dto);
+        applyForm(entity, dto, procesosNormalizados);
 
         entity.setRegistradoPor(
                 RegistradoPorUtils.value(Accion.INSERT)
@@ -395,7 +410,10 @@ public class PerfilServiceImpl implements PerfilService {
 
         PerfilEntity entity = findProfileForUpdate(id);
 
-        applyForm(entity, dto);
+        validateUniqueCode(dto.codigo(), id);
+        String procesosNormalizados = validateAndNormalizeProcesses(dto, id);
+
+        applyForm(entity, dto, procesosNormalizados);
 
         entity.setRegistradoPor(
                 RegistradoPorUtils.value(Accion.UPDATE)
@@ -416,6 +434,7 @@ public class PerfilServiceImpl implements PerfilService {
 
         PerfilEntity entity = findProfileForUpdate(id);
 
+        validateNotProcessForDeletion(entity);
         validateDeletion(entity.getId());
 
         executeDeleteProcedure(entity.getId());
@@ -461,8 +480,9 @@ public class PerfilServiceImpl implements PerfilService {
 
         for (Long id : uniqueIds) {
 
-            findProfileForUpdate(id);
+            PerfilEntity entity = findProfileForUpdate(id);
 
+            validateNotProcessForDeletion(entity);
             validateDeletion(id);
         }
 
@@ -530,7 +550,8 @@ public class PerfilServiceImpl implements PerfilService {
 
     private void applyForm(
             PerfilEntity entity,
-            PerfilFormularioDTO dto
+            PerfilFormularioDTO dto,
+            String procesosNormalizados
     ) {
 
         entity.setNombre(
@@ -541,9 +562,7 @@ public class PerfilServiceImpl implements PerfilService {
                 dto.descripcion().trim()
         );
 
-        entity.setProceso(
-                normalizeOptional(dto.proceso())
-        );
+        entity.setProceso(procesosNormalizados);
 
         entity.setEsProceso(
                 dto.esProceso().trim()
@@ -610,6 +629,79 @@ public class PerfilServiceImpl implements PerfilService {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
                     "El indicador de proceso debe ser 1 o 0."
+            );
+        }
+    }
+
+    private String validateAndNormalizeProcesses(PerfilFormularioDTO dto, Long excludeId) {
+        if (!SI.equals(dto.esProceso().trim())) {
+            return null;
+        }
+
+        List<String> codigos = ProcesoPerfilEnum.parseCodigos(dto.proceso());
+        if (codigos.isEmpty()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "Debe seleccionar al menos un proceso válido."
+            );
+        }
+
+        List<String> canonicos = new ArrayList<>();
+        for (String codigo : codigos) {
+            ProcesoPerfilEnum proceso = ProcesoPerfilEnum.findByCodigo(codigo)
+                    .orElseThrow(() -> new ApiException(
+                            HttpStatus.BAD_REQUEST,
+                            "El proceso " + codigo + " no existe en el catálogo del sistema."
+                    ));
+
+            BigDecimal existingCount = perfilRepository.countByProcesoAndEsProcesoExcludingId(
+                    proceso.getCodigo(),
+                    SI,
+                    excludeId);
+            if (existingCount != null && existingCount.compareTo(BigDecimal.ZERO) > 0) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "El proceso " + proceso.getCodigo() + " ya está asignado a otro perfil de proceso."
+                );
+            }
+
+            canonicos.add(proceso.getCodigo());
+        }
+
+        String joined = String.join(ProcesoPerfilEnum.SEPARADOR_PROCESOS, canonicos);
+        if (joined.length() > 500) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La lista de procesos no puede superar 500 caracteres."
+            );
+        }
+
+        return joined;
+    }
+
+    private boolean isProcessProfile(PerfilEntity entity) {
+        return entity != null && SI.equals(entity.getEsProceso());
+    }
+
+    private void validateNotProcessForDeletion(PerfilEntity entity) {
+        if (isProcessProfile(entity)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "No se puede eliminar un perfil de proceso."
+            );
+        }
+    }
+
+    private void validateUniqueCode(String codigo, Long excludeId) {
+        String normalized = normalizeOptional(codigo);
+        if (normalized == null) {
+            return;
+        }
+
+        if (perfilRepository.existsByCodigoIgnoreCaseAndIdNot(normalized, excludeId)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Ya existe un perfil registrado con el código " + normalized + "."
             );
         }
     }
@@ -1058,7 +1150,14 @@ public class PerfilServiceImpl implements PerfilService {
 
         // Verificar y bloquear el perfil.
 
-        findProfileForUpdate(idPerfil);
+        PerfilEntity perfil = findProfileForUpdate(idPerfil);
+
+        if (isProcessProfile(perfil)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Un perfil de proceso no admite asignación de personas."
+            );
+        }
 
         // Eliminar duplicados de la selección.
 

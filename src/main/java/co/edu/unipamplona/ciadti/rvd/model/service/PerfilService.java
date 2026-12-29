@@ -12,10 +12,13 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PermisoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ProcesoPerfilDTO;
 
 public interface PerfilService {
 
     List<PerfilDTO> listProfiles();
+
+    List<ProcesoPerfilDTO> listAvailableProcesses();
 
     PageResponseDTO<PerfilDTO> listProfilesPaginated(Pageable pageable, String searchTerm);
 

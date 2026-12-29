@@ -32,6 +32,7 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoCargaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoSiguienteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
+import co.edu.unipamplona.ciadti.rvd.model.enums.ProcesoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoCargaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoSiguienteRepository;
@@ -54,8 +55,8 @@ import lombok.extern.slf4j.Slf4j;
 public class TransicionCargaServiceImpl implements TransicionCargaService {
 
     private static final String ESTADO_PERFIL_ACTIVO = "1";
+    private static final String INDICADOR_ES_PROCESO = "1";
     private static final String ORDEN_ESTADO_REGISTRADO = "1";
-    private static final String PERFIL_DOCENTE = "DOCENTE";
 
     private final CargaDocenteRepository cargaDocenteRepository;
     private final EstadoCargaRepository estadoCargaRepository;
@@ -114,7 +115,7 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
 
         changeLoadStateInternal(
                 dto,
-                PERFIL_DOCENTE,
+                ProcesoPerfilEnum.CARGUE_DOCUMENTOS_ACEPTACION_PT.getCodigo(),
                 alcance,
                 true);
     }
@@ -190,27 +191,26 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
                         HttpStatus.CONFLICT,
                         "El estado actual no permite pasar al estado indicado."));
 
-        PerfilEntity perfilTransicion = perfilRepository.findByNombreIgnoreCase(perfil)
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.NOT_FOUND,
-                        "No existe el perfil " + etiquetaPerfil(perfil) + "."));
+        PerfilEntity perfilTransicion = docentePublico
+                ? perfilRepository.findByProcesoAndEsProceso(perfil, INDICADOR_ES_PROCESO)
+                        .orElseThrow(() -> {
+                            log.warn(
+                                    "changeLoadState ===> No existe un perfil de proceso configurado para {}.",
+                                    perfil);
+                            return new ApiException(
+                                    HttpStatus.CONFLICT,
+                                    "El proceso de contratación docente no se encuentra habilitado en este momento.");
+                        })
+                : perfilRepository.findByNombreIgnoreCase(perfil)
+                        .orElseThrow(() -> new ApiException(
+                                HttpStatus.NOT_FOUND,
+                                "No existe el perfil " + etiquetaPerfil(perfil) + "."));
         boolean perfilAsignado;
 
         try {
 
             if (docentePublico) {
-
-                perfilAsignado = permisoRepository
-                        .findDestinosPermitidos(
-                                idEstadoActual,
-                                perfil,
-                                idPersona,
-                                ESTADO_PERFIL_ACTIVO)
-                        .stream()
-                        .anyMatch(destino ->
-                                dto.idEstadoDestino().equals(
-                                        destino.getId()));
-
+                perfilAsignado = true;
             } else {
 
                 Set<Long> perfilesPersona =
@@ -234,9 +234,12 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
                         perfilTransicion.getId(),
                         salida.getId())) {
 
+            String nombreEtiqueta = docentePublico
+                    ? perfilTransicion.getNombre()
+                    : etiquetaPerfil(perfil);
             throw new ApiException(
                     HttpStatus.FORBIDDEN,
-                    "El perfil " + etiquetaPerfil(perfil)
+                    "El perfil " + nombreEtiqueta
                             + " no permite pasar al estado indicado.");
         }
 

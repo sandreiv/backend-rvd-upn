@@ -26,6 +26,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PermisoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ProcesoPerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.PerfilService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -79,6 +80,15 @@ public class PerfilController {
             Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
         );
         return ResponseEntity.ok(perfilService.listProfilesPaginated(pageable, searchTerm));
+    }
+
+    @Operation(
+            summary = "Lista los procesos disponibles para perfiles de proceso",
+            description = "Obtiene el catálogo controlado de procesos definidos en el backend"
+    )
+    @GetMapping("/processes")
+    public ResponseEntity<List<ProcesoPerfilDTO>> listAvailableProcesses() {
+        return ResponseEntity.ok(perfilService.listAvailableProcesses());
     }
 
     @Operation(

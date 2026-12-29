@@ -65,6 +65,45 @@ public interface PerfilRepository
             @Param("nombre") String nombre
     );
 
+    @Query(value = """
+            SELECT PERF.*
+            FROM RVDIES.PERFILES PERF
+            WHERE PERF.PERF_ESPROCESO = :esProceso
+              AND PERF.PERF_PROCESO IS NOT NULL
+              AND INSTR(
+                    ',' || UPPER(REPLACE(PERF.PERF_PROCESO, ' ', '')) || ',',
+                    ',' || UPPER(TRIM(:codigoProceso)) || ','
+                  ) > 0
+            ORDER BY PERF.PERF_ID ASC
+            FETCH FIRST 1 ROWS ONLY
+            """, nativeQuery = true)
+    Optional<PerfilEntity> findByProcesoAndEsProceso(@Param("codigoProceso") String codigoProceso, @Param("esProceso") String esProceso);
+
+    @Query(value = """
+            SELECT COUNT(*)
+            FROM RVDIES.PERFILES PERF
+            WHERE PERF.PERF_ESPROCESO = :esProceso
+              AND PERF.PERF_PROCESO IS NOT NULL
+              AND INSTR(
+                    ',' || UPPER(REPLACE(PERF.PERF_PROCESO, ' ', '')) || ',',
+                    ',' || UPPER(TRIM(:codigoProceso)) || ','
+                  ) > 0
+              AND (:excludeId IS NULL OR PERF.PERF_ID <> :excludeId)
+            """, nativeQuery = true)
+    BigDecimal countByProcesoAndEsProcesoExcludingId(
+            @Param("codigoProceso") String codigoProceso,
+            @Param("esProceso") String esProceso,
+            @Param("excludeId") Long excludeId
+    );
+
+    @Query("""
+            SELECT COUNT(p) > 0
+            FROM PerfilEntity p
+            WHERE UPPER(TRIM(p.codigo)) = UPPER(TRIM(:codigo))
+              AND (:excludeId IS NULL OR p.id <> :excludeId)
+            """)
+    boolean existsByCodigoIgnoreCaseAndIdNot(@Param("codigo") String codigo, @Param("excludeId") Long excludeId);
+
     @Procedure(name = "PerfilEntity.deleteByProcedure")
     BigDecimal deleteByProcedure(
                 @Param("P_PERF_ID") Long id,

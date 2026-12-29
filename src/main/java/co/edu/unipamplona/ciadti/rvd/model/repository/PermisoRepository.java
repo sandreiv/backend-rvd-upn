@@ -66,6 +66,27 @@ public interface PermisoRepository
             @Param("idPersona") Long idPersona,
             @Param("estadoActivo") String estadoActivo);
 
+    @Query(value = """
+            SELECT DISTINCT
+                ESTA.ESTA_ID AS id,
+                ESTA.ESTA_NOMBRE AS nombre,
+                ESTA.ESTA_DESCRIPCION AS descripcion,
+                ESTA.ESTA_TIPO AS tipo,
+                ESTA.ESTA_ORDEN AS orden
+            FROM RVDIES.ESTADOSIGUIENTE ESSI
+            INNER JOIN RVDIES.ESTADOS ESTA
+                ON ESTA.ESTA_ID = ESSI.ESTA_IDDESTINO
+            INNER JOIN RVDIES.PERMISOS PERM
+                ON PERM.ESSI_ID = ESSI.ESSI_ID
+            INNER JOIN RVDIES.PERFILES PERF
+                ON PERF.PERF_ID = PERM.PERF_ID
+            WHERE ESSI.ESTA_IDORIGEN = :idEstado
+              AND PERF.PERF_ID = :idPerfil
+            """, nativeQuery = true)
+    List<EstadoDestinoProjection> findDestinosPermitidosByPerfilId(
+            @Param("idEstado") Long idEstado,
+            @Param("idPerfil") Long idPerfil);
+
     boolean existsByIdPerfilAndIdEstadoSiguiente(Long idPerfil, Long idEstadoSiguiente);
 
     boolean existsByIdPerfilInAndIdEstadoSiguiente(Collection<Long> idsPerfil, Long idEstadoSiguiente);
