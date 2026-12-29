@@ -601,12 +601,12 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                         ON PERF.PERF_ID = PEES.PERF_ID
 
                     WHERE PEES.ESTA_ID = CADO.ESTA_ID
-                        AND UPPER(PERF.PERF_NOMBRE) = UPPER(:nombrePerfil)
+                        AND UPPER(TRIM(PERF.PERF_CODIGO)) = UPPER(TRIM(:codigoPerfil))
                         AND NVL(PEES.PEES_ESTADO, '1') = '1'
                 )
             """, nativeQuery = true)
     List<Long> findCoordinationIdsByCallAndProfile(
             @Param("idConvocatoria") Long idConvocatoria,
-            @Param("nombrePerfil") String nombrePerfil);
+            @Param("codigoPerfil") String codigoPerfil);
 
 }

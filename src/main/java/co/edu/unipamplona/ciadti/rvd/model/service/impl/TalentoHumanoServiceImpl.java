@@ -26,6 +26,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListado
 import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocumentoEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
+import co.edu.unipamplona.ciadti.rvd.model.enums.CodigoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.enums.EstadoDocumentoEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocumentoRepository;
@@ -47,7 +48,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class TalentoHumanoServiceImpl implements TalentoHumanoService {
 
-    private static final String PERFIL_TH = "TH";
+    private static final String PERFIL_TH = CodigoPerfilEnum.TH.getCodigo();
 
     private final VerificacionCargaHelper verificacionCargaHelper;
     private final DocumentosContratacionHelper documentosContratacionHelper;

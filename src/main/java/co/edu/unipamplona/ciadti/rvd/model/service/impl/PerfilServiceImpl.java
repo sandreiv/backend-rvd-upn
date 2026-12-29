@@ -26,6 +26,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CodigoPerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -35,6 +36,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PermisoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ProcesoPerfilDTO;
+import co.edu.unipamplona.ciadti.rvd.model.enums.CodigoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.enums.ProcesoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
@@ -105,6 +107,16 @@ public class PerfilServiceImpl implements PerfilService {
                 .map(proceso -> new ProcesoPerfilDTO(
                         proceso.getCodigo(),
                         proceso.getDescripcion()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CodigoPerfilDTO> listAvailableCodes() {
+        return Arrays.stream(CodigoPerfilEnum.values())
+                .map(item -> new CodigoPerfilDTO(
+                        item.getCodigo(),
+                        item.getDescripcion()))
                 .toList();
     }
 
@@ -379,12 +391,12 @@ public class PerfilServiceImpl implements PerfilService {
     public void saveProfile(PerfilFormularioDTO dto) {
 
         validateForm(dto);
-        validateUniqueCode(dto.codigo(), null);
+        String codigoNormalizado = validateAndNormalizeCode(dto.codigo(), null);
         String procesosNormalizados = validateAndNormalizeProcesses(dto, null);
 
         PerfilEntity entity = new PerfilEntity();
 
-        applyForm(entity, dto, procesosNormalizados);
+        applyForm(entity, dto, codigoNormalizado, procesosNormalizados);
 
         entity.setRegistradoPor(
                 RegistradoPorUtils.value(Accion.INSERT)
@@ -410,10 +422,10 @@ public class PerfilServiceImpl implements PerfilService {
 
         PerfilEntity entity = findProfileForUpdate(id);
 
-        validateUniqueCode(dto.codigo(), id);
+        String codigoNormalizado = validateAndNormalizeCode(dto.codigo(), id);
         String procesosNormalizados = validateAndNormalizeProcesses(dto, id);
 
-        applyForm(entity, dto, procesosNormalizados);
+        applyForm(entity, dto, codigoNormalizado, procesosNormalizados);
 
         entity.setRegistradoPor(
                 RegistradoPorUtils.value(Accion.UPDATE)
@@ -551,6 +563,7 @@ public class PerfilServiceImpl implements PerfilService {
     private void applyForm(
             PerfilEntity entity,
             PerfilFormularioDTO dto,
+            String codigoNormalizado,
             String procesosNormalizados
     ) {
 
@@ -568,9 +581,7 @@ public class PerfilServiceImpl implements PerfilService {
                 dto.esProceso().trim()
         );
 
-        entity.setCodigo(
-                normalizeOptional(dto.codigo())
-        );
+        entity.setCodigo(codigoNormalizado);
     }
 
     /*
@@ -692,18 +703,26 @@ public class PerfilServiceImpl implements PerfilService {
         }
     }
 
-    private void validateUniqueCode(String codigo, Long excludeId) {
-        String normalized = normalizeOptional(codigo);
-        if (normalized == null) {
-            return;
+    private String validateAndNormalizeCode(String codigo, Long excludeId) {
+        if (!StringUtils.hasText(codigo)) {
+            return null;
         }
 
-        if (perfilRepository.existsByCodigoIgnoreCaseAndIdNot(normalized, excludeId)) {
+        CodigoPerfilEnum codigoCatalogo = CodigoPerfilEnum.findByCodigo(codigo)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "El código de perfil indicado no pertenece al catálogo del sistema."
+                ));
+
+        String canonico = codigoCatalogo.getCodigo();
+        if (perfilRepository.existsByCodigoIgnoreCaseAndIdNot(canonico, excludeId)) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "Ya existe un perfil registrado con el código " + normalized + "."
+                    "Ya existe un perfil registrado con el código " + canonico + "."
             );
         }
+
+        return canonico;
     }
 
     /*

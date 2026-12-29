@@ -62,8 +62,8 @@ class VerificacionCargaHelper {
     private final TransicionCargaService transicionCargaService;
     private final ResumenCargaDocenteBuilder resumenCargaDocenteBuilder;
 
-    void requireActiveProfile(String nombrePerfil) {
-        PerfilEntity perfil = findPerfilByNombre(nombrePerfil);
+    void requireActiveProfile(String codigoPerfil) {
+        PerfilEntity perfil = findPerfilByCodigo(codigoPerfil);
         Set<Long> perfilesUsuario;
         try {
             perfilesUsuario = usuarioContextoService.idsPerfilesActuales();
@@ -71,17 +71,20 @@ class VerificacionCargaHelper {
             throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
         }
         if (!perfilesUsuario.contains(perfil.getId())) {
+            String etiqueta = StringUtils.hasText(perfil.getNombre())
+                    ? perfil.getNombre()
+                    : codigoPerfil;
             throw new ApiException(
                     HttpStatus.FORBIDDEN,
-                    "El usuario autenticado no tiene activo el perfil " + nombrePerfil + ".");
+                    "El usuario autenticado no tiene activo el perfil " + etiqueta + ".");
         }
     }
 
     CargaDocenteEntity requireVisibleLoad(
             Long idCargaDocente,
-            String nombrePerfil) {
+            String codigoPerfil) {
 
-        requireActiveProfile(nombrePerfil);
+        requireActiveProfile(codigoPerfil);
 
         if (idCargaDocente == null) {
 
@@ -98,7 +101,7 @@ class VerificacionCargaHelper {
                         "No existe la carga docente seleccionada"));
 
         List<Long> idsEstados =
-                idsEstadosActivosDelPerfil(nombrePerfil);
+                idsEstadosActivosDelPerfil(codigoPerfil);
 
         if (!idsEstados.contains(carga.getIdEstado())) {
 
@@ -112,11 +115,11 @@ class VerificacionCargaHelper {
 
     }
 
-    List<CoordinacionDTO> findAllCoordinationsWithSummary(Long idConvocatoria, Long idPeriodoUniversidad, String nombrePerfil) {
+    List<CoordinacionDTO> findAllCoordinationsWithSummary(Long idConvocatoria, Long idPeriodoUniversidad, String codigoPerfil) {
         if (idPeriodoUniversidad == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El periodo universitario es obligatorio");
         }
-        requireActiveProfile(nombrePerfil);
+        requireActiveProfile(codigoPerfil);
 
         if (idConvocatoria != null
                 && !convocatoriaRepository.existsByIdAndIdPeriodoUniversidad(
@@ -136,7 +139,7 @@ class VerificacionCargaHelper {
                 idPeriodoUniversidad,
                 idConvocatoria,
                 ESTADO_ACTIVO,
-                nombrePerfil);
+                codigoPerfil);
     }
 
     List<CoordinacionDTO> enrichCoordinationsWithSummary(
@@ -144,12 +147,12 @@ class VerificacionCargaHelper {
             Long idPeriodoUniversidad,
             Long idConvocatoria,
             String estadoActivo,
-            String nombrePerfil) {
+            String codigoPerfil) {
         if (coordinations == null || coordinations.isEmpty()) {
             return List.of();
         }
 
-        List<Long> idsEstadosAccionables = idsEstadosAccionablesDelPerfil(nombrePerfil);
+        List<Long> idsEstadosAccionables = idsEstadosAccionablesDelPerfil(codigoPerfil);
         int tieneEstadosAccionables = idsEstadosAccionables.isEmpty() ? BANDERA_INACTIVA : BANDERA_ACTIVA;
         List<Long> idsEstadosConsulta = idsEstadosAccionables.isEmpty()
                 ? List.of(ID_ESTADO_CENTINELA)
@@ -194,13 +197,13 @@ class VerificacionCargaHelper {
                 decanoRepository.findLinkageTypesWithProfessorsByCall(idConvocatoria));
     }
 
-    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria, Long idCoordinacion, String nombrePerfil) {
+    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria, Long idCoordinacion, String codigoPerfil) {
         validateConvocatoriaExists(idConvocatoria);
         if (idCoordinacion != null) {
             validateCoordinacionExists(idCoordinacion);
         }
 
-        List<Long> idsEstados = idsEstadosActivosDelPerfil(nombrePerfil);
+        List<Long> idsEstados = idsEstadosActivosDelPerfil(codigoPerfil);
         if (idsEstados.isEmpty()) {
             return new TipoVinculacionConDocentesListadoDTO(List.of());
         }
@@ -215,7 +218,7 @@ class VerificacionCargaHelper {
         Map<Long, String> comentariosPorCarga = buildUltimoComentarioMap(
                 idConvocatoria, idsEstados, idCoordinacion);
         Map<Long, List<EstadoDTO>> transicionesPorEstado = buildTransicionesPorEstadoMap(
-                docentesBase, nombrePerfil);
+                docentesBase, codigoPerfil);
 
         Map<Long, List<DocenteCargaDTO>> docentesPorTipo = docentesBase.stream()
                 .filter(docente -> docente.idTipoVinculacionConvocatoria() != null)
@@ -237,7 +240,7 @@ class VerificacionCargaHelper {
 
     void changeProfessorLoadStateBulk(
             CambioEstadoCargaMasivoFormularioDTO dto,
-            String nombrePerfil,
+            String codigoPerfil,
             AlcanceTransicionCarga alcance) {
         if (dto == null || dto.cargas() == null || dto.cargas().isEmpty()) {
             throw new ApiException(
@@ -266,7 +269,7 @@ class VerificacionCargaHelper {
                             item.idEstado(),
                             dto.idEstadoDestino(),
                             dto.comentario()),
-                    nombrePerfil,
+                    codigoPerfil,
                     alcance);
         }
     }
@@ -296,14 +299,14 @@ class VerificacionCargaHelper {
                 sumaHoras);
     }
 
-    List<DocenteCargaDTO> listProfessors(Long idTipoVinculacionConvocatoria, String nombrePerfil) {
+    List<DocenteCargaDTO> listProfessors(Long idTipoVinculacionConvocatoria, String codigoPerfil) {
         if (idTipoVinculacionConvocatoria == null) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
                     "El tipo de vinculación de la convocatoria es obligatorio.");
         }
-        if (!StringUtils.hasText(nombrePerfil)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "El nombre del perfil es obligatorio.");
+        if (!StringUtils.hasText(codigoPerfil)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "El código del perfil es obligatorio.");
         }
         if (!tipoVinculacionConvocatoriaRepository.existsById(idTipoVinculacionConvocatoria)) {
             throw new ApiException(
@@ -311,7 +314,7 @@ class VerificacionCargaHelper {
                     "No existe el tipo de vinculación de la convocatoria.");
         }
 
-        List<Long> idsEstados = idsEstadosActivosDelPerfil(nombrePerfil.trim());
+        List<Long> idsEstados = idsEstadosActivosDelPerfil(codigoPerfil.trim());
         if (idsEstados.isEmpty()) {
             return List.of();
         }
@@ -359,14 +362,14 @@ class VerificacionCargaHelper {
 
     private Map<Long, List<EstadoDTO>> buildTransicionesPorEstadoMap(
             List<DocenteCargaDTO> docentes,
-            String nombrePerfil) {
+            String codigoPerfil) {
         Map<Long, List<EstadoDTO>> resultado = new HashMap<>();
         for (DocenteCargaDTO docente : docentes) {
             Long idEstado = resolveIdEstadoActual(docente);
             if (idEstado == null || resultado.containsKey(idEstado)) {
                 continue;
             }
-            resultado.put(idEstado, transicionCargaService.listNextStates(idEstado, nombrePerfil));
+            resultado.put(idEstado, transicionCargaService.listNextStates(idEstado, codigoPerfil));
         }
         return resultado;
     }
@@ -423,21 +426,21 @@ class VerificacionCargaHelper {
         }
     }
 
-    private PerfilEntity findPerfilByNombre(String nombrePerfil) {
-        return perfilRepository.findByNombreIgnoreCase(nombrePerfil)
+    private PerfilEntity findPerfilByCodigo(String codigoPerfil) {
+        return perfilRepository.findByCodigoIgnoreCase(codigoPerfil)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
-                        "No existe el perfil con nombre " + nombrePerfil));
+                        "No existe el perfil con código " + codigoPerfil + "."));
     }
 
-    private List<Long> idsEstadosAccionablesDelPerfil(String nombrePerfil) {
-        return idsEstadosActivosDelPerfil(nombrePerfil).stream()
-                .filter(idEstado -> !transicionCargaService.listNextStates(idEstado, nombrePerfil).isEmpty())
+    private List<Long> idsEstadosAccionablesDelPerfil(String codigoPerfil) {
+        return idsEstadosActivosDelPerfil(codigoPerfil).stream()
+                .filter(idEstado -> !transicionCargaService.listNextStates(idEstado, codigoPerfil).isEmpty())
                 .toList();
     }
 
-    private List<Long> idsEstadosActivosDelPerfil(String nombrePerfil) {
-        PerfilEntity perfil = findPerfilByNombre(nombrePerfil);
+    private List<Long> idsEstadosActivosDelPerfil(String codigoPerfil) {
+        PerfilEntity perfil = findPerfilByCodigo(codigoPerfil);
         return perfilEstadoRepository.findAllByIdPerfil(perfil.getId()).stream()
                 .filter(this::isPerfilEstadoActivo)
                 .map(PerfilEstadoEntity::getIdEstado)

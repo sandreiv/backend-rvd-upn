@@ -18,11 +18,11 @@ public interface TransicionCargaService {
 
     List<EstadoDTO> listNextStates(
             Long idEstado,
-            String nombrePerfil);
+            String codigoPerfil);
 
     void changeLoadState(
             CambioEstadoCargaFormularioDTO dto,
-            String nombrePerfil,
+            String codigoPerfil,
             AlcanceTransicionCarga alcance);
 
     void changePublicLoadState(

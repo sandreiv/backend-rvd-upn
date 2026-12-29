@@ -52,6 +52,7 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.*;
 import co.edu.unipamplona.ciadti.rvd.model.dto.*;
 import co.edu.unipamplona.ciadti.rvd.model.entity.*;
+import co.edu.unipamplona.ciadti.rvd.model.enums.CodigoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.enums.EstadoDocumentoEnum;
 import co.edu.unipamplona.ciadti.rvd.model.enums.ProcesoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.*;
@@ -92,7 +93,7 @@ import java.util.stream.Collectors;
 public class CargaServiceImpl implements CargaService {
 
     private static final String ORDEN_ESTADO_INICIAL = "1";
-    private static final String PERFIL_FUNCIONALIDAD_CARGA = "DIRECTOR";
+    private static final String PERFIL_FUNCIONALIDAD_CARGA = CodigoPerfilEnum.DIRECTOR.getCodigo();
     private static final String INDICADOR_ES_PROCESO = "1";
     private static final String ESTADO_PERFIL_PUBLICO_ACTIVO = "1";
     private static final String INDICADOR_ONCE_MESES = "1";

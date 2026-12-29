@@ -44,6 +44,7 @@ public interface PerfilRepository
             WHERE (
                 UPPER(PERF.PERF_NOMBRE) LIKE UPPER('%' || :texto || '%')
                 OR UPPER(PERF.PERF_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(PERF.PERF_CODIGO) LIKE UPPER('%' || :texto || '%')
             )
         """,
         countQuery = """
@@ -52,6 +53,7 @@ public interface PerfilRepository
             WHERE (
                 UPPER(PERF.PERF_NOMBRE) LIKE UPPER('%' || :texto || '%')
                 OR UPPER(PERF.PERF_DESCRIPCION) LIKE UPPER('%' || :texto || '%')
+                OR UPPER(PERF.PERF_CODIGO) LIKE UPPER('%' || :texto || '%')
             )
         """, nativeQuery = true)
     Page<PerfilEntity> findAllPaginatedWithText(@Param("texto") String texto, Pageable pageable);
@@ -63,6 +65,15 @@ public interface PerfilRepository
             """)
     Optional<PerfilEntity> findByNombreIgnoreCase(
             @Param("nombre") String nombre
+    );
+
+    @Query("""
+            SELECT p
+            FROM PerfilEntity p
+            WHERE UPPER(TRIM(p.codigo)) = UPPER(TRIM(:codigo))
+            """)
+    Optional<PerfilEntity> findByCodigoIgnoreCase(
+            @Param("codigo") String codigo
     );
 
     @Query(value = """

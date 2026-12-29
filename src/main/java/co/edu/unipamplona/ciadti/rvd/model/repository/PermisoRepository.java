@@ -56,13 +56,13 @@ public interface PermisoRepository
             INNER JOIN RVDIES.PERFILPERSONA PEPE
                 ON PEPE.PERF_ID = PERF.PERF_ID
             WHERE ESSI.ESTA_IDORIGEN = :idEstado
-              AND UPPER(PERF.PERF_NOMBRE) = UPPER(:nombrePerfil)
+              AND UPPER(TRIM(PERF.PERF_CODIGO)) = UPPER(TRIM(:codigoPerfil))
               AND PEPE.PEGE_ID = :idPersona
               AND PEPE.PEPE_ESTADO = :estadoActivo
             """, nativeQuery = true)
     List<EstadoDestinoProjection> findDestinosPermitidos(
             @Param("idEstado") Long idEstado,
-            @Param("nombrePerfil") String nombrePerfil,
+            @Param("codigoPerfil") String codigoPerfil,
             @Param("idPersona") Long idPersona,
             @Param("estadoActivo") String estadoActivo);
 

@@ -21,6 +21,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.enums.CodigoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.service.RectorateService;
 import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +30,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RectorateServiceImpl implements RectorateService {
 
-    private static final String PERFIL_RECTORIA = "RECTORIA";
+    private static final String PERFIL_RECTORIA = CodigoPerfilEnum.RECTORIA.getCodigo();
 
     private final VerificacionCargaHelper verificacionCargaHelper;
     private final TransicionCargaService transicionCargaService;

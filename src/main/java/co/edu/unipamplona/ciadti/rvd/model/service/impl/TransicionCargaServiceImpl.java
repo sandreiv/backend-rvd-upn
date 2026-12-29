@@ -69,11 +69,11 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<EstadoDTO> listNextStates(Long idEstado, String nombrePerfil) {
+    public List<EstadoDTO> listNextStates(Long idEstado, String codigoPerfil) {
         if (idEstado == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El estado actual es obligatorio.");
         }
-        if (!StringUtils.hasText(nombrePerfil)) {
+        if (!StringUtils.hasText(codigoPerfil)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El perfil es obligatorio.");
         }
         if (!estadosRepository.existsById(idEstado)) {
@@ -81,7 +81,7 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
         }
         Long idPersona = requireIdPersona();
         return permisoRepository
-                .findDestinosPermitidos(idEstado, nombrePerfil.trim(), idPersona, ESTADO_PERFIL_ACTIVO)
+                .findDestinosPermitidos(idEstado, codigoPerfil.trim(), idPersona, ESTADO_PERFIL_ACTIVO)
                 .stream()
                 .sorted(Comparator.comparingInt(TransicionCargaServiceImpl::ordenEstado))
                 .map(estado -> new EstadoDTO(
@@ -97,12 +97,12 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
     @Transactional
     public void changeLoadState(
             CambioEstadoCargaFormularioDTO dto,
-            String nombrePerfil,
+            String codigoPerfil,
             AlcanceTransicionCarga alcance) {
 
         changeLoadStateInternal(
                 dto,
-                nombrePerfil,
+                codigoPerfil,
                 alcance,
                 false);
     }
@@ -122,7 +122,7 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
 
     private void changeLoadStateInternal(
             CambioEstadoCargaFormularioDTO dto,
-            String nombrePerfil,
+            String codigoPerfil,
             AlcanceTransicionCarga alcance,
             boolean docentePublico) {
         if (dto == null || dto.idCargaDocente() == null) {
@@ -134,7 +134,7 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
         if (dto.idEstadoDestino() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El estado destino es obligatorio.");
         }
-        if (!StringUtils.hasText(nombrePerfil)) {
+        if (!StringUtils.hasText(codigoPerfil)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El perfil es obligatorio.");
         }
 
@@ -142,7 +142,7 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
                 ? DocenteSecurity.requireIdPersonaGeneral()
                 : requireIdPersona();
 
-        String perfil = nombrePerfil.trim();
+        String perfil = codigoPerfil.trim();
 
         CargaDocenteEntity carga = cargaDocenteRepository.findByIdForUpdate(dto.idCargaDocente())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
@@ -201,10 +201,10 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
                                     HttpStatus.CONFLICT,
                                     "El proceso de contratación docente no se encuentra habilitado en este momento.");
                         })
-                : perfilRepository.findByNombreIgnoreCase(perfil)
+                : perfilRepository.findByCodigoIgnoreCase(perfil)
                         .orElseThrow(() -> new ApiException(
                                 HttpStatus.NOT_FOUND,
-                                "No existe el perfil " + etiquetaPerfil(perfil) + "."));
+                                "No existe el perfil con código " + perfil + "."));
         boolean perfilAsignado;
 
         try {
@@ -234,7 +234,7 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
                         perfilTransicion.getId(),
                         salida.getId())) {
 
-            String nombreEtiqueta = docentePublico
+            String nombreEtiqueta = StringUtils.hasText(perfilTransicion.getNombre())
                     ? perfilTransicion.getNombre()
                     : etiquetaPerfil(perfil);
             throw new ApiException(

@@ -1,5 +1,6 @@
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
@@ -16,6 +17,7 @@ import jakarta.persistence.EntityManager;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -35,6 +37,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.EstadosRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoSiguienteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.PermisoRepository;
 import co.edu.unipamplona.ciadti.rvd.model.service.EstadosService;
+import co.edu.unipamplona.ciadti.rvd.util.EstadoOrdenUtils;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
 
@@ -50,16 +53,18 @@ public class EstadosServiceImpl implements EstadosService {
     private final EntityManager entityManager;
 
     private static final String ORDEN_ESTADO_INICIAL = "1";
+    private static final String SORT_COL_ORDEN_NUMERICO = "ESTA_ORDEN_NUM";
     private static final int MIN_SEARCH_TERM_LENGTH = 2;
 
     @Override
     @Transactional(readOnly = true)
     public List<EstadoDTO> listStates() {
 
-        List<EstadosEntity> estados =
-                estadosRepository.findAll(
-                        Sort.by(Sort.Direction.ASC, "id")
-                );
+        List<EstadosEntity> estados = estadosRepository.findAll().stream()
+                .sorted(Comparator
+                        .comparingInt(EstadosServiceImpl::ordenNumericoParaOrdenar)
+                        .thenComparing(EstadosEntity::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
 
         if (estados.isEmpty()) {
 
@@ -159,14 +164,27 @@ public class EstadosServiceImpl implements EstadosService {
         String normalized = StringUtils.hasText(term) ? term.trim() : null;
         Page<EstadosEntity> result;
 
-        if (!StringUtils.hasText(normalized)) {
-            result = estadosRepository
-                .findAllPaginated(pageable);
-        } else if (normalized.length() < MIN_SEARCH_TERM_LENGTH) {
+        if (StringUtils.hasText(normalized) && normalized.length() < MIN_SEARCH_TERM_LENGTH) {
             result = Page.empty(pageable);
         } else {
-            result = estadosRepository
-                .findAllPaginatedWithText(normalized, pageable);
+            Sort.Order ordenNumericoSort = pageable.getSort().getOrderFor(SORT_COL_ORDEN_NUMERICO);
+            if (ordenNumericoSort != null || pageable.getSort().isUnsorted()) {
+                Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+                boolean desc = ordenNumericoSort != null && ordenNumericoSort.isDescending();
+                if (!StringUtils.hasText(normalized)) {
+                    result = desc
+                            ? estadosRepository.findAllPaginatedOrderByNumericOrdenDesc(unsorted)
+                            : estadosRepository.findAllPaginatedOrderByNumericOrdenAsc(unsorted);
+                } else {
+                    result = desc
+                            ? estadosRepository.findAllPaginatedWithTextOrderByNumericOrdenDesc(normalized, unsorted)
+                            : estadosRepository.findAllPaginatedWithTextOrderByNumericOrdenAsc(normalized, unsorted);
+                }
+            } else if (!StringUtils.hasText(normalized)) {
+                result = estadosRepository.findAllPaginated(pageable);
+            } else {
+                result = estadosRepository.findAllPaginatedWithText(normalized, pageable);
+            }
         }
 
         if (result.isEmpty()) {
@@ -563,6 +581,11 @@ public class EstadosServiceImpl implements EstadosService {
                     + "porque existen registros asociados."
             );
         }
+    }
+
+    private static int ordenNumericoParaOrdenar(EstadosEntity estado) {
+        Integer parsed = estado == null ? null : EstadoOrdenUtils.parseOrden(estado.getOrden());
+        return parsed != null ? parsed : Integer.MAX_VALUE;
     }
 
     private EstadosEntity findState(Long id) {

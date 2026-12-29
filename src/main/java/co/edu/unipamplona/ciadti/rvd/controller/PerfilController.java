@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestParam;
 
 
+import co.edu.unipamplona.ciadti.rvd.model.dto.CodigoPerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -44,6 +45,7 @@ public class PerfilController {
     private String resolveSortColumn(String sortBy) {
         return switch (sortBy) {
             case "nombre" -> "PERF_NOMBRE";
+            case "codigo" -> "PERF_CODIGO";
             case "descripcion" -> "PERF_DESCRIPCION";
             default -> "PERF_NOMBRE";
         };
@@ -89,6 +91,15 @@ public class PerfilController {
     @GetMapping("/processes")
     public ResponseEntity<List<ProcesoPerfilDTO>> listAvailableProcesses() {
         return ResponseEntity.ok(perfilService.listAvailableProcesses());
+    }
+
+    @Operation(
+            summary = "Lista los códigos de perfil disponibles",
+            description = "Obtiene el catálogo controlado de códigos de perfil definidos en el backend"
+    )
+    @GetMapping("/codes")
+    public ResponseEntity<List<CodigoPerfilDTO>> listAvailableCodes() {
+        return ResponseEntity.ok(perfilService.listAvailableCodes());
     }
 
     @Operation(

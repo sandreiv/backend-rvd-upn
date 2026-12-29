@@ -44,6 +44,7 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoCargaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEstadoEntity;
+import co.edu.unipamplona.ciadti.rvd.model.enums.CodigoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CoordinacionRepository;
@@ -66,7 +67,7 @@ public class DecanoServiceImpl implements DecanoService {
     private static final int ESCALA_PORCENTAJE = 2;
     private static final BigDecimal CIEN = new BigDecimal("100");
     private static final String CENTRO_SIN_NOMBRE = "Sin nombre";
-    private static final String PERFIL_DECANO = "DECANO";
+    private static final String PERFIL_DECANO = CodigoPerfilEnum.DECANO.getCodigo();
 
     private final ConvocatoriaRepository convocatoriaRepository;
     private final DecanoRepository decanoRepository;
@@ -450,11 +451,11 @@ public class DecanoServiceImpl implements DecanoService {
         return LocalDateTime.ofInstant(fecha.toInstant(), ZoneId.systemDefault());
     }
 
-    private List<Long> idsEstadosActivosDelPerfil(String nombrePerfil) {
-        PerfilEntity perfil = perfilRepository.findByNombreIgnoreCase(nombrePerfil)
+    private List<Long> idsEstadosActivosDelPerfil(String codigoPerfil) {
+        PerfilEntity perfil = perfilRepository.findByCodigoIgnoreCase(codigoPerfil)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
-                        "No existe el perfil con nombre " + nombrePerfil));
+                        "No existe el perfil con código " + codigoPerfil + "."));
 
         return perfilEstadoRepository.findAllByIdPerfil(perfil.getId()).stream()
                 .filter(this::isPerfilEstadoActivo)
