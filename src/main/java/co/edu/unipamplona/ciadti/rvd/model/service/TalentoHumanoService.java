@@ -4,11 +4,10 @@ import java.util.List;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocumentoArchivoDescargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PublicSupportDocumentsDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.PublicSupportDocumentsDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocumentoArchivoDescargaDTO;
 
 public interface TalentoHumanoService {
 
@@ -17,14 +16,19 @@ public interface TalentoHumanoService {
     List<ConvocatoriaDTO> findActiveCalls(
             Long idPeriodoUniversidad);
 
+    List<CoordinacionDTO> findCoordinations(
+            Long idConvocatoria,
+            Long idPeriodoUniversidad);
+
     TipoVinculacionConDocentesListadoDTO
             findLinkageTypesWithProfessorsByCall(
-                    Long idConvocatoria);
-    PublicSupportDocumentsDTO getSupportDocuments(
-        Long idCargaDocente);  
-        
-    CargaDocumentoArchivoDescargaDTO getSupportDocumentFile(
-        Long idCargaDocente,
-        String fileId);    
+                    Long idConvocatoria,
+                    Long idCoordinacion);
 
+    PublicSupportDocumentsDTO getSupportDocuments(
+            Long idCargaDocente);
+
+    CargaDocumentoArchivoDescargaDTO getSupportDocumentFile(
+            Long idCargaDocente,
+            String fileId);
 }
