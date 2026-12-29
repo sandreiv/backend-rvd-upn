@@ -1,9 +1,12 @@
 package co.edu.unipamplona.ciadti.rvd.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.AsignarResolucionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
@@ -24,6 +28,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionTipoVinculacionListadoD
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResumenCargaDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.ConvocatoriaPrecargaService;
 import co.edu.unipamplona.ciadti.rvd.model.service.PeriodoUniversidadService;
+import co.edu.unipamplona.ciadti.rvd.model.service.ResolucionFirmaRectorService;
 import co.edu.unipamplona.ciadti.rvd.model.service.ResolucionService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +41,7 @@ public class ResolucionesController {
     private final PeriodoUniversidadService periodoUniversidadService;
     private final ConvocatoriaPrecargaService convocatoriaPrecargaService;
     private final ResolucionService resolucionService;
+    private final ResolucionFirmaRectorService resolucionFirmaRectorService;
 
     @Operation(
         summary = "Obtiene la lista de periodos de universidad",
@@ -179,5 +185,29 @@ public class ResolucionesController {
     @GetMapping("/next-states")
     public ResponseEntity<List<EstadoDTO>> listNextLoadStates(@RequestParam Long idEstado) {
         return ResponseEntity.ok(resolucionService.listNextLoadStates(idEstado));
+    }
+
+
+    @Operation(
+        summary = "Carga la imagen de firma de una resolución",
+        description = "Almacena físicamente la imagen y devuelve su ruta relativa"
+    )
+    @PostMapping(
+        value = "/signature-file",
+        consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<Map<String, String>> agregarFirmaArchivo(@RequestParam("archivo") MultipartFile archivo) {
+        String rutaArchivo = resolucionFirmaRectorService.agregarFirmaArchivo(archivo);
+        return ResponseEntity.ok(Map.of("rutaArchivo", rutaArchivo));
+    }
+
+    @Operation(
+        summary = "Elimina la imagen de firma de una resolución",
+        description = "Elimina físicamente la imagen identificada por su ruta relativa"
+    )
+    @DeleteMapping("/signature-file")
+    public ResponseEntity<Void> eliminarFirmaArchivo(@RequestParam String rutaArchivo) {
+        resolucionFirmaRectorService.eliminarFirmaArchivo(rutaArchivo);
+        return ResponseEntity.noContent().build();
     }
 }

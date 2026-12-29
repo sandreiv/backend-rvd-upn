@@ -12,5 +12,6 @@ package co.edu.unipamplona.ciadti.rvd.model.dto;
 public record FirmasNormaResolucionDocenteDTO(
     String rol,
     String nombre,
-    String funcion
+    String funcion,
+    String rutaArchivo
 ) {}

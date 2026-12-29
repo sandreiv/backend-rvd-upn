@@ -1094,6 +1094,7 @@ public class ResolucionServiceImpl implements ResolucionService {
             item.put("rol", firma.rol());
             item.put("nombre", firma.nombre());
             item.put("funcion", firma.funcion());
+            item.put("ruta", firma.rutaArchivo());
         }
 
         return resultado;

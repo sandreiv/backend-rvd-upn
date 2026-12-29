@@ -34,7 +34,10 @@ file:
   ptd:
     root-path: ${file.storage.root-path}
     path: ${file.storage.root-path}/archivos/ptd
-
+  
+  resolution-signature:
+    root-path: ${file.storage.root-path}
+    path: ${file.storage.root-path}/archivos/resoluciones/firma-rector
 
 # SpringDoc OpenAPI (Swagger)
 springdoc:
