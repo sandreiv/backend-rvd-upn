@@ -523,7 +523,8 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     ELSE 'No categorizado'
                 END AS estadoCategorizacion,
 
-                ESTA.ESTA_NOMBRE AS nombreEstado
+                ESTA.ESTA_NOMBRE AS nombreEstado,
+                TRIM(ESCA.ESCA_COMENTARIO) AS ultimoComentario
 
             FROM RVDIES.CARGADOCENTE CADO
 
@@ -553,6 +554,14 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
 
             INNER JOIN RVDIES.ESTADOS ESTA
                 ON ESTA.ESTA_ID = CADO.ESTA_ID
+
+            LEFT JOIN RVDIES.ESTADOCARGA ESCA
+                ON ESCA.CADO_ID = CADO.CADO_ID
+               AND ESCA.ESCA_ID = (
+                    SELECT MAX(ULTIMO.ESCA_ID)
+                    FROM RVDIES.ESTADOCARGA ULTIMO
+                    WHERE ULTIMO.CADO_ID = CADO.CADO_ID
+               )
 
             WHERE CADO.PEGE_ID = :idPersonaGeneral
 

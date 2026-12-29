@@ -52,6 +52,7 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.*;
 import co.edu.unipamplona.ciadti.rvd.model.dto.*;
 import co.edu.unipamplona.ciadti.rvd.model.entity.*;
+import co.edu.unipamplona.ciadti.rvd.model.enums.EstadoDocumentoEnum;
 import co.edu.unipamplona.ciadti.rvd.model.enums.ProcesoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.*;
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.*;
@@ -94,12 +95,14 @@ public class CargaServiceImpl implements CargaService {
     private static final String PERFIL_FUNCIONALIDAD_CARGA = "DIRECTOR";
     private static final String INDICADOR_ES_PROCESO = "1";
     private static final String ESTADO_PERFIL_PUBLICO_ACTIVO = "1";
-    private static final String ESTADO_DOCUMENTO_APROBADO = "1";
     private static final String INDICADOR_ONCE_MESES = "1";
     private static final String TIPO_DOCENTE = "tipoDocente";
     private static final String TITULAR = "TITULAR";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CDOC_RELATIVE_ROOT = "archivos/cdoc";
+    private static final int MAX_ARCHIVOS_POR_CARGA = 10;
+    private static final int HEADER_BYTES_VALIDACION = 8;
+    private static final ZoneId ZONA_HORARIA_COLOMBIA = ZoneId.of("America/Bogota");
 
     @Value("${file.cdoc.path}")
     private String cdocStoragePath;
@@ -1727,7 +1730,7 @@ public class CargaServiceImpl implements CargaService {
 
         return destinosPermitidos.stream()
                 .filter(destino -> documentosCompletos
-                        || esTransicionRetroceso(ordenEstadoActual, destino.getOrden()))
+                        || EstadoOrdenUtils.esRetroceso(ordenEstadoActual, destino.getOrden()))
                 .map(estado -> new EstadoDTO(
                         estado.getId(),
                         estado.getNombre(),
@@ -1782,7 +1785,7 @@ public class CargaServiceImpl implements CargaService {
                             carga.getId(),
                             idPersonaGeneral);
 
-                    if (!esTransicionRetroceso(estadoActual.getOrden(), ordenEstadoDestino)) {
+                    if (!EstadoOrdenUtils.esRetroceso(estadoActual.getOrden(), ordenEstadoDestino)) {
                         validateMandatorySupportDocuments(
                                 carga.getId(),
                                 idPersonaGeneral);
@@ -2027,7 +2030,7 @@ public class CargaServiceImpl implements CargaService {
 
                         tipo.getNombre(),
 
-                        "1".equals(tipo.getObligatorio()),
+                        SoporteDocumentalMediaUtils.INDICADOR_OBLIGATORIO.equals(tipo.getObligatorio()),
 
                         List.of()
 
@@ -2111,15 +2114,11 @@ public class CargaServiceImpl implements CargaService {
                     "Debe seleccionar al menos un archivo");
         }
 
-        if (archivos.size() > 10) {
+        if (archivos.size() > MAX_ARCHIVOS_POR_CARGA) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
-                    "Solo se permiten 10 archivos por solicitud");
+                    "Solo se permiten " + MAX_ARCHIVOS_POR_CARGA + " archivos por solicitud");
         }
-
-        validateSupportDocumentManagement(
-                idCargaDocente,
-                idPersonaGeneral);
 
         CargaDocenteEntity carga =
                 cargaDocenteRepository
@@ -2144,7 +2143,7 @@ public class CargaServiceImpl implements CargaService {
         TipoDocumentoContratacionEntity tipoDocumento =
                 tipoDocumentoContratacionRepository
                         .findById(idTipoDocumentoContratacion)
-                        .filter(tipo -> "1".equals(tipo.getEstado()))
+                        .filter(tipo -> SoporteDocumentalMediaUtils.INDICADOR_ACTIVO.equals(tipo.getEstado()))
                         .orElseThrow(() -> new ApiException(
                                 HttpStatus.BAD_REQUEST,
                                 "El tipo de documento no existe o está inactivo"));
@@ -2262,10 +2261,6 @@ public class CargaServiceImpl implements CargaService {
             Long idPersonaGeneral,
             String fileId) {
 
-        validateSupportDocumentManagement(
-                idCargaDocente,
-                idPersonaGeneral);
-
         CargaDocenteEntity carga =
                 cargaDocenteRepository
                         .findByIdForUpdate(idCargaDocente)
@@ -2369,7 +2364,7 @@ public class CargaServiceImpl implements CargaService {
         }
 
         return value.toInstant()
-                .atZone(ZoneId.of("America/Bogota"))
+                .atZone(ZONA_HORARIA_COLOMBIA)
                 .toLocalDate();
     }
 
@@ -2423,133 +2418,6 @@ public class CargaServiceImpl implements CargaService {
         return directory;
     }
 
-    Path resolveSupportDocumentPath(
-            CargaDocumentoEntity documento,
-            CargaDocumentoAdjuntoDTO adjunto) throws IOException {
-
-        if (adjunto == null
-                || adjunto.path() == null
-                || adjunto.nombre() == null
-                || adjunto.nombre().isBlank()
-                || adjunto.extension() == null) {
-
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "El documento contiene información incompleta");
-        }
-
-        String extension = adjunto.extension()
-                .toLowerCase(Locale.ROOT);
-
-        if (!Set.of("pdf", "png", "jpg", "jpeg")
-                .contains(extension)) {
-
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "La extensión del documento no es válida");
-        }
-
-        String prefijoEsperado = CDOC_RELATIVE_ROOT
-                + "/" + documento.getIdCargaDocente()
-                + "/" + documento.getIdTipoDocumentoContratacion()
-                + "/";
-
-        if (!adjunto.path().startsWith(prefijoEsperado)) {
-
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "La ruta del documento no está autorizada");
-        }
-
-        String nombreFisico = adjunto.path()
-                .substring(prefijoEsperado.length());
-
-        if (!nombreFisico.matches(
-                "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-"
-                        + "[0-9a-f]{4}-[0-9a-f]{12}\\."
-                        + extension)) {
-
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "El nombre físico del archivo no es válido");
-        }
-
-        Path root = Paths.get(cdocStoragePath)
-                .toAbsolutePath()
-                .normalize();
-
-        Path directorio = root
-                .resolve(documento.getIdCargaDocente().toString())
-                .resolve(documento.getIdTipoDocumentoContratacion().toString())
-                .normalize();
-
-        Path archivo = directorio
-                .resolve(nombreFisico)
-                .normalize();
-
-        if (!archivo.startsWith(root)) {
-
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "La ruta del archivo no es válida");
-        }
-
-        if (!Files.isRegularFile(archivo)) {
-
-            throw new ApiException(
-                    HttpStatus.NOT_FOUND,
-                    "El archivo solicitado no existe");
-        }
-
-        Path rootReal = root.toRealPath();
-
-        Path archivoReal = archivo.toRealPath();
-
-        Path archivoEsperado = rootReal
-                .resolve(documento.getIdCargaDocente().toString())
-                .resolve(documento.getIdTipoDocumentoContratacion().toString())
-                .resolve(nombreFisico)
-                .normalize();
-
-        if (!archivoReal.equals(archivoEsperado)) {
-
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "La ruta del archivo no está autorizada");
-        }
-
-        return archivoReal;
-    }
-
-    private boolean isValidSupportDocumentFormat(
-            String extension,
-            byte[] header) {
-
-        return switch (extension) {
-
-            case "pdf" -> header.length >= 5
-                    && header[0] == '%'
-                    && header[1] == 'P'
-                    && header[2] == 'D'
-                    && header[3] == 'F'
-                    && header[4] == '-';
-
-            case "jpg", "jpeg" -> header.length >= 3
-                    && header[0] == (byte) 0xFF
-                    && header[1] == (byte) 0xD8
-                    && header[2] == (byte) 0xFF;
-
-            case "png" -> Arrays.equals(
-                    header,
-                    new byte[]{
-                            (byte) 0x89, 0x50, 0x4E, 0x47,
-                            0x0D, 0x0A, 0x1A, 0x0A
-                    });
-
-            default -> false;
-        };
-    }
-
     private CargaDocumentoAdjuntoDTO savePhysicalSupportDocument(
             MultipartFile archivo,
             Long idCargaDocente,
@@ -2598,9 +2466,9 @@ public class CargaServiceImpl implements CargaService {
 
         try (var inputStream = archivo.getInputStream()) {
 
-            byte[] header = inputStream.readNBytes(8);
+            byte[] header = inputStream.readNBytes(HEADER_BYTES_VALIDACION);
 
-            if (!isValidSupportDocumentFormat(extension, header)) {
+            if (!SoporteDocumentalMediaUtils.isValidFileHeader(extension, header)) {
                 throw new ApiException(
                         HttpStatus.BAD_REQUEST,
                         "El formato del archivo no está permitido");
@@ -2646,9 +2514,8 @@ public class CargaServiceImpl implements CargaService {
                 getSupportDocumentCategories(idPersonaGeneral);
 
         PublicSupportDocumentsDTO documentos =
-                getSupportDocuments(
-                        idCargaDocente,
-                        idPersonaGeneral);
+                documentosContratacionHelper
+                        .listarDocumentosRegistrados(idCargaDocente);
 
         return categorias.stream()
                 .filter(PublicSupportDocumentCategoryDTO::obligatorio)
@@ -2667,29 +2534,11 @@ public class CargaServiceImpl implements CargaService {
     }
 
     private static boolean esDocumentoAprobado(String estado) {
-        return estado != null && ESTADO_DOCUMENTO_APROBADO.equals(estado.trim());
+        return EstadoDocumentoEnum.desdeCodigo(estado) == EstadoDocumentoEnum.APROBADO;
     }
 
     private static boolean esArchivoValidoParaCumplimiento(PublicSupportDocumentFileDTO archivo) {
-        String estado = archivo.estado();
-        return estado == null || estado.isBlank() || ESTADO_DOCUMENTO_APROBADO.equals(estado.trim());
-    }
-
-    private static boolean esTransicionRetroceso(String ordenActual, String ordenDestino) {
-        Integer actual = parseOrderValue(ordenActual);
-        Integer destino = parseOrderValue(ordenDestino);
-        return actual != null && destino != null && destino < actual;
-    }
-
-    private static Integer parseOrderValue(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        try {
-            return Integer.valueOf(value.trim());
-        } catch (NumberFormatException ex) {
-            return null;
-        }
+        return archivo != null && !archivo.rechazado();
     }
 
     private boolean hasMandatorySupportDocuments(

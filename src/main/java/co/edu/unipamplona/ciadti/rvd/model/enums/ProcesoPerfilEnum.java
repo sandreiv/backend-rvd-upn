@@ -1,3 +1,10 @@
+/**
+ * Aplicación: rvd
+ * Archivo: ProcesoPerfilEnum.java
+ * Paquete: co.edu.unipamplona.ciadti.rvd.model.enums
+ * Autor: Leonel Perez
+ * Fecha de creación: 28/12/2026
+ */
 package co.edu.unipamplona.ciadti.rvd.model.enums;
 
 import java.util.Arrays;
