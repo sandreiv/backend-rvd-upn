@@ -1,18 +1,22 @@
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import java.util.List;
-
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.ConvocatoriaPrecargaService;
 import co.edu.unipamplona.ciadti.rvd.model.service.PeriodoUniversidadService;
 import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
+import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PublicSupportDocumentsDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocumentoArchivoDescargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.TalentoHumanoService;
 
 import lombok.RequiredArgsConstructor;
@@ -31,6 +35,8 @@ public class TalentoHumanoServiceImpl
     private final PeriodoUniversidadService periodoUniversidadService;
 
     private final ConvocatoriaPrecargaService convocatoriaPrecargaService;
+
+    private final CargaDocenteRepository cargaDocenteRepository;
 
 
      @Override
@@ -52,23 +58,53 @@ public class TalentoHumanoServiceImpl
         return convocatoriaPrecargaService
                 .findActivePreloadCalls(idPeriodoUniversidad);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+        public List<CoordinacionDTO> findCoordinations(
+                Long idConvocatoria,
+                Long idPeriodoUniversidad) {
+
+        List<CoordinacionDTO> coordinaciones =
+                verificacionCargaHelper
+                        .findAllCoordinationsWithSummary(
+                                idConvocatoria,
+                                idPeriodoUniversidad,
+                                PERFIL_TH);
+
+        Set<Long> idsCoordinacionesVisibles = Set.copyOf(
+                cargaDocenteRepository
+                        .findCoordinationIdsByCallAndProfile(
+                                idConvocatoria,
+                                PERFIL_TH));
+
+        return coordinaciones.stream()
+                .filter(coordinacion ->
+                        idsCoordinacionesVisibles.contains(
+                                coordinacion.id()))
+                .filter(coordinacion ->
+                        coordinacion.resumenVerificacion() != null
+                        && coordinacion.resumenVerificacion()
+                                .docentesPendientes() > 0)
+                .toList();
+    }
     
     @Override
     @Transactional(readOnly = true)
-    public TipoVinculacionConDocentesListadoDTO
-            findLinkageTypesWithProfessorsByCall(
-                    Long idConvocatoria) {
+        public TipoVinculacionConDocentesListadoDTO
+                findLinkageTypesWithProfessorsByCall(
+                        Long idConvocatoria,
+                        Long idCoordinacion) {
 
         verificacionCargaHelper.requireActiveProfile(
                 PERFIL_TH);
 
         return verificacionCargaHelper
-        .findLinkageTypesWithProfessorsByCall(
-                idConvocatoria,
-                null,
-                PERFIL_TH);
-
-    }
+                .findLinkageTypesWithProfessorsByCall(
+                        idConvocatoria,
+                        idCoordinacion,
+                        PERFIL_TH);
+     }
 
     @Override
     @Transactional(readOnly = true)

@@ -572,4 +572,32 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
             @Param("idsEstadosVisibles") List<Long> idsEstadosVisibles
     );     
 
+
+    @Query(value = """
+            SELECT DISTINCT CADO.COOR_ID
+            FROM RVDIES.CARGADOCENTE CADO
+
+            INNER JOIN RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
+                ON TIVC.TIVC_ID = CADO.TIVC_ID
+
+            WHERE TIVC.CONV_ID = :idConvocatoria
+                AND CADO.COOR_ID IS NOT NULL
+                AND NVL(CADO.CADO_VIGENTE, '1') = '1'
+
+                AND EXISTS (
+                    SELECT 1
+                    FROM RVDIES.PERFILESTADO PEES
+
+                    INNER JOIN RVDIES.PERFILES PERF
+                        ON PERF.PERF_ID = PEES.PERF_ID
+
+                    WHERE PEES.ESTA_ID = CADO.ESTA_ID
+                        AND UPPER(PERF.PERF_NOMBRE) = UPPER(:nombrePerfil)
+                        AND NVL(PEES.PEES_ESTADO, '1') = '1'
+                )
+            """, nativeQuery = true)
+    List<Long> findCoordinationIdsByCallAndProfile(
+            @Param("idConvocatoria") Long idConvocatoria,
+            @Param("nombrePerfil") String nombrePerfil);
+
 }

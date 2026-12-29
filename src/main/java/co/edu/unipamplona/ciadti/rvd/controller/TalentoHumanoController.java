@@ -23,6 +23,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListado
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocumentoArchivoDescargaDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.TalentoHumanoService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -62,23 +63,20 @@ public class TalentoHumanoController {
      }
 
     @Operation(
-        summary = "Lista los tipos de vinculación con docentes para TH",
-        description = """
-                Consulta las contrataciones cuyos estados
-                están asociados al perfil Talento Humano.
-                """
-    )
+        summary = "Lista los tipos de vinculación con docentes para TH"
+        )
     @GetMapping("/list-linkage-types-with-professors")
-    public ResponseEntity<TipoVinculacionConDocentesListadoDTO>
-            listLinkageTypesWithProfessors(
-
-                    @RequestParam Long idConvocatoria) {
+        public ResponseEntity<TipoVinculacionConDocentesListadoDTO>
+                listLinkageTypesWithProfessors(
+                        @RequestParam Long idConvocatoria,
+                        @RequestParam(required = false)
+                        Long idCoordinacion) {
 
         return ResponseEntity.ok(
                 talentoHumanoService
                         .findLinkageTypesWithProfessorsByCall(
-                                idConvocatoria));
-
+                                idConvocatoria,
+                                idCoordinacion));
     }
 
 
@@ -155,4 +153,23 @@ public class TalentoHumanoController {
                 .body(documento.resource());
 
         }
+
+
+        @Operation(
+        summary = "Lista las coordinaciones para TH",
+        description = "Consulta las coordinaciones por periodo y convocatoria."
+        )
+        @GetMapping("/list")
+        public ResponseEntity<List<CoordinacionDTO>>
+                listCoordinations(
+                        @RequestParam Long idPeriodoUniversidad,
+                        @RequestParam Long idConvocatoria) {
+
+        return ResponseEntity.ok(
+                talentoHumanoService.findCoordinations(
+                        idConvocatoria,
+                        idPeriodoUniversidad));
+        }
+
+
 }
