@@ -2,8 +2,13 @@ package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
 import static co.edu.unipamplona.ciadti.rvd.util.BigDecimalUtils.money;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -43,6 +48,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.FechasNormaResolucionDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.FirmasNormaResolucionDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.GenerarNormaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.GenerarNormaPdfDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.NumeroResolucionDocenteDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionCatalogosDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionDocenteCargaDTO;
@@ -78,6 +84,7 @@ import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DatosAcademicos
 import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteListadoProjection;
 import co.edu.unipamplona.ciadti.rvd.model.service.ResolucionService;
 import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
+import co.edu.unipamplona.ciadti.rvd.report.ResolucionVinculacionPdfExporter;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
 import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
 import lombok.RequiredArgsConstructor;
@@ -114,7 +121,13 @@ public class ResolucionServiceImpl implements ResolucionService {
     private final NormaGeneralRepository normaGeneralRepository;
     private final DocumentoVinculacionRepository documentoVinculacionRepository;
     private final PersonaNormaDocumentoGeneralRepository personaNormaDocumentoGeneralRepository;
+    private final ResolucionVinculacionPdfExporter resolucionVinculacionPdfExporter;
 
+    private record GrupoFechasKey(
+        LocalDate fechaInicio,
+        LocalDate fechaFin
+    ) {}
+    
     private record DocenteNormaContexto(
         FechasNormaResolucionDocenteDTO docente,
         CargaDocenteEntity carga,
@@ -305,6 +318,12 @@ public class ResolucionServiceImpl implements ResolucionService {
         crearRelacionesPersonasNormas(contextos, vinculacion);
 
         actualizarDocumentosCargas(dto, contextos, vinculacion);
+
+
+        // Generar el archivo pdf
+        GenerarNormaPdfDTO datosPdf = construirDatosPdf(contextos);
+
+        byte[] pdf = resolucionVinculacionPdfExporter.export(datosPdf);
     }
 
     @Override
@@ -1184,6 +1203,143 @@ public class ResolucionServiceImpl implements ResolucionService {
         destino.set(propiedadDestino, valor.deepCopy());
     }
 
+    private GenerarNormaPdfDTO construirDatosPdf(List<DocenteNormaContexto> contextos) {
+        Map<GrupoFechasKey, List<GenerarNormaPdfDTO.DocenteVinculadoDTO>> grupos = new LinkedHashMap<>();
+
+        JsonNode resolucionBase = null;
+        JsonNode plantillaBase = null;
+
+        for (DocenteNormaContexto contexto : contextos) {
+            JsonNode raiz = leerDataResolucion(contexto.documento().getData());
+
+            JsonNode resolucion = raiz.path("resolucion");
+            JsonNode plantilla = raiz.path("plantilla");
+
+            if (resolucionBase == null) {
+                resolucionBase = resolucion;
+                plantillaBase = plantilla;
+            }
+
+            LocalDate fechaInicio = fecha(plantilla, "fechaInicio");
+            LocalDate fechaFin = fecha(plantilla, "fechaFin");
+
+            if (fechaInicio == null || fechaFin == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Un docente no tiene fechas de vinculación válidas.");
+            }
+
+            GrupoFechasKey clave = new GrupoFechasKey(fechaInicio, fechaFin);
+
+            grupos.computeIfAbsent(clave, ignored -> new ArrayList<>())
+                .add(construirDocentePdf(plantilla.path("datosAcademicos")));
+        }
+
+        if (resolucionBase == null || plantillaBase == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No fue posible construir la información de la resolución.");
+        }
+
+        List<GenerarNormaPdfDTO.GrupoVinculacionFechasDTO> fechas = grupos.entrySet()
+            .stream()
+            .map(entry -> new GenerarNormaPdfDTO.GrupoVinculacionFechasDTO(
+                entry.getKey().fechaInicio(),
+                entry.getKey().fechaFin(),
+                entry.getValue()
+            ))
+            .toList();
+
+        return new GenerarNormaPdfDTO(
+            plantillaBase.path("anioVigencia").asInt(),
+            texto(plantillaBase, "tipoVinculacion"),
+            fecha(plantillaBase, "fechaCiarp"),
+            texto(plantillaBase, "numeroCiarp"),
+            fecha(plantillaBase, "fechaCdp"),
+            texto(plantillaBase, "numeroCdp"),
+            texto(resolucionBase, "numero"),
+            fecha(resolucionBase, "fechaExpedicion"),
+            construirFirmantesPdf(plantillaBase.path("firmas")),
+            fechas
+        );
+    }
+
+    private JsonNode leerDataResolucion(String data) {
+        try {
+            if (!StringUtils.hasText(data)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "El documento de contrato no contiene información JSON.");
+            }
+
+            JsonNode raiz = JSON.readTree(data);
+
+            if (raiz == null
+                || !raiz.isObject()
+                || !raiz.path("resolucion").isObject()
+                || !raiz.path("plantilla").isObject()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "La información del documento no tiene una estructura válida.");
+            }
+
+            return raiz;
+
+        } catch (JsonProcessingException ex) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No fue posible leer la información del documento.");
+        }
+    }
+
+    private GenerarNormaPdfDTO.DocenteVinculadoDTO construirDocentePdf(JsonNode datos) {
+        if (!datos.isObject()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No se encontró información académica válida para un docente.");
+        }
+
+        List<GenerarNormaPdfDTO.CentroCostoVinculacionDTO> centros = new ArrayList<>();
+
+        JsonNode centrosNode = datos.path("centrosCosto");
+
+        if (centrosNode.isArray()) {
+            for (JsonNode centro : centrosNode) {
+                centros.add(
+                    new GenerarNormaPdfDTO.CentroCostoVinculacionDTO(
+                        texto(centro, "codigo"),
+                        decimal(centro.path("horas"))
+                    )
+                );
+            }
+        }
+
+        return new GenerarNormaPdfDTO.DocenteVinculadoDTO(
+            texto(datos, "documento"),
+            texto(datos, "nombreCompleto"),
+            texto(datos, "facultad"),
+            texto(datos, "departamento"),
+            texto(datos, "categoria"),
+            centros,
+            decimal(datos.path("totalHorasCentrosCosto"))
+        );
+    }
+
+    private List<GenerarNormaPdfDTO.FirmanteResolucionDTO> construirFirmantesPdf(JsonNode firmas) {
+        if (!firmas.isArray()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No se encontró una lista válida de firmantes para la resolución.");
+        }
+
+        List<GenerarNormaPdfDTO.FirmanteResolucionDTO> resultado = new ArrayList<>();
+
+        for (JsonNode firma : firmas) {
+            resultado.add(
+                new GenerarNormaPdfDTO.FirmanteResolucionDTO(
+                    texto(firma, "rol"),
+                    texto(firma, "nombre"),
+                    texto(firma, "funcion"),
+                    texto(firma, "ruta")
+                )
+            );
+        }
+
+        if (resultado.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La resolución debe tener al menos un firmante.");
+        }
+
+        return resultado;
+    }
+
+
+
     private AuthUserDetails requireUsuario() {
         try {
             AuthUserDetails usuario = SecurityUtils.requireUser();
@@ -1200,5 +1356,38 @@ public class ResolucionServiceImpl implements ResolucionService {
 
     private String formatRegistradoPor(Long valor, int longitud) {
         return valor != null ? String.valueOf(valor) : null;
+    }
+
+    private String texto(JsonNode nodo, String propiedad) {
+        JsonNode valor = nodo.path(propiedad);
+
+        return valor.isMissingNode() || valor.isNull()
+            ? null
+            : valor.asText();
+    }
+
+    private LocalDate fecha(JsonNode nodo, String propiedad) {
+        String valor = texto(nodo, propiedad);
+
+        return StringUtils.hasText(valor)
+            ? LocalDate.parse(valor)
+            : null;
+    }
+
+    private BigDecimal decimal(JsonNode nodo) {
+        if (nodo == null || nodo.isNull() || nodo.isMissingNode()) {
+            return BigDecimal.ZERO;
+        }
+
+        try {
+            return nodo.isNumber()
+                ? nodo.decimalValue()
+                : new BigDecimal(nodo.asText());
+        } catch (NumberFormatException ex) {
+            throw new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "Se encontró un valor numérico inválido en los datos de la resolución."
+            );
+        }
     }
 }
