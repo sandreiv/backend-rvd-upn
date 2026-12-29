@@ -2148,6 +2148,36 @@ public class CargaServiceImpl implements CargaService {
                         .orElseThrow(() -> new ApiException(
                                 HttpStatus.BAD_REQUEST,
                                 "El tipo de documento no existe o está inactivo"));
+            
+            // Validar si todos los documentos de la categoría
+            // ya fueron aprobados por Talento Humano.
+
+            List<CargaDocumentoEntity> documentosCategoria =
+                    cargaDocumentoRepository
+                            .findAllByIdCargaDocenteOrderByIdAsc(idCargaDocente)
+                            .stream()
+                            .filter(doc -> Objects.equals(
+                                    doc.getIdTipoDocumentoContratacion(),
+                                    idTipoDocumentoContratacion))
+                            .filter(doc ->
+                                    doc.getAdjunto() != null
+                                    && !doc.getAdjunto().isBlank())
+                            .toList();
+
+            boolean categoriaAprobada =
+                    !documentosCategoria.isEmpty()
+                    && documentosCategoria.stream()
+                            .allMatch(doc ->
+                                    esDocumentoAprobado(doc.getEstado()));
+
+            if (categoriaAprobada) {
+
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "Todos los archivos de este tipo documental "
+                        + "ya fueron aprobados por Talento Humano. "
+                        + "No es posible agregar archivos adicionales.");
+            }                    
 
         List<Path> archivosCreados = new ArrayList<>();
 
