@@ -16,7 +16,9 @@ public interface DecanoService {
 
     TipoVinculacionListadoDTO findLinkageTypesByCall(Long idConvocatoria);
 
-    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria);
+    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(
+            Long idConvocatoria,
+            Long idCoordinacion);
 
     TotalCargaDTO getCoordinationLoadTotal(Long idCoordinacion, Long idConvocatoria);
 

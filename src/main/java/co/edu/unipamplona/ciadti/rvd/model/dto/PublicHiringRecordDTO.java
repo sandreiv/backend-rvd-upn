@@ -4,38 +4,25 @@ import java.util.Date;
 
 public record PublicHiringRecordDTO(
 
-    Long idCarga,
+        Long idCargaDocente,
+        Long idConvocatoria,
+        Long idTipoVinculacionConvocatoria,
+        Long idTipoVinculacion,
+        Long idCoordinacion,
+        Long idUnidadRegional,
+        Long idEstado,
 
-    Long idCargaDocente,
+        String convocatoria,
+        String unidadRegional,
+        String coordinacion,
+        String tipoVinculacion,
 
-    Long idConvocatoriaPreasignacion,
+        Date fechaInicio,
+        Date fechaFin,
+        String estadoCategorizacion,
+        String nombreEstado,
+        String ultimoComentario,
 
-    Long idConvocatoriaContratacion,
-
-    Long idCoordinacion,
-
-    Long idUnidadRegional,
-
-    Long idNivelEducativo,
-
-    Long idModalidadContratacion,
-
-    String convocatoria,
-
-    String nivelEducativo,
-
-    String unidadRegional,
-
-    String coordinacion,
-
-    String modalidadContratacion,
-
-    Date fechaInicio,
-
-    Date fechaFin,
-
-    String estadoCategorizacion,
-
-    String estadoPlanTrabajo
+        boolean puedeGestionar
 
 ) {}

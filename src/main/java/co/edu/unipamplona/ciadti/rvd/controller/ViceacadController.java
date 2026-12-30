@@ -2,7 +2,7 @@
  * Aplicación: rvd
  * Archivo: ViceacadController.java
  * Paquete: co.edu.unipamplona.ciadti.rvd.controller
- * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
+ * Autor: Leonel Perez
  * Fecha de creación: 22/12/2026
  */
 package co.edu.unipamplona.ciadti.rvd.controller;
@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaMasivoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
@@ -82,11 +83,14 @@ public class ViceacadController {
 
     @Operation(
         summary = "Lista los tipos de vinculación con docentes del perfil Viceacadémica",
-        description = "Incluye los tipos de vinculación y docentes cuyos estados están asociados al perfil VICEACADEMICA en PERFILESTADO."
+        description = "Incluye los tipos de vinculación y docentes cuyos estados están asociados al perfil VICEACADEMICA en PERFILESTADO, filtrados por coordinación cuando se indica."
     )
     @GetMapping("/list-linkage-types-with-professors")
-    public ResponseEntity<TipoVinculacionConDocentesListadoDTO> listLinkageTypesWithProfessors(@RequestParam Long idConvocatoria) {
-        return ResponseEntity.ok(viceacadService.findLinkageTypesWithProfessorsByCall(idConvocatoria));
+    public ResponseEntity<TipoVinculacionConDocentesListadoDTO> listLinkageTypesWithProfessors(
+            @RequestParam Long idConvocatoria,
+            @RequestParam(required = false) Long idCoordinacion) {
+        return ResponseEntity.ok(
+                viceacadService.findLinkageTypesWithProfessorsByCall(idConvocatoria, idCoordinacion));
     }
 
     @Operation(
@@ -132,6 +136,16 @@ public class ViceacadController {
     @PostMapping("/change-professor-load-state")
     public ResponseEntity<Void> changeProfessorLoadState(@RequestBody CambioEstadoCargaFormularioDTO dto) {
         viceacadService.changeProfessorLoadState(dto);
+        return ResponseEntity.ok().build();
+    }
+
+    @Operation(
+        summary = "Cambia el estado de múltiples cargas docentes de forma atómica como Viceacadémica",
+        description = "Valida el perfil VICEACADEMICA y aplica la transición configurada en ESTADOSIGUIENTE/PERMISOS a todas las cargas seleccionadas dentro de una misma transacción."
+    )
+    @PostMapping("/change-professor-load-state-bulk")
+    public ResponseEntity<Void> changeProfessorLoadStateBulk(@RequestBody CambioEstadoCargaMasivoFormularioDTO dto) {
+        viceacadService.changeProfessorLoadStateBulk(dto);
         return ResponseEntity.ok().build();
     }
 }

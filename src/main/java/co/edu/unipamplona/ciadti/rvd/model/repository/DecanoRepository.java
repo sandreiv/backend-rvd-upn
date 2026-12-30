@@ -108,12 +108,14 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                     FROM RVDIES.CARGADOCENTE CADO
                     WHERE CADO.TIVC_ID = TIVC.TIVC_ID
                         AND CADO.ESTA_ID IN (:idsEstados)
+                        AND CADO.COOR_ID = NVL(:idCoordinacion, CADO.COOR_ID)
                 )
             ORDER BY TIVI.TIVI_ID
             """, nativeQuery = true)
     List<TipoVinculacionListaProjection> findLinkageTypesWithProfessorsByCallAndEstados(
             @Param("idConvocatoria") Long idConvocatoria,
-            @Param("idsEstados") List<Long> idsEstados);
+            @Param("idsEstados") List<Long> idsEstados,
+            @Param("idCoordinacion") Long idCoordinacion);
 
     @Query(value = """
             SELECT
@@ -162,15 +164,8 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 ON PEGE.PEGE_ID = CADO.PEGE_ID
             LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                 ON PENG.PEGE_ID = PEGE.PEGE_ID
-            LEFT JOIN RVDIES.ESTADOCARGA ESCA
-                ON ESCA.CADO_ID = CADO.CADO_ID
-               AND ESCA.ESCA_ID = (
-                    SELECT MAX(ULTIMO.ESCA_ID)
-                    FROM RVDIES.ESTADOCARGA ULTIMO
-                    WHERE ULTIMO.CADO_ID = CADO.CADO_ID
-               )
             LEFT JOIN RVDIES.ESTADOS ESTA
-                ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                ON ESTA.ESTA_ID = CADO.ESTA_ID
             LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
                 ON CACA.CACA_ID = CADO.CACA_ID
             LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
@@ -246,21 +241,15 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
                 ON PEGE.PEGE_ID = CADO.PEGE_ID
             LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                 ON PENG.PEGE_ID = PEGE.PEGE_ID
-            LEFT JOIN RVDIES.ESTADOCARGA ESCA
-                ON ESCA.CADO_ID = CADO.CADO_ID
-               AND ESCA.ESCA_ID = (
-                    SELECT MAX(ULTIMO.ESCA_ID)
-                    FROM RVDIES.ESTADOCARGA ULTIMO
-                    WHERE ULTIMO.CADO_ID = CADO.CADO_ID
-               )
             LEFT JOIN RVDIES.ESTADOS ESTA
-                ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                ON ESTA.ESTA_ID = CADO.ESTA_ID
             LEFT JOIN TALENTOV3.CATEGORIACATEDRATICO CACA
                 ON CACA.CACA_ID = CADO.CACA_ID
             LEFT JOIN ACADEMICO.CATEGORIAESCALAFON CAES
                 ON CAES.CAES_ID = CADO.CAES_ID
             WHERE TIVC.CONV_ID = :idConvocatoria
                 AND CADO.ESTA_ID IN (:idsEstados)
+                AND CADO.COOR_ID = NVL(:idCoordinacion, CADO.COOR_ID)
             ORDER BY
                 CADO.TIVC_ID,
                 CASE
@@ -280,7 +269,8 @@ public interface DecanoRepository extends JpaRepository<CoordinacionesEntity, Lo
             """, nativeQuery = true)
     List<DocenteCargaProjection> findProfessorsByConvocatoriaAndEstados(
             @Param("idConvocatoria") Long idConvocatoria,
-            @Param("idsEstados") List<Long> idsEstados);
+            @Param("idsEstados") List<Long> idsEstados,
+            @Param("idCoordinacion") Long idCoordinacion);
 
     @Query(value = """
             SELECT

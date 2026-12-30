@@ -25,7 +25,6 @@ import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.DocenteCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.mapper.TipoVinculacionMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadDirectaDetalleDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadHorasResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
@@ -45,6 +44,7 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoCargaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEstadoEntity;
+import co.edu.unipamplona.ciadti.rvd.model.enums.CodigoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.ConvocatoriaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CoordinacionRepository;
@@ -67,7 +67,7 @@ public class DecanoServiceImpl implements DecanoService {
     private static final int ESCALA_PORCENTAJE = 2;
     private static final BigDecimal CIEN = new BigDecimal("100");
     private static final String CENTRO_SIN_NOMBRE = "Sin nombre";
-    private static final String PERFIL_DECANO = "DECANO";
+    private static final String PERFIL_DECANO = CodigoPerfilEnum.DECANO.getCodigo();
 
     private final ConvocatoriaRepository convocatoriaRepository;
     private final DecanoRepository decanoRepository;
@@ -76,7 +76,7 @@ public class DecanoServiceImpl implements DecanoService {
     private final TipoVinculacionConvocatoriaRepository tipoVinculacionConvocatoriaRepository;
     private final CoordinacionRepository coordinacionRepository;
     private final CargaDocenteRepository cargaDocenteRepository;
-    private final TotalCargaMapper totalCargaMapper;
+    private final HorasActividadArbolBuilder horasActividadArbolBuilder;
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
     private final PerfilRepository perfilRepository;
     private final PerfilEstadoRepository perfilEstadoRepository;
@@ -119,12 +119,27 @@ public class DecanoServiceImpl implements DecanoService {
 
     @Override
     @Transactional(readOnly = true)
-    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria) {
+    public TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(
+            Long idConvocatoria,
+            Long idCoordinacion) {
         if (idConvocatoria == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La convocatoria es obligatoria");
         }
         if (!convocatoriaRepository.existsById(idConvocatoria)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no existe");
+        }
+        if (idCoordinacion != null) {
+            if (!coordinacionRepository.existsById(idCoordinacion)) {
+                throw new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe la coordinación con id " + idCoordinacion);
+            }
+            Long idPersona = requireIdPersona();
+            if (decanoRepository.findChildCoordinationIdForDean(idPersona, idCoordinacion) == null) {
+                throw new ApiException(
+                        HttpStatus.FORBIDDEN,
+                        "La coordinación no pertenece al decano autenticado.");
+            }
         }
 
         List<Long> idsEstados = idsEstadosActivosDelPerfil(PERFIL_DECANO);
@@ -133,7 +148,12 @@ public class DecanoServiceImpl implements DecanoService {
         }
 
         List<DocenteCargaDTO> docentes = docenteCargaMapper.toDtoList(
-                decanoRepository.findProfessorsByConvocatoriaAndEstados(idConvocatoria, idsEstados));
+                decanoRepository.findProfessorsByConvocatoriaAndEstados(
+                        idConvocatoria, idsEstados, idCoordinacion));
+        if (docentes.isEmpty()) {
+            return new TipoVinculacionConDocentesListadoDTO(List.of());
+        }
+
         Map<Long, List<DocenteCargaDTO>> docentesPorTipo = docentes.stream()
                 .filter(docente -> docente.idTipoVinculacionConvocatoria() != null)
                 .collect(Collectors.groupingBy(
@@ -142,7 +162,8 @@ public class DecanoServiceImpl implements DecanoService {
                         Collectors.toList()));
 
         return tipoVinculacionMapper.toConDocentesListadoDto(
-                decanoRepository.findLinkageTypesWithProfessorsByCallAndEstados(idConvocatoria, idsEstados),
+                decanoRepository.findLinkageTypesWithProfessorsByCallAndEstados(
+                        idConvocatoria, idsEstados, idCoordinacion),
                 docentesPorTipo);
     }
 
@@ -171,8 +192,8 @@ public class DecanoServiceImpl implements DecanoService {
 
         TotalCargaProjection totales = cargaDocenteRepository.findTotalsByCoordinacionAndConvocatoria(
                 idCoordinacion, idConvocatoria);
-        List<TotalHorasCargaDTO> horasPorTipo = totalCargaMapper.toArbol(
-                detalleCargaDocenteRepository.findTotalHorasByCoordinacionAndConvocatoria(
+        List<TotalHorasCargaDTO> horasPorTipo = horasActividadArbolBuilder.construirArbolHoras(
+                detalleCargaDocenteRepository.findHorasPorTipoActividadByCoordinacionAndConvocatoria(
                         idCoordinacion, idConvocatoria));
         BigDecimal sumaHoras = horasPorTipo.stream()
                 .map(item -> item.horas() != null ? item.horas() : BigDecimal.ZERO)
@@ -432,11 +453,11 @@ public class DecanoServiceImpl implements DecanoService {
         return LocalDateTime.ofInstant(fecha.toInstant(), ZoneId.systemDefault());
     }
 
-    private List<Long> idsEstadosActivosDelPerfil(String nombrePerfil) {
-        PerfilEntity perfil = perfilRepository.findByNombreIgnoreCase(nombrePerfil)
+    private List<Long> idsEstadosActivosDelPerfil(String codigoPerfil) {
+        PerfilEntity perfil = perfilRepository.findByCodigoIgnoreCase(codigoPerfil)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
-                        "No existe el perfil con nombre " + nombrePerfil));
+                        "No existe el perfil con código " + codigoPerfil + "."));
 
         return perfilEstadoRepository.findAllByIdPerfil(perfil.getId()).stream()
                 .filter(this::isPerfilEstadoActivo)

@@ -108,8 +108,10 @@ public class DecanoController {
     )
     @GetMapping("/list-linkage-types-with-professors")
     public ResponseEntity<TipoVinculacionConDocentesListadoDTO> listLinkageTypesWithProfessors(
-            @RequestParam Long idConvocatoria) {
-        return ResponseEntity.ok(decanoService.findLinkageTypesWithProfessorsByCall(idConvocatoria));
+            @RequestParam Long idConvocatoria,
+            @RequestParam(required = false) Long idCoordinacion) {
+        return ResponseEntity.ok(
+                decanoService.findLinkageTypesWithProfessorsByCall(idConvocatoria, idCoordinacion));
     }
 
     @Operation(
@@ -198,7 +200,7 @@ public class DecanoController {
         description = """
             Recibe idCargaDocente, el idEstado actual del listado de docentes y el
             idEstadoDestino elegido entre las salidas de GET /configuration/dean/next-states.
-            El idEstado enviado debe coincidir con el ESTA_IDNUEVO del último
+            El idEstado enviado debe coincidir con el ESTA_ID actual de RVDIES.CARGADOCENTE.
             RVDIES.ESTADOCARGA de esa carga.
             La carga debe pertenecer a una coordinación hija del decano autenticado.
             La pareja origen-destino debe existir en RVDIES.ESTADOSIGUIENTE.

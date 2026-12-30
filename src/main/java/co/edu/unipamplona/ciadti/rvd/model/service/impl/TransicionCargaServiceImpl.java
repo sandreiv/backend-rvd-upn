@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import co.edu.unipamplona.ciadti.rvd.config.security.SecurityUtils;
+import co.edu.unipamplona.ciadti.rvd.config.security.docente.DocenteSecurity;
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -31,6 +32,7 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoCargaEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoSiguienteEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
+import co.edu.unipamplona.ciadti.rvd.model.enums.ProcesoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoCargaRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoSiguienteRepository;
@@ -53,6 +55,7 @@ import lombok.extern.slf4j.Slf4j;
 public class TransicionCargaServiceImpl implements TransicionCargaService {
 
     private static final String ESTADO_PERFIL_ACTIVO = "1";
+    private static final String INDICADOR_ES_PROCESO = "1";
     private static final String ORDEN_ESTADO_REGISTRADO = "1";
 
     private final CargaDocenteRepository cargaDocenteRepository;
@@ -66,11 +69,11 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<EstadoDTO> listNextStates(Long idEstado, String nombrePerfil) {
+    public List<EstadoDTO> listNextStates(Long idEstado, String codigoPerfil) {
         if (idEstado == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El estado actual es obligatorio.");
         }
-        if (!StringUtils.hasText(nombrePerfil)) {
+        if (!StringUtils.hasText(codigoPerfil)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El perfil es obligatorio.");
         }
         if (!estadosRepository.existsById(idEstado)) {
@@ -78,7 +81,7 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
         }
         Long idPersona = requireIdPersona();
         return permisoRepository
-                .findDestinosPermitidos(idEstado, nombrePerfil.trim(), idPersona, ESTADO_PERFIL_ACTIVO)
+                .findDestinosPermitidos(idEstado, codigoPerfil.trim(), idPersona, ESTADO_PERFIL_ACTIVO)
                 .stream()
                 .sorted(Comparator.comparingInt(TransicionCargaServiceImpl::ordenEstado))
                 .map(estado -> new EstadoDTO(
@@ -94,8 +97,34 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
     @Transactional
     public void changeLoadState(
             CambioEstadoCargaFormularioDTO dto,
-            String nombrePerfil,
+            String codigoPerfil,
             AlcanceTransicionCarga alcance) {
+
+        changeLoadStateInternal(
+                dto,
+                codigoPerfil,
+                alcance,
+                false);
+    }
+
+    @Override
+    @Transactional
+    public void changePublicLoadState(
+            CambioEstadoCargaFormularioDTO dto,
+            AlcanceTransicionCarga alcance) {
+
+        changeLoadStateInternal(
+                dto,
+                ProcesoPerfilEnum.CARGUE_DOCUMENTOS_ACEPTACION_PT.getCodigo(),
+                alcance,
+                true);
+    }
+
+    private void changeLoadStateInternal(
+            CambioEstadoCargaFormularioDTO dto,
+            String codigoPerfil,
+            AlcanceTransicionCarga alcance,
+            boolean docentePublico) {
         if (dto == null || dto.idCargaDocente() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
         }
@@ -105,33 +134,39 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
         if (dto.idEstadoDestino() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El estado destino es obligatorio.");
         }
-        if (!StringUtils.hasText(nombrePerfil)) {
+        if (!StringUtils.hasText(codigoPerfil)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El perfil es obligatorio.");
         }
 
-        Long idPersona = requireIdPersona();
-        String perfil = nombrePerfil.trim();
+        Long idPersona = docentePublico
+                ? DocenteSecurity.requireIdPersonaGeneral()
+                : requireIdPersona();
+
+        String perfil = codigoPerfil.trim();
 
         CargaDocenteEntity carga = cargaDocenteRepository.findByIdForUpdate(dto.idCargaDocente())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
 
-        EstadoCargaEntity ultimo = estadoCargaRepository
-                .findFirstByIdCargaDocenteOrderByIdDesc(carga.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "La carga no tiene un estado registrado."));
+        if (docentePublico
+                && !idPersona.equals(carga.getIdPersonaGeneral())) {
 
-        Long idEstadoActual = ultimo.getIdEstadoNuevo();
-        if (idEstadoActual == null) {
-            throw new ApiException(HttpStatus.CONFLICT, "La carga no tiene un estado actual.");
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe la contratación seleccionada.");
         }
+
+        Long idEstadoActual = carga.getIdEstado();
+
+        if (idEstadoActual == null) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "La carga no tiene un estado actual.");
+        }
+
         if (!idEstadoActual.equals(dto.idEstado())) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
                     "El estado enviado no coincide con el estado actual de la carga.");
-        }
-        if (carga.getIdEstado() != null && !carga.getIdEstado().equals(idEstadoActual)) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "El estado de la carga no coincide con su último historial.");
         }
 
         EstadosEntity estadoActual = estadosRepository.findById(idEstadoActual)
@@ -156,23 +191,56 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
                         HttpStatus.CONFLICT,
                         "El estado actual no permite pasar al estado indicado."));
 
-        PerfilEntity perfilTransicion = perfilRepository.findByNombreIgnoreCase(perfil)
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.NOT_FOUND,
-                        "No existe el perfil " + etiquetaPerfil(perfil) + "."));
-        Set<Long> perfilesPersona;
+        PerfilEntity perfilTransicion = docentePublico
+                ? perfilRepository.findByProcesoAndEsProceso(perfil, INDICADOR_ES_PROCESO)
+                        .orElseThrow(() -> {
+                            log.warn(
+                                    "changeLoadState ===> No existe un perfil de proceso configurado para {}.",
+                                    perfil);
+                            return new ApiException(
+                                    HttpStatus.CONFLICT,
+                                    "El proceso de contratación docente no se encuentra habilitado en este momento.");
+                        })
+                : perfilRepository.findByCodigoIgnoreCase(perfil)
+                        .orElseThrow(() -> new ApiException(
+                                HttpStatus.NOT_FOUND,
+                                "No existe el perfil con código " + perfil + "."));
+        boolean perfilAsignado;
+
         try {
-            perfilesPersona = usuarioContextoService.idsPerfilesActuales();
+
+            if (docentePublico) {
+                perfilAsignado = true;
+            } else {
+
+                Set<Long> perfilesPersona =
+                        usuarioContextoService.idsPerfilesActuales();
+
+                perfilAsignado =
+                        perfilesPersona.contains(
+                                perfilTransicion.getId());
+            }
+
         } catch (IllegalStateException ex) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, ex.getMessage());
+
+            throw new ApiException(
+                    HttpStatus.UNAUTHORIZED,
+                    ex.getMessage());
         }
-        if (!perfilesPersona.contains(perfilTransicion.getId())
+
+        if (!perfilAsignado
                 || salida.getId() == null
                 || !permisoRepository.existsByIdPerfilAndIdEstadoSiguiente(
-                        perfilTransicion.getId(), salida.getId())) {
+                        perfilTransicion.getId(),
+                        salida.getId())) {
+
+            String nombreEtiqueta = StringUtils.hasText(perfilTransicion.getNombre())
+                    ? perfilTransicion.getNombre()
+                    : etiquetaPerfil(perfil);
             throw new ApiException(
                     HttpStatus.FORBIDDEN,
-                    "El perfil " + etiquetaPerfil(perfil) + " no permite pasar al estado indicado.");
+                    "El perfil " + nombreEtiqueta
+                            + " no permite pasar al estado indicado.");
         }
 
         // Cátedra se liquida aquí, antes de escribir el estado. Salir de Registrado congela
@@ -191,12 +259,20 @@ public class TransicionCargaServiceImpl implements TransicionCargaService {
         // Opcional. Vacío queda nulo y no aparece en el resumen del decano.
         historial.setComentario(comentario(dto.comentario()));
         historial.setFecha(ahora);
-        historial.setRegistradoPor(RegistradoPorUtils.value(Accion.INSERT));
+        historial.setRegistradoPor(
+                docentePublico
+                        ? RegistradoPorUtils.valueDocente(Accion.INSERT)
+                        : RegistradoPorUtils.value(Accion.INSERT)
+        );
         historial.setFechaCambio(ahora);
         estadoCargaRepository.save(historial);
 
         carga.setIdEstado(dto.idEstadoDestino());
-        carga.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
+        carga.setRegistradoPor(
+                docentePublico
+                        ? RegistradoPorUtils.valueDocente(Accion.UPDATE)
+                        : RegistradoPorUtils.value(Accion.UPDATE)
+        );
         carga.setFechaCambio(ahora);
         cargaDocenteRepository.save(carga);
         log.info(

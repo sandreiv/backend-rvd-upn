@@ -47,138 +47,45 @@
  */
 package co.edu.unipamplona.ciadti.rvd.model.service.impl;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
-
+import co.edu.unipamplona.ciadti.rvd.config.security.SecurityUtils;
+import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
+import co.edu.unipamplona.ciadti.rvd.mapper.*;
+import co.edu.unipamplona.ciadti.rvd.model.dto.*;
+import co.edu.unipamplona.ciadti.rvd.model.entity.*;
+import co.edu.unipamplona.ciadti.rvd.model.enums.CodigoPerfilEnum;
+import co.edu.unipamplona.ciadti.rvd.model.enums.EstadoDocumentoEnum;
+import co.edu.unipamplona.ciadti.rvd.model.enums.ProcesoPerfilEnum;
+import co.edu.unipamplona.ciadti.rvd.model.repository.*;
+import co.edu.unipamplona.ciadti.rvd.model.repository.projection.*;
+import co.edu.unipamplona.ciadti.rvd.model.service.CargaService;
+import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
+import co.edu.unipamplona.ciadti.rvd.util.*;
+import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import co.edu.unipamplona.ciadti.rvd.config.security.AuthUserDetails;
-import co.edu.unipamplona.ciadti.rvd.config.security.SecurityUtils;
-import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
-import co.edu.unipamplona.ciadti.rvd.mapper.BusquedaDocenteMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.DocenteCargaMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.GrupoCargaMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.HorarioClaseMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.MateriaComponenteBancoMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.MateriaPensumMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.MateriaProgramaCargaMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.PersonaProyectoMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.PensumListadoMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.ProgramaListadoMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.RestriccionActividadListadoMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.CentroCostoMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionCentrosCostoMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.CoordinacionMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.DetalleCargaDocenteMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.TipoActividadListadoMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.TipoVinculacionMapper;
-import co.edu.unipamplona.ciadti.rvd.mapper.TotalCargaMapper;
-import co.edu.unipamplona.ciadti.rvd.model.dto.BusquedaDocenteDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.CargaDocenteFormularioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleCargaDocenteFormularioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.DetalleMateriaFormularioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.DistribucionActividadFormularioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.RestriccionActividadListadoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.TipoActividadListadoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionCentrosCostoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.GrupoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.HorarioClaseDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaComponenteBancoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.MateriaProgramaCargaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.PersonaProyectoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.PensumDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.PensumListadoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.ProgramaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionConDocentesListadoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.TipoVinculacionListadoDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.TotalCargaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.TotalHorasCargaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.ValidacionHorarioDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosCargaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.ValorPuntosPrecargaDTO;
-import co.edu.unipamplona.ciadti.rvd.model.entity.CargaDocenteEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.ConvocatoriaEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.CoordinacionesEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.DetalleCargaDocenteEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.EscalafonEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.EstadoCargaEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosCategoriaEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.PuntosVigenciaEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.TipoActividadesEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionConvocatoriaEntity;
-import co.edu.unipamplona.ciadti.rvd.model.entity.TipoVinculacionEntity;
-import co.edu.unipamplona.ciadti.rvd.model.repository.BancoMateriasRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.CategoriaCatedraticoRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.CategoriaEscalafonRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.CentroCostoRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.DetalleCargaDocenteRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.ClaseSemanalRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.CoordinacionRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.EscalafonRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.EstadoCargaRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.EstadosRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.GrupoRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaComponenteBancoRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.MateriaRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.PensumRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaProyectoRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.PeriodoUniversidadRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaCoordinacionRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.PersonaGeneralRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.ProgramaRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.PuntosCategoriaRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.PuntosVigenciaRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.RestriccionActividadesRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.TipoActividadesRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionConvocatoriaRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.TipoVinculacionRepository;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CargaActivaConvocatoriaProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.CoordinacionPersonaProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaDocenteCargaProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DetalleCargaHorarioResumenProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PensumListadoProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.PersonaProyectoCargaProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TitularGrupoProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TipoActividadArbolProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.TotalCargaProjection;
-import co.edu.unipamplona.ciadti.rvd.model.repository.projection.DocentePreasignacionProjection;
-import co.edu.unipamplona.ciadti.rvd.model.service.CargaService;
-import co.edu.unipamplona.ciadti.rvd.model.service.TransicionCargaService;
-import co.edu.unipamplona.ciadti.rvd.util.BigDecimalUtils;
-import co.edu.unipamplona.ciadti.rvd.util.FechasConvocatoriaCalculator;
-import co.edu.unipamplona.ciadti.rvd.util.NormalizarParametros;
-import co.edu.unipamplona.ciadti.rvd.util.ParseUtils;
-import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils;
-import co.edu.unipamplona.ciadti.rvd.util.RegistradoPorUtils.Accion;
-import co.edu.unipamplona.ciadti.rvd.model.repository.ConvocatoriaRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -186,12 +93,28 @@ import lombok.extern.slf4j.Slf4j;
 public class CargaServiceImpl implements CargaService {
 
     private static final String ORDEN_ESTADO_INICIAL = "1";
-    private static final String PERFIL_FUNCIONALIDAD_CARGA = "DIRECTOR";
+    private static final String PERFIL_FUNCIONALIDAD_CARGA = CodigoPerfilEnum.DIRECTOR.getCodigo();
+    private static final String INDICADOR_ES_PROCESO = "1";
+    private static final String ESTADO_PERFIL_PUBLICO_ACTIVO = "1";
     private static final String INDICADOR_ONCE_MESES = "1";
     private static final String TIPO_DOCENTE = "tipoDocente";
     private static final String TITULAR = "TITULAR";
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String CDOC_RELATIVE_ROOT = "archivos/cdoc";
+    private static final int MAX_ARCHIVOS_VIGENTES_POR_TIPO = 1;
+    private static final int HEADER_BYTES_VALIDACION = 8;
+    private static final ZoneId ZONA_HORARIA_COLOMBIA = ZoneId.of("America/Bogota");
 
+    @Value("${file.cdoc.path}")
+    private String cdocStoragePath;
+
+    @Value("${file.cdoc.max-size-bytes}")
+    private long cdocMaxSizeBytes;
+
+    private final VerificacionCargaHelper verificacionCargaHelper;
+    private final TipoDocumentoContratacionRepository tipoDocumentoContratacionRepository;
+    private final CargaDocumentoRepository cargaDocumentoRepository;
+    private final DocumentosContratacionHelper documentosContratacionHelper;
 
     private final CoordinacionRepository coordinacionRepository;
     private final ConvocatoriaRepository convocatoriaRepository;
@@ -209,6 +132,10 @@ public class CargaServiceImpl implements CargaService {
     private final DetalleCargaDocenteRepository detalleCargaDocenteRepository;
     private final EstadoCargaRepository estadoCargaRepository;
     private final EstadosRepository estadosRepository;
+    private final PerfilRepository perfilRepository;
+    private final PerfilEstadoRepository perfilEstadoRepository;
+    private final PermisoRepository permisoRepository;
+    private final PublicHiringRecordMapper publicHiringRecordMapper;
     private final TransicionCargaService transicionCargaService;
     private final CategoriaCatedraticoRepository categoriaCatedraticoRepository;
     private final CategoriaEscalafonRepository categoriaEscalafonRepository;
@@ -239,7 +166,7 @@ public class CargaServiceImpl implements CargaService {
     private final CentroCostoRepository centroCostoRepository;
     private final CoordinacionCentrosCostoMapper coordinacionCentrosCostoMapper;
     private final CentroCostoMapper centroCostoMapper;
-    private final TotalCargaMapper totalCargaMapper;
+    private final HorasActividadArbolBuilder horasActividadArbolBuilder;
 
     @Override
     @Transactional(readOnly = true)
@@ -257,7 +184,7 @@ public class CargaServiceImpl implements CargaService {
                 && !convocatoriaRepository.existsByIdAndIdPeriodoUniversidad(idConvocatoria, idPeriodoUniversidad)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no pertenece al periodo indicado");
         }
-    
+
         return coordinacionMapper.toDtoList(
                 coordinacionRepository.findByConvocatoriaWithCarga(
                         idPeriodoUniversidad, idConvocatoria, idPersona));
@@ -272,7 +199,7 @@ public class CargaServiceImpl implements CargaService {
         if (!convocatoriaRepository.existsById(idConvocatoria)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "La convocatoria no existe");
         }
-        
+
         return tipoVinculacionMapper.toListadoDto(
                 tipoVinculacionConvocatoriaRepository.findByIdConvocatoria(idConvocatoria));
     }
@@ -398,7 +325,7 @@ public class CargaServiceImpl implements CargaService {
                 restriccionActividadesRepository.findByIdTipoVinculacion(idTipoVinculacion));
     }
 
-    
+
     @Override
     @Transactional(readOnly = true)
     public ValorPuntosCargaDTO getValuePointsPreload(
@@ -700,10 +627,10 @@ public class CargaServiceImpl implements CargaService {
                                     + " en la convocatoria destino."));
             if (origen.getIdPersonaGeneral() != null
                     && cargaDocenteRepository
-                            .existsByIdPersonaGeneralAndIdTipoVinculacionConvocatoriaAndIdCoordinacion(
-                                    origen.getIdPersonaGeneral(),
-                                    vinculacionDestino.getId(),
-                                    idCoordinacion)) {
+                    .existsByIdPersonaGeneralAndIdTipoVinculacionConvocatoriaAndIdCoordinacion(
+                            origen.getIdPersonaGeneral(),
+                            vinculacionDestino.getId(),
+                            idCoordinacion)) {
                 continue;
             }
 
@@ -765,7 +692,7 @@ public class CargaServiceImpl implements CargaService {
         }
 
         CargaDocenteEntity cargaDocente = cargaDocenteRepository.findById(dto.idCargaDocente())
-            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe la carga docente."));
 
         validarHorasMinimas(cargaDocente);
 
@@ -778,10 +705,10 @@ public class CargaServiceImpl implements CargaService {
         }
 
         TipoVinculacionConvocatoriaEntity vinculacion = tipoVinculacionConvocatoriaRepository.findById(cargaDocente.getIdTipoVinculacionConvocatoria())
-            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el tipo de vinculación de la convocatoria."));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el tipo de vinculación de la convocatoria."));
 
         TipoVinculacionEntity tipo = tipoVinculacionRepository.findById(vinculacion.getIdTipoVinculacion())
-            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el tipo de vinculación."));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el tipo de vinculación."));
 
         if (tipo.getMinimo() == null || tipo.getMinimo().isBlank()) {
             return;
@@ -801,16 +728,16 @@ public class CargaServiceImpl implements CargaService {
             BigDecimal horasFaltantes = horasMinimas.subtract(horasAsignadas);
 
             throw new ApiException(
-                HttpStatus.BAD_REQUEST,
-                String.format(
-                    "La carga docente no cumple con las horas mínimas requeridas. "
-                        + "Horas mínimas: %s h, "
-                        + "Horas asignadas: %s h, "
-                        + "Horas faltantes: %s h.",
-                    horasMinimas.stripTrailingZeros().toPlainString(),
-                    horasAsignadas.stripTrailingZeros().toPlainString(),
-                    horasFaltantes.stripTrailingZeros().toPlainString()
-                )
+                    HttpStatus.BAD_REQUEST,
+                    String.format(
+                            "La carga docente no cumple con las horas mínimas requeridas. "
+                                    + "Horas mínimas: %s h, "
+                                    + "Horas asignadas: %s h, "
+                                    + "Horas faltantes: %s h.",
+                            horasMinimas.stripTrailingZeros().toPlainString(),
+                            horasAsignadas.stripTrailingZeros().toPlainString(),
+                            horasFaltantes.stripTrailingZeros().toPlainString()
+                    )
             );
         }
     }
@@ -885,7 +812,7 @@ public class CargaServiceImpl implements CargaService {
         if (!programaRepository.existsById(idPrograma)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe el programa.");
         }
-        
+
         return pensumListadoMapper.toDtoList(pensumRepository.findByIdPrograma(idPrograma));
     }
 
@@ -898,7 +825,7 @@ public class CargaServiceImpl implements CargaService {
         if (!pensumRepository.existsById(idPensum)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe el pensum.");
         }
-        
+
         return materiaPensumMapper.toDtoList(materiaRepository.findByIdPensum(idPensum));
     }
 
@@ -1003,6 +930,7 @@ public class CargaServiceImpl implements CargaService {
         }
 
         Set<Long> idsActividadApoyo = idsActividadesApoyo(dto.detalles());
+        validarDuplicadosApoyo(dto.detalles(), detallesExistentes, idsActividadApoyo);
         Map<Long, Long> cargaTitularPorGrupo = cargaTitularPorGrupo(dto.detalles(), idConvocatoria, idsActividadApoyo);
         for (DetalleCargaDocenteFormularioDTO detalle : dto.detalles()) {
             boolean titular = !idsActividadApoyo.contains(detalle.idTipoActividad())
@@ -1242,8 +1170,8 @@ public class CargaServiceImpl implements CargaService {
 
         TotalCargaProjection totales = cargaDocenteRepository.findTotalsByCoordinacionAndConvocatoria(
                 idCoordinacion, idConvocatoria);
-        List<TotalHorasCargaDTO> horasPorTipo = totalCargaMapper.toArbol(
-                detalleCargaDocenteRepository.findTotalHorasByCoordinacionAndConvocatoria(
+        List<TotalHorasCargaDTO> horasPorTipo = horasActividadArbolBuilder.construirArbolHoras(
+                detalleCargaDocenteRepository.findHorasPorTipoActividadByCoordinacionAndConvocatoria(
                         idCoordinacion, idConvocatoria));
         BigDecimal sumaHoras = horasPorTipo.stream()
                 .map(item -> item.horas() != null ? item.horas() : BigDecimal.ZERO)
@@ -1335,7 +1263,7 @@ public class CargaServiceImpl implements CargaService {
         detalleCargaDocenteRepository.deleteByIdCargaDocente(idCargaDocente);
         estadoCargaRepository.deleteByIdCargaDocente(idCargaDocente);
         cargaDocenteRepository.deleteByIdCargaDocente(idCargaDocente);
-        
+
     }
 
     @Override
@@ -1383,7 +1311,7 @@ public class CargaServiceImpl implements CargaService {
         boolean hasAnyCoordination = personaCoordinacionRepository.existsActiveByPersona(idPersona);
         if (hasAnyCoordination
                 && !personaCoordinacionRepository.existsActiveByCoordinacionAndPersona(
-                        idCoordinacion, idPersona)) {
+                idCoordinacion, idPersona)) {
             throw new ApiException(
                     HttpStatus.FORBIDDEN,
                     "No tiene permisos para consultar la carga de esta coordinación.");
@@ -1430,6 +1358,61 @@ public class CargaServiceImpl implements CargaService {
             }
         }
         return apoyo;
+    }
+
+    private void validarDuplicadosApoyo(
+            List<DetalleCargaDocenteFormularioDTO> nuevosDetalles,
+            List<DetalleCargaHorarioResumenProjection> detallesExistentes,
+            Set<Long> idsActividadApoyo) {
+        if (idsActividadApoyo.isEmpty()) {
+            return;
+        }
+
+        Set<String> clavesExistentes = new LinkedHashSet<>();
+        for (DetalleCargaHorarioResumenProjection existente : detallesExistentes) {
+            if (existente == null
+                    || existente.getComponenteTipoActividad() == null
+                    || !"APOYO".equalsIgnoreCase(existente.getComponenteTipoActividad().trim())) {
+                continue;
+            }
+            String clave = claveDetalleApoyo(
+                    existente.getIdTipoActividad(),
+                    existente.getIdPrograma(),
+                    existente.getCodigoMateria(),
+                    existente.getIdGrupo());
+            if (clave != null) {
+                clavesExistentes.add(clave);
+            }
+        }
+
+        for (DetalleCargaDocenteFormularioDTO nuevo : nuevosDetalles) {
+            if (nuevo == null || !idsActividadApoyo.contains(nuevo.idTipoActividad())) {
+                continue;
+            }
+            String clave = claveDetalleApoyo(
+                    nuevo.idTipoActividad(),
+                    nuevo.idPrograma(),
+                    codigoMateria(nuevo.materia()),
+                    nuevo.idGrupo());
+            if (clave != null && !clavesExistentes.add(clave)) {
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "La materia y grupo seleccionados ya se encuentran registrados en esta actividad.");
+            }
+        }
+    }
+
+    private static String claveDetalleApoyo(
+            Long idTipoActividad,
+            Long idPrograma,
+            String codigoMateria,
+            Long idGrupo) {
+        if (idTipoActividad == null || idPrograma == null || codigoMateria == null || codigoMateria.isBlank()) {
+            return null;
+        }
+        String codigoNormalizado = codigoMateria.trim().toUpperCase();
+        String grupoTexto = idGrupo == null ? "NULL" : String.valueOf(idGrupo);
+        return idTipoActividad + "|" + idPrograma + "|" + codigoNormalizado + "|" + grupoTexto;
     }
 
     private Map<Long, Long> cargaTitularPorGrupo(
@@ -1512,7 +1495,7 @@ public class CargaServiceImpl implements CargaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La coordinación es obligatoria.");
         }
 
-        
+
         if (!tipoActividadesRepository.existsById(detalle.idTipoActividad())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "No existe el tipo de actividad.");
         }
@@ -1596,6 +1579,1101 @@ public class CargaServiceImpl implements CargaService {
             return (ObjectNode) leido;
         } catch (JsonProcessingException ex) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El data del detalle no es un JSON válido.");
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PublicHiringRecordDTO> findPublicHiringRecords(
+            Long idPersonaGeneral
+    ) {
+
+        if (idPersonaGeneral == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El id de la persona es obligatorio."
+            );
+        }
+
+        Optional<PerfilEntity> perfilDocenteOpt = findPublicProcessProfile();
+        if (perfilDocenteOpt.isEmpty()) {
+            return List.of();
+        }
+
+        PerfilEntity perfilDocente = perfilDocenteOpt.get();
+
+        List<Long> idsEstadosVisibles = perfilEstadoRepository
+                .findAllByIdPerfil(perfilDocente.getId())
+                .stream()
+                .filter(relacion ->
+                        ESTADO_PERFIL_PUBLICO_ACTIVO.equals(
+                                relacion.getEstado()
+                        )
+                )
+                .map(PerfilEstadoEntity::getIdEstado)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        if (idsEstadosVisibles.isEmpty()) {
+            return List.of();
+        }
+
+        List<PublicHiringRecordProjection> registros =
+                cargaDocenteRepository.findPublicHiringRecordsByProfessor(
+                        idPersonaGeneral,
+                        idsEstadosVisibles
+                );
+
+        Map<Long, List<EstadoDestinoProjection>> permisosPorEstado =
+                new LinkedHashMap<>();
+
+        return registros.stream()
+                .map(registro -> {
+
+                    List<EstadoDestinoProjection> destinosPermitidos =
+                            permisosPorEstado.computeIfAbsent(
+                                    registro.getIdEstado(),
+                                    idEstado -> permisoRepository
+                                            .findDestinosPermitidosByPerfilId(
+                                                    idEstado,
+                                                    perfilDocente.getId()
+                                            )
+                            );
+
+                    boolean puedeGestionar =
+                            !destinosPermitidos.isEmpty();
+
+                    return publicHiringRecordMapper.toDto(
+                            registro,
+                            puedeGestionar
+                    );
+
+                })
+                .toList();
+    }
+
+    private Optional<PerfilEntity> findPublicProcessProfile() {
+        String codigoProceso = ProcesoPerfilEnum.CARGUE_DOCUMENTOS_ACEPTACION_PT.getCodigo();
+        Optional<PerfilEntity> perfil = perfilRepository
+                .findByProcesoAndEsProceso(codigoProceso, INDICADOR_ES_PROCESO);
+        if (perfil.isEmpty()) {
+            log.warn(
+                    "findPublicProcessProfile ===> No existe un perfil de proceso activo configurado para {}.",
+                    codigoProceso);
+        }
+        return perfil;
+    }
+
+
+    private PublicHiringRecordDTO requirePublicHiringRecord(
+            Long idCargaDocente,
+            Long idPersonaGeneral) {
+
+        if (idCargaDocente == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La contratación seleccionada es obligatoria.");
+        }
+
+        if (idPersonaGeneral == null) {
+            throw new ApiException(
+                    HttpStatus.UNAUTHORIZED,
+                    "No autenticado.");
+        }
+
+        return findPublicHiringRecords(idPersonaGeneral)
+                .stream()
+                .filter(registro -> Objects.equals(
+                        registro.idCargaDocente(),
+                        idCargaDocente))
+                .findFirst()
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No existe la contratación seleccionada."));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EstadoDTO> listPublicNextStates(
+            Long idCargaDocente,
+            Long idPersonaGeneral) {
+
+        PublicHiringRecordDTO contratacion =
+                requirePublicHiringRecord(
+                        idCargaDocente,
+                        idPersonaGeneral);
+
+        Optional<PerfilEntity> perfilDocenteOpt = findPublicProcessProfile();
+        if (perfilDocenteOpt.isEmpty()) {
+            return List.of();
+        }
+
+        PerfilEntity perfilDocente = perfilDocenteOpt.get();
+
+        List<EstadoDestinoProjection> destinosPermitidos =
+                permisoRepository.findDestinosPermitidosByPerfilId(
+                        contratacion.idEstado(),
+                        perfilDocente.getId()
+                );
+
+        if (destinosPermitidos.isEmpty()) {
+            return List.of();
+        }
+
+        String ordenEstadoActual = estadosRepository.findById(contratacion.idEstado())
+                .map(EstadosEntity::getOrden)
+                .orElse(null);
+
+        boolean documentosCompletos = hasMandatorySupportDocuments(
+                idCargaDocente,
+                idPersonaGeneral);
+
+        return destinosPermitidos.stream()
+                .filter(destino -> documentosCompletos
+                        || EstadoOrdenUtils.esRetroceso(ordenEstadoActual, destino.getOrden()))
+                .map(estado -> new EstadoDTO(
+                        estado.getId(),
+                        estado.getNombre(),
+                        estado.getDescripcion(),
+                        estado.getTipo(),
+                        estado.getOrden()
+                ))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void changePublicProfessorLoadState(
+            CambioEstadoCargaFormularioDTO dto,
+            Long idPersonaGeneral) {
+
+        if (dto == null || dto.idCargaDocente() == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La contratación seleccionada es obligatoria.");
+        }
+
+        if (idPersonaGeneral == null) {
+            throw new ApiException(
+                    HttpStatus.UNAUTHORIZED,
+                    "No autenticado.");
+        }
+
+        String ordenEstadoDestino = dto.idEstadoDestino() == null
+                ? null
+                : estadosRepository.findById(dto.idEstadoDestino())
+                .map(EstadosEntity::getOrden)
+                .orElse(null);
+
+        transicionCargaService.changePublicLoadState(
+                dto,
+                (carga, estadoActual, idPersona) -> {
+
+                    if (!Objects.equals(
+                            carga.getIdPersonaGeneral(),
+                            idPersona)
+                            || !Objects.equals(
+                            idPersonaGeneral,
+                            idPersona)) {
+
+                        throw new ApiException(
+                                HttpStatus.NOT_FOUND,
+                                "No existe la contratación seleccionada.");
+                    }
+
+                    requirePublicHiringRecord(
+                            carga.getId(),
+                            idPersonaGeneral);
+
+                    if (!EstadoOrdenUtils.esRetroceso(estadoActual.getOrden(), ordenEstadoDestino)) {
+                        validateMandatorySupportDocuments(
+                                carga.getId(),
+                                idPersonaGeneral);
+                    }
+                }
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PublicBasicInformationDTO getBasicInformation(
+            Long idCargaDocente,
+            Long idPersonaGeneral) {
+
+        if (idCargaDocente == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La contratación seleccionada es obligatoria");
+        }
+
+        if (idPersonaGeneral == null) {
+            throw new ApiException(
+                    HttpStatus.UNAUTHORIZED,
+                    "No autenticado");
+        }
+
+        boolean contratacionPermitida =
+                findPublicHiringRecords(idPersonaGeneral)
+                        .stream()
+                        .anyMatch(registro -> Objects.equals(
+                                registro.idCargaDocente(),
+                                idCargaDocente));
+
+        if (!contratacionPermitida) {
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "La contratación seleccionada no está disponible "
+                            + "para el docente autenticado");
+        }
+
+        PersonaGeneralEntity persona = personaGeneralRepository
+                .findGeneralPersonById(idPersonaGeneral)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "No se encontró la información del docente"));
+
+        PersonaNaturalGeneralEntity natural =
+                persona.getPersonaNaturalGeneral();
+
+        if (natural == null) {
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "No se encontró la información personal del docente");
+        }
+
+        return new PublicBasicInformationDTO(
+
+                persona.getId(),
+
+                persona.getIdTipoDocumentoIdentidad(),
+
+                persona.getTipoDocumentoIdentidad() != null
+                        ? persona.getTipoDocumentoIdentidad()
+                        .getDescripcion()
+                        : null,
+
+                persona.getTipoDocumentoIdentidad() != null
+                        ? persona.getTipoDocumentoIdentidad()
+                        .getAbreviatura()
+                        : null,
+
+                persona.getDocumentoIdentidad(),
+
+                persona.getLugarExpedicion(),
+
+                toLocalDate(persona.getFechaExpedicion()),
+
+                buildFullName(natural),
+
+                natural.getSexo(),
+
+                toLocalDate(natural.getFechaNacimiento()),
+
+                natural.getIdEstadoCivil(),
+
+                natural.getEstadoCivil() != null
+                        ? natural.getEstadoCivil()
+                        .getDescripcion()
+                        : null,
+
+                natural.getIdLugarNacimiento(),
+
+                natural.getLugarNacimiento() != null
+                        ? natural.getLugarNacimiento()
+                        .getNombre()
+                        : null,
+
+                natural.getIdNacionalidad(),
+
+                natural.getNacionalidad() != null
+                        ? natural.getNacionalidad()
+                        .getNombre()
+                        : null,
+
+                natural.getIdNacimiento(),
+
+                natural.getNacimiento() != null
+                        ? natural.getNacimiento()
+                        .getNombre()
+                        : null,
+
+                natural.getRh(),
+
+                persona.getDireccion(),
+
+                persona.getTelefonoCelular(),
+
+                persona.getTelefono(),
+
+                persona.getMail(),
+
+                natural.getEmailInstitucional(),
+
+                natural.getFax(),
+
+                natural.getLibretaMilitar(),
+
+                natural.getClaseLibretaMilitar(),
+
+                natural.getDistritoMilitar(),
+
+                natural.getNumeroPasaporte(),
+
+                toLocalDate(natural.getFechaVigenciaPasaporte()),
+
+                natural.getOtraNacionalidad(),
+
+                natural.getVive(),
+
+                natural.getUbicacionFisicaHojavida()
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PublicActivitiesDTO getActivities(
+            Long idCargaDocente,
+            Long idPersonaGeneral) {
+
+        PublicHiringRecordDTO contratacion =
+                requirePublicHiringRecord(
+                        idCargaDocente,
+                        idPersonaGeneral);
+
+        Long idTipoVinculacion =
+                contratacion.idTipoVinculacion();
+
+        TipoVinculacionEntity tipoVinculacion =
+                tipoVinculacionRepository
+                        .findById(idTipoVinculacion)
+                        .orElseThrow(() -> new ApiException(
+                                HttpStatus.NOT_FOUND,
+                                "No existe el tipo de vinculación."
+                        ));
+
+        List<TipoActividadListadoDTO> tiposActividades =
+                listActivityTypes(idTipoVinculacion);
+
+        List<RestriccionActividadListadoDTO> restricciones =
+                listActivityRestrictions(idTipoVinculacion);
+
+        List<DetalleCargaDocenteDTO> detalles =
+                listDetailProfessorLoad(idCargaDocente);
+
+        Map<Long, Long> proyectosPorDetalle =
+                new LinkedHashMap<>();
+
+        for (DetalleCargaDocenteEntity detalle :
+                detalleCargaDocenteRepository
+                        .findAllByIdCargaDocente(idCargaDocente)) {
+
+            if (detalle.getId() != null
+                    && detalle.getIdPersonaProyecto() != null) {
+
+                proyectosPorDetalle.put(
+                        detalle.getId(),
+                        detalle.getIdPersonaProyecto()
+                );
+            }
+        }
+
+        List<PersonaProyectoDTO> proyectos =
+                proyectosPorDetalle.isEmpty()
+                        ? List.of()
+                        : listProfessorProjects(idCargaDocente)
+                        .stream()
+                        .filter(proyecto ->
+                                proyectosPorDetalle
+                                        .containsValue(proyecto.id()))
+                        .toList();
+
+        return new PublicActivitiesDTO(
+
+                verificacionCargaHelper
+                        .buildProfessorLoadActivities(idCargaDocente),
+
+                tiposActividades,
+
+                restricciones,
+
+                detalles,
+
+                proyectos,
+
+                proyectosPorDetalle,
+
+                tipoVinculacion.getMinimo(),
+
+                tipoVinculacion.getMaximo(),
+
+                tipoVinculacion.getTipoHoras()
+        );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PublicSupportDocumentCategoryDTO> getSupportDocumentCategories(
+            Long idPersonaGeneral) {
+
+        if (idPersonaGeneral == null) {
+            throw new ApiException(
+                    HttpStatus.UNAUTHORIZED,
+                    "No autenticado");
+        }
+
+        return tipoDocumentoContratacionRepository
+                .findAllActiveDocumentTypes()
+                .stream()
+                .map(tipo -> new PublicSupportDocumentCategoryDTO(
+
+                        String.valueOf(tipo.getId()),
+
+                        tipo.getNombre(),
+
+                        SoporteDocumentalMediaUtils.INDICADOR_OBLIGATORIO.equals(tipo.getObligatorio()),
+
+                        List.of()
+
+                ))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PublicSupportDocumentsDTO getSupportDocuments(
+            Long idCargaDocente,
+            Long idPersonaGeneral) {
+
+        if (idCargaDocente == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La contratación seleccionada es obligatoria");
+        }
+
+        if (idPersonaGeneral == null) {
+            throw new ApiException(
+                    HttpStatus.UNAUTHORIZED,
+                    "No autenticado");
+        }
+
+        boolean contratacionPermitida =
+                findPublicHiringRecords(idPersonaGeneral)
+                        .stream()
+                        .anyMatch(registro -> Objects.equals(
+                                registro.idCargaDocente(),
+                                idCargaDocente));
+
+        if (!contratacionPermitida) {
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "La contratación seleccionada no está disponible "
+                            + "para el docente autenticado");
+        }
+
+        return documentosContratacionHelper
+                .listarDocumentosRegistrados(idCargaDocente);
+    }
+
+    @Override
+    @Transactional
+    public PublicSupportDocumentsDTO uploadSupportDocuments(
+            Long idCargaDocente,
+            Long idPersonaGeneral,
+            String codigoCategoria,
+            List<MultipartFile> archivos) {
+
+        if (codigoCategoria == null || codigoCategoria.isBlank()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El tipo de documento es obligatorio");
+        }
+
+        Long idTipoDocumentoContratacion;
+
+        try {
+
+            idTipoDocumentoContratacion =
+                    Long.valueOf(codigoCategoria.trim());
+
+        } catch (NumberFormatException ex) {
+
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El tipo de documento no es válido");
+        }
+
+        if (idTipoDocumentoContratacion <= 0) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El tipo de documento no es válido");
+        }
+
+        if (archivos == null || archivos.isEmpty()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "Debe seleccionar al menos un archivo");
+        }
+
+        if (archivos.size() > MAX_ARCHIVOS_VIGENTES_POR_TIPO) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "Solo se permite cargar un archivo por tipo documental. "
+                            + "Si cuenta con varios soportes, unifíquelos en un solo documento.");
+        }
+
+        CargaDocenteEntity carga =
+                cargaDocenteRepository
+                        .findByIdForUpdate(idCargaDocente)
+                        .orElseThrow(() -> new ApiException(
+                                HttpStatus.NOT_FOUND,
+                                "No existe la contratación seleccionada"));
+
+        if (!Objects.equals(
+                carga.getIdPersonaGeneral(),
+                idPersonaGeneral)) {
+
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe la contratación seleccionada");
+        }
+
+        validateSupportDocumentManagement(
+                idCargaDocente,
+                idPersonaGeneral);
+
+        TipoDocumentoContratacionEntity tipoDocumento =
+                tipoDocumentoContratacionRepository
+                        .findById(idTipoDocumentoContratacion)
+                        .filter(tipo -> SoporteDocumentalMediaUtils.INDICADOR_ACTIVO.equals(tipo.getEstado()))
+                        .orElseThrow(() -> new ApiException(
+                                HttpStatus.BAD_REQUEST,
+                                "El tipo de documento no existe o está inactivo"));
+            
+        validateSingleActiveSupportDocument(
+                idCargaDocente,
+                idTipoDocumentoContratacion);
+
+        List<Path> archivosCreados = new ArrayList<>();
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+
+                    @Override
+                    public void afterCompletion(int status) {
+
+                        if (status == STATUS_ROLLED_BACK) {
+
+                            cleanupCreatedSupportDocuments(
+                                    archivosCreados);
+
+                        } else if (status != STATUS_COMMITTED) {
+
+                            log.warn(
+                                    "No fue posible confirmar la transacción de documentos de la carga {}",
+                                    idCargaDocente);
+                        }
+                    }
+                });
+
+        try {
+
+            String registradoPor =
+                    RegistradoPorUtils.valueDocente(
+                            RegistradoPorUtils.Accion.INSERT);
+
+            for (MultipartFile archivo : archivos) {
+
+                CargaDocumentoAdjuntoDTO adjunto =
+                        savePhysicalSupportDocument(
+                                archivo,
+                                idCargaDocente,
+                                idTipoDocumentoContratacion,
+                                archivosCreados);
+
+                CargaDocumentoEntity documento =
+                        new CargaDocumentoEntity();
+
+                documento.setIdCargaDocente(
+                        idCargaDocente);
+
+                documento.setIdTipoDocumentoContratacion(
+                        idTipoDocumentoContratacion);
+
+                documento.setTipoDocumentoContratacion(
+                        tipoDocumento);
+
+                documento.setAdjunto(
+                        JSON.writeValueAsString(adjunto));
+
+                documento.setFechaCambio(new Date());
+
+                documento.setRegistradoPor(registradoPor);
+
+                cargaDocumentoRepository.save(documento);
+            }
+
+            cargaDocumentoRepository.flush();
+
+            return getSupportDocuments(
+                    idCargaDocente,
+                    idPersonaGeneral);
+
+        } catch (IOException ex) {
+
+            log.error(
+                    "uploadSupportDocuments ===> Error guardando documentos de la carga {}",
+                    idCargaDocente,
+                    ex);
+
+            throw new ApiException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No fue posible guardar los documentos");
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CargaDocumentoArchivoDescargaDTO getSupportDocumentFile(
+            Long idCargaDocente,
+            Long idPersonaGeneral,
+            String fileId) {
+
+        boolean contratacionPermitida =
+                findPublicHiringRecords(idPersonaGeneral)
+                        .stream()
+                        .anyMatch(registro ->
+                                Objects.equals(
+                                        registro.idCargaDocente(),
+                                        idCargaDocente));
+
+        if (!contratacionPermitida) {
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe la contratación seleccionada");
+        }
+
+        return documentosContratacionHelper
+                .getSupportDocumentFile(
+                        idCargaDocente,
+                        fileId);
+    }
+
+
+    @Override
+    @Transactional
+    public PublicSupportDocumentsDTO deleteSupportDocumentFile(
+            Long idCargaDocente,
+            Long idPersonaGeneral,
+            String fileId) {
+
+        CargaDocenteEntity carga =
+                cargaDocenteRepository
+                        .findByIdForUpdate(idCargaDocente)
+                        .orElseThrow(() -> new ApiException(
+                                HttpStatus.NOT_FOUND,
+                                "No existe la contratación seleccionada"));
+
+        if (!Objects.equals(
+                carga.getIdPersonaGeneral(),
+                idPersonaGeneral)) {
+
+            throw new ApiException(
+                    HttpStatus.NOT_FOUND,
+                    "No existe la contratación seleccionada");
+        }
+
+        validateSupportDocumentManagement(
+                idCargaDocente,
+                idPersonaGeneral);
+
+        Long idDocumento;
+
+        try {
+
+            idDocumento = Long.valueOf(fileId);
+
+        } catch (NumberFormatException ex) {
+
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El identificador del documento no es válido");
+        }
+
+        CargaDocumentoEntity documento =
+                cargaDocumentoRepository
+                        .findByIdAndIdCargaDocente(
+                                idDocumento,
+                                idCargaDocente)
+                        .orElseThrow(() -> new ApiException(
+                                HttpStatus.NOT_FOUND,
+                                "No existe el documento solicitado"));
+
+        EstadoDocumentoEnum estadoDocumento = EstadoDocumentoEnum.desdeCodigo(documento.getEstado());
+        if (estadoDocumento == EstadoDocumentoEnum.APROBADO) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "El documento ya fue aprobado y no puede eliminarse.");
+        }
+        if (estadoDocumento == EstadoDocumentoEnum.RECHAZADO) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "El documento rechazado hace parte del historial de revisión y no puede eliminarse. Adjunte un nuevo archivo corregido.");
+        }
+
+        try {
+
+            CargaDocumentoAdjuntoDTO adjunto =
+                    JSON.readValue(
+                            documento.getAdjunto(),
+                            CargaDocumentoAdjuntoDTO.class);
+
+            Path archivo = documentosContratacionHelper
+                    .resolveSupportDocumentPath(
+                            documento,
+                            adjunto);
+
+            cargaDocumentoRepository.delete(documento);
+
+            cargaDocumentoRepository.flush();
+
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+
+                        @Override
+                        public void afterCommit() {
+
+                            deletePhysicalSupportDocument(archivo);
+                        }
+                    });
+
+            return getSupportDocuments(
+                    idCargaDocente,
+                    idPersonaGeneral);
+
+        } catch (IOException ex) {
+
+            log.error(
+                    "deleteSupportDocumentFile ===> Error eliminando documento {}",
+                    idDocumento,
+                    ex);
+
+            throw new ApiException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No fue posible eliminar el documento");
+        }
+    }
+
+    private LocalDate toLocalDate(Date value) {
+
+        if (value == null) {
+            return null;
+        }
+
+        if (value instanceof java.sql.Date sqlDate) {
+            return sqlDate.toLocalDate();
+        }
+
+        return value.toInstant()
+                .atZone(ZONA_HORARIA_COLOMBIA)
+                .toLocalDate();
+    }
+
+    private String buildFullName(
+            PersonaNaturalGeneralEntity natural) {
+
+        return String.join(
+                        " ",
+                        valueOrEmpty(natural.getPrimerNombre()),
+                        valueOrEmpty(natural.getSegundoNombre()),
+                        valueOrEmpty(natural.getPrimerApellido()),
+                        valueOrEmpty(natural.getSegundoApellido()))
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    private String valueOrEmpty(String value) {
+
+        return value == null
+                ? ""
+                : value.trim();
+    }
+
+    private Path buildSupportDocumentStorageDirectory(
+            Long idCargaDocente,
+            Long idTipoDocumentoContratacion) throws IOException {
+
+        Path root = Paths.get(cdocStoragePath)
+                .toAbsolutePath()
+                .normalize();
+
+        Path directory = root
+                .resolve(idCargaDocente.toString())
+                .resolve(idTipoDocumentoContratacion.toString())
+                .normalize();
+
+        if (!directory.startsWith(root)) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "La ruta de almacenamiento no es válida");
+        }
+
+        Files.createDirectories(directory);
+
+        if (!directory.toRealPath().startsWith(root.toRealPath())) {
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "La ruta de almacenamiento no está autorizada");
+        }
+
+        return directory;
+    }
+
+    private CargaDocumentoAdjuntoDTO savePhysicalSupportDocument(
+            MultipartFile archivo,
+            Long idCargaDocente,
+            Long idTipoDocumentoContratacion,
+            List<Path> archivosCreados) throws IOException {
+
+        if (archivo == null || archivo.isEmpty()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El archivo está vacío");
+        }
+
+        if (archivo.getSize() > cdocMaxSizeBytes) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El archivo supera el tamaño máximo permitido");
+        }
+
+        String nombreOriginal = archivo.getOriginalFilename();
+
+        if (nombreOriginal == null || nombreOriginal.isBlank()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El archivo no tiene un nombre válido");
+        }
+
+        String nombreSeguro = Paths.get(
+                        nombreOriginal.replace('\\', '/'))
+                .getFileName()
+                .toString();
+
+        int lastDot = nombreSeguro.lastIndexOf('.');
+
+        if (lastDot <= 0 || lastDot == nombreSeguro.length() - 1) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "El archivo no tiene una extensión válida");
+        }
+
+        String extension = nombreSeguro
+                .substring(lastDot + 1)
+                .toLowerCase(Locale.ROOT);
+
+        String nombreFisico = UUID.randomUUID().toString()
+                + "." + extension;
+
+        try (var inputStream = archivo.getInputStream()) {
+
+            byte[] header = inputStream.readNBytes(HEADER_BYTES_VALIDACION);
+
+            if (!SoporteDocumentalMediaUtils.isValidFileHeader(extension, header)) {
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "El formato del archivo no está permitido");
+            }
+
+            Path storageDirectory = buildSupportDocumentStorageDirectory(
+                    idCargaDocente,
+                    idTipoDocumentoContratacion);
+
+            Path destino = storageDirectory
+                    .resolve(nombreFisico)
+                    .normalize();
+
+            try (var outputStream = Files.newOutputStream(
+                    destino,
+                    StandardOpenOption.CREATE_NEW,
+                    StandardOpenOption.WRITE)) {
+
+                archivosCreados.add(destino);
+
+                outputStream.write(header);
+                inputStream.transferTo(outputStream);
+            }
+        }
+
+        String pathRelativo = CDOC_RELATIVE_ROOT
+                + "/" + idCargaDocente
+                + "/" + idTipoDocumentoContratacion
+                + "/" + nombreFisico;
+
+        return new CargaDocumentoAdjuntoDTO(
+                nombreSeguro,
+                pathRelativo,
+                extension,
+                archivo.getSize());
+    }
+
+    private List<String> findMissingMandatorySupportDocuments(
+            Long idCargaDocente,
+            Long idPersonaGeneral) {
+
+        List<PublicSupportDocumentCategoryDTO> categorias =
+                getSupportDocumentCategories(idPersonaGeneral);
+
+        PublicSupportDocumentsDTO documentos =
+                documentosContratacionHelper
+                        .listarDocumentosRegistrados(idCargaDocente);
+
+        return categorias.stream()
+                .filter(PublicSupportDocumentCategoryDTO::obligatorio)
+                .filter(categoria ->
+                        documentos.categorias()
+                                .stream()
+                                .noneMatch(registro ->
+                                        Objects.equals(
+                                                registro.codigo(),
+                                                categoria.codigo())
+                                                && registro.archivos()
+                                                .stream()
+                                                .anyMatch(CargaServiceImpl::esArchivoValidoParaCumplimiento)))
+                .map(PublicSupportDocumentCategoryDTO::nombre)
+                .toList();
+    }
+
+    private void validateSingleActiveSupportDocument(
+            Long idCargaDocente,
+            Long idTipoDocumentoContratacion) {
+        List<CargaDocumentoEntity> documentosVigentesCategoria =
+                cargaDocumentoRepository
+                        .findAllByIdCargaDocenteOrderByIdAsc(idCargaDocente)
+                        .stream()
+                        .filter(doc -> Objects.equals(
+                                doc.getIdTipoDocumentoContratacion(),
+                                idTipoDocumentoContratacion))
+                        .filter(doc -> doc.getAdjunto() != null && !doc.getAdjunto().isBlank())
+                        .filter(doc -> EstadoDocumentoEnum.desdeCodigo(doc.getEstado())
+                                != EstadoDocumentoEnum.RECHAZADO)
+                        .toList();
+
+        if (documentosVigentesCategoria.isEmpty()) {
+            return;
+        }
+
+        boolean tieneAprobado = documentosVigentesCategoria.stream()
+                .anyMatch(doc -> esDocumentoAprobado(doc.getEstado()));
+
+        if (tieneAprobado) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Este tipo documental ya fue aprobado por Talento Humano y no permite cargar archivos adicionales.");
+        }
+
+        if (documentosVigentesCategoria.size() >= MAX_ARCHIVOS_VIGENTES_POR_TIPO) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Ya existe un soporte vigente para este tipo documental. "
+                            + "Elimine el archivo en revisión si necesita reemplazarlo.");
+        }
+    }
+
+    private static boolean esDocumentoAprobado(String estado) {
+        return EstadoDocumentoEnum.desdeCodigo(estado) == EstadoDocumentoEnum.APROBADO;
+    }
+
+    private static boolean esArchivoValidoParaCumplimiento(PublicSupportDocumentFileDTO archivo) {
+        return archivo != null && !archivo.rechazado();
+    }
+
+    private boolean hasMandatorySupportDocuments(
+            Long idCargaDocente,
+            Long idPersonaGeneral) {
+
+        return findMissingMandatorySupportDocuments(
+                idCargaDocente,
+                idPersonaGeneral)
+                .isEmpty();
+    }
+
+    private void validateMandatorySupportDocuments(
+            Long idCargaDocente,
+            Long idPersonaGeneral) {
+
+        List<String> documentosFaltantes =
+                findMissingMandatorySupportDocuments(
+                        idCargaDocente,
+                        idPersonaGeneral);
+
+        if (!documentosFaltantes.isEmpty()) {
+
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Debe cargar los siguientes documentos obligatorios: "
+                            + String.join(", ", documentosFaltantes));
+        }
+    }
+
+    private PublicHiringRecordDTO validateSupportDocumentManagement(
+            Long idCargaDocente,
+            Long idPersonaGeneral) {
+
+        PublicHiringRecordDTO contratacion =
+                findPublicHiringRecords(idPersonaGeneral)
+                        .stream()
+                        .filter(registro ->
+                                Objects.equals(
+                                        registro.idCargaDocente(),
+                                        idCargaDocente))
+                        .findFirst()
+                        .orElseThrow(() -> new ApiException(
+                                HttpStatus.NOT_FOUND,
+                                "No existe la contratación seleccionada"));
+
+        if (!contratacion.puedeGestionar()) {
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    "La contratación no permite modificaciones");
+        }
+
+        return contratacion;
+    }
+
+    private void cleanupCreatedSupportDocuments(
+            List<Path> archivosCreados) {
+
+        for (Path archivo : archivosCreados) {
+
+            try {
+
+                Files.deleteIfExists(archivo);
+
+            } catch (IOException ex) {
+
+                log.warn(
+                        "cleanupCreatedSupportDocuments ===> No fue posible eliminar el archivo {}",
+                        archivo,
+                        ex);
+            }
+        }
+    }
+
+    private void deletePhysicalSupportDocument(
+            Path archivo) {
+
+        try {
+
+            Files.deleteIfExists(archivo);
+
+        } catch (IOException | SecurityException ex) {
+
+            log.warn(
+                    "deletePhysicalSupportDocument ===> "
+                            + "No fue posible eliminar el archivo físico {}",
+                    archivo,
+                    ex);
         }
     }
 

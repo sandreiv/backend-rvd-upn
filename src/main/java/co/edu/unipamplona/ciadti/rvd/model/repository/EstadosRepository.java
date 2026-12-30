@@ -20,6 +20,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
+
 import co.edu.unipamplona.ciadti.rvd.model.entity.EstadosEntity;
 
 public interface EstadosRepository
@@ -40,6 +42,82 @@ public interface EstadosRepository
     @Query(value = """
             SELECT ESTA.*
             FROM RVDIES.ESTADOS ESTA
+            ORDER BY
+                CASE
+                    WHEN REGEXP_LIKE(TRIM(ESTA.ESTA_ORDEN), '^-?[0-9]+$')
+                    THEN TO_NUMBER(TRIM(ESTA.ESTA_ORDEN))
+                    ELSE 999999
+                END ASC,
+                ESTA.ESTA_ID ASC
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.ESTADOS ESTA
+        """, nativeQuery = true)
+    Page<EstadosEntity> findAllPaginatedOrderByNumericOrdenAsc(Pageable pageable);
+
+    @Query(value = """
+            SELECT ESTA.*
+            FROM RVDIES.ESTADOS ESTA
+            ORDER BY
+                CASE
+                    WHEN REGEXP_LIKE(TRIM(ESTA.ESTA_ORDEN), '^-?[0-9]+$')
+                    THEN TO_NUMBER(TRIM(ESTA.ESTA_ORDEN))
+                    ELSE 999999
+                END DESC,
+                ESTA.ESTA_ID DESC
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.ESTADOS ESTA
+        """, nativeQuery = true)
+    Page<EstadosEntity> findAllPaginatedOrderByNumericOrdenDesc(Pageable pageable);
+
+    @Query(value = """
+            SELECT ESTA.*
+            FROM RVDIES.ESTADOS ESTA
+            WHERE UPPER(ESTA.ESTA_NOMBRE) LIKE UPPER('%' || :texto || '%')
+               OR UPPER(TRIM(ESTA.ESTA_ORDEN)) LIKE UPPER('%' || :texto || '%')
+            ORDER BY
+                CASE
+                    WHEN REGEXP_LIKE(TRIM(ESTA.ESTA_ORDEN), '^-?[0-9]+$')
+                    THEN TO_NUMBER(TRIM(ESTA.ESTA_ORDEN))
+                    ELSE 999999
+                END ASC,
+                ESTA.ESTA_ID ASC
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.ESTADOS ESTA
+            WHERE UPPER(ESTA.ESTA_NOMBRE) LIKE UPPER('%' || :texto || '%')
+               OR UPPER(TRIM(ESTA.ESTA_ORDEN)) LIKE UPPER('%' || :texto || '%')
+        """, nativeQuery = true)
+    Page<EstadosEntity> findAllPaginatedWithTextOrderByNumericOrdenAsc(@Param("texto") String texto, Pageable pageable);
+
+    @Query(value = """
+            SELECT ESTA.*
+            FROM RVDIES.ESTADOS ESTA
+            WHERE UPPER(ESTA.ESTA_NOMBRE) LIKE UPPER('%' || :texto || '%')
+               OR UPPER(TRIM(ESTA.ESTA_ORDEN)) LIKE UPPER('%' || :texto || '%')
+            ORDER BY
+                CASE
+                    WHEN REGEXP_LIKE(TRIM(ESTA.ESTA_ORDEN), '^-?[0-9]+$')
+                    THEN TO_NUMBER(TRIM(ESTA.ESTA_ORDEN))
+                    ELSE 999999
+                END DESC,
+                ESTA.ESTA_ID DESC
+        """,
+        countQuery = """
+            SELECT COUNT(*)
+            FROM RVDIES.ESTADOS ESTA
+            WHERE UPPER(ESTA.ESTA_NOMBRE) LIKE UPPER('%' || :texto || '%')
+               OR UPPER(TRIM(ESTA.ESTA_ORDEN)) LIKE UPPER('%' || :texto || '%')
+        """, nativeQuery = true)
+    Page<EstadosEntity> findAllPaginatedWithTextOrderByNumericOrdenDesc(@Param("texto") String texto, Pageable pageable);
+
+    @Query(value = """
+            SELECT ESTA.*
+            FROM RVDIES.ESTADOS ESTA
         """,
         countQuery = """
             SELECT COUNT(*)
@@ -51,11 +129,13 @@ public interface EstadosRepository
             SELECT ESTA.*
             FROM RVDIES.ESTADOS ESTA
             WHERE UPPER(ESTA.ESTA_NOMBRE) LIKE UPPER('%' || :texto || '%')
+               OR UPPER(TRIM(ESTA.ESTA_ORDEN)) LIKE UPPER('%' || :texto || '%')
         """,
         countQuery = """
             SELECT COUNT(*)
             FROM RVDIES.ESTADOS ESTA
             WHERE UPPER(ESTA.ESTA_NOMBRE) LIKE UPPER('%' || :texto || '%')
+               OR UPPER(TRIM(ESTA.ESTA_ORDEN)) LIKE UPPER('%' || :texto || '%')
         """, nativeQuery = true)
     Page<EstadosEntity> findAllPaginatedWithText(@Param("texto") String texto, Pageable pageable);
 

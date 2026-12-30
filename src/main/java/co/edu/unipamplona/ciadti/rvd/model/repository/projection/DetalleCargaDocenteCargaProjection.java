@@ -88,6 +88,18 @@ public interface DetalleCargaDocenteCargaProjection {
 
     Long getCapacidadGrupo();
 
+    Long getIdPeriodoGrupo();
+
+    Long getAnioGrupo();
+
+    String getPeriodoGrupo();
+
+    String getCodigoPeriodoGrupo();
+
+    Long getIdTipoPeriodoGrupo();
+
+    String getTipoPeriodoGrupo();
+
     String getCodigoMateria();
 
     String getNombreMateria();

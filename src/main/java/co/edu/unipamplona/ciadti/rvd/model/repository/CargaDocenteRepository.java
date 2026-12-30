@@ -182,15 +182,8 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     ON PEGE.PEGE_ID = CADO.PEGE_ID
                 LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                     ON PENG.PEGE_ID = PEGE.PEGE_ID
-                LEFT JOIN RVDIES.ESTADOCARGA ESCA
-                    ON ESCA.CADO_ID = CADO.CADO_ID
-                   AND ESCA.ESCA_ID = (
-                        SELECT MAX(ULTIMO.ESCA_ID)
-                        FROM RVDIES.ESTADOCARGA ULTIMO
-                        WHERE ULTIMO.CADO_ID = CADO.CADO_ID
-                   )
                 LEFT JOIN RVDIES.ESTADOS ESTA
-                    ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                    ON ESTA.ESTA_ID = CADO.ESTA_ID
                 LEFT JOIN RVDIES.COORDINACIONES COOR
                     ON COOR.COOR_ID = CADO.COOR_ID
                 LEFT JOIN ACADEMICO.UNIDAD UNID_COOR
@@ -275,15 +268,8 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                     ON PEGE.PEGE_ID = CADO.PEGE_ID
                 LEFT JOIN GENERAL.PERSONANATURALGENERAL PENG
                     ON PENG.PEGE_ID = PEGE.PEGE_ID
-                LEFT JOIN RVDIES.ESTADOCARGA ESCA
-                    ON ESCA.CADO_ID = CADO.CADO_ID
-                   AND ESCA.ESCA_ID = (
-                        SELECT MAX(ULTIMO.ESCA_ID)
-                        FROM RVDIES.ESTADOCARGA ULTIMO
-                        WHERE ULTIMO.CADO_ID = CADO.CADO_ID
-                   )
                 LEFT JOIN RVDIES.ESTADOS ESTA
-                    ON ESTA.ESTA_ID = ESCA.ESTA_IDNUEVO
+                    ON ESTA.ESTA_ID = CADO.ESTA_ID
                 LEFT JOIN RVDIES.COORDINACIONES COOR
                     ON COOR.COOR_ID = CADO.COOR_ID
                 LEFT JOIN ACADEMICO.UNIDAD UNID_COOR
@@ -509,5 +495,118 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
     TotalCargaProjection findTotalsByCoordinacionAndConvocatoria(
             @Param("idCoordinacion") Long idCoordinacion,
             @Param("idConvocatoria") Long idConvocatoria);
+
+    @Query(value = """
+            SELECT
+                CADO.CADO_ID AS idCargaDocente,
+                CONV.CONV_ID AS idConvocatoria,
+                TIVC.TIVC_ID AS idTipoVinculacionConvocatoria,
+                TIVI.TIVI_ID AS idTipoVinculacion,
+                COOR.COOR_ID AS idCoordinacion,
+                UNID_REG.UNID_ID AS idUnidadRegional,
+                CADO.ESTA_ID AS idEstado,
+
+                CONV.CONV_NOMBRE AS convocatoria,
+                UNID_REG.UNID_NOMBRE AS unidadRegional,
+                UNID_COOR.UNID_NOMBRE AS coordinacion,
+
+                CLDO.CLDO_DESCRIPCION || ' - ' ||
+                DEDO.DEDO_DESCRIPCION AS tipoVinculacion,
+
+                CADO.CADO_FECHAINICIO AS fechaInicio,
+                CADO.CADO_FECHAFIN AS fechaFin,
+
+                CASE
+                    WHEN CADO.CACA_ID IS NOT NULL
+                        OR CADO.CAES_ID IS NOT NULL
+                    THEN 'Categorizado'
+                    ELSE 'No categorizado'
+                END AS estadoCategorizacion,
+
+                ESTA.ESTA_NOMBRE AS nombreEstado,
+                TRIM(ESCA.ESCA_COMENTARIO) AS ultimoComentario
+
+            FROM RVDIES.CARGADOCENTE CADO
+
+            INNER JOIN RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
+                ON TIVC.TIVC_ID = CADO.TIVC_ID
+
+            INNER JOIN RVDIES.CONVOCATORIA CONV
+                ON CONV.CONV_ID = TIVC.CONV_ID
+
+            INNER JOIN RVDIES.TIPOVINCULACION TIVI
+                ON TIVI.TIVI_ID = TIVC.TIVI_ID
+
+            INNER JOIN ACADEMICO.CLASIFICACIONDOCENTE CLDO
+                ON CLDO.CLDO_ID = TIVI.CLDO_ID
+
+            INNER JOIN ACADEMICO.DEDICACIONDOCENTE DEDO
+                ON DEDO.DEDO_ID = TIVI.DEDO_ID
+
+            LEFT JOIN RVDIES.COORDINACIONES COOR
+                ON COOR.COOR_ID = CADO.COOR_ID
+
+            LEFT JOIN ACADEMICO.UNIDAD UNID_REG
+                ON UNID_REG.UNID_ID = COOR.UNID_IDREGIONAL
+
+            LEFT JOIN ACADEMICO.UNIDAD UNID_COOR
+                ON UNID_COOR.UNID_ID = COOR.UNID_IDAREA
+
+            INNER JOIN RVDIES.ESTADOS ESTA
+                ON ESTA.ESTA_ID = CADO.ESTA_ID
+
+            LEFT JOIN RVDIES.ESTADOCARGA ESCA
+                ON ESCA.CADO_ID = CADO.CADO_ID
+               AND ESCA.ESCA_ID = (
+                    SELECT MAX(ULTIMO.ESCA_ID)
+                    FROM RVDIES.ESTADOCARGA ULTIMO
+                    WHERE ULTIMO.CADO_ID = CADO.CADO_ID
+               )
+
+            WHERE CADO.PEGE_ID = :idPersonaGeneral
+
+                AND NVL(CADO.CADO_VIGENTE, '1') = '1'
+
+                AND CADO.ESTA_ID IN (:idsEstadosVisibles)
+
+            ORDER BY
+                CADO.CADO_FECHAINICIO DESC NULLS LAST,
+                CONV.CONV_NOMBRE,
+                UNID_COOR.UNID_NOMBRE,
+                CADO.CADO_ID
+
+            """, nativeQuery = true)
+    List<PublicHiringRecordProjection> findPublicHiringRecordsByProfessor(
+            @Param("idPersonaGeneral") Long idPersonaGeneral,
+            @Param("idsEstadosVisibles") List<Long> idsEstadosVisibles
+    );     
+
+
+    @Query(value = """
+            SELECT DISTINCT CADO.COOR_ID
+            FROM RVDIES.CARGADOCENTE CADO
+
+            INNER JOIN RVDIES.TIPOVINCULACIONCONVOCATORIA TIVC
+                ON TIVC.TIVC_ID = CADO.TIVC_ID
+
+            WHERE TIVC.CONV_ID = :idConvocatoria
+                AND CADO.COOR_ID IS NOT NULL
+                AND NVL(CADO.CADO_VIGENTE, '1') = '1'
+
+                AND EXISTS (
+                    SELECT 1
+                    FROM RVDIES.PERFILESTADO PEES
+
+                    INNER JOIN RVDIES.PERFILES PERF
+                        ON PERF.PERF_ID = PEES.PERF_ID
+
+                    WHERE PEES.ESTA_ID = CADO.ESTA_ID
+                        AND UPPER(TRIM(PERF.PERF_CODIGO)) = UPPER(TRIM(:codigoPerfil))
+                        AND NVL(PEES.PEES_ESTADO, '1') = '1'
+                )
+            """, nativeQuery = true)
+    List<Long> findCoordinationIdsByCallAndProfile(
+            @Param("idConvocatoria") Long idConvocatoria,
+            @Param("codigoPerfil") String codigoPerfil);
 
 }

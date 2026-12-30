@@ -34,11 +34,17 @@ public class EstadosController {
 
     private final EstadosService estadosService;
 
-    // Solo se lista por nombre porque el estado siguiente es algo calculado
+    private static final String SORT_COL_NOMBRE = "ESTA_NOMBRE";
+    private static final String SORT_COL_ORDEN_NUMERICO = "ESTA_ORDEN_NUM";
+
     private String resolveSortColumn(String sortBy) {
-        return switch (sortBy) {
-            case "nombre" -> "ESTA_NOMBRE";
-            default -> "ESTA_NOMBRE";
+        if (sortBy == null || sortBy.isBlank()) {
+            return SORT_COL_ORDEN_NUMERICO;
+        }
+        return switch (sortBy.trim()) {
+            case "nombre" -> SORT_COL_NOMBRE;
+            case "orden" -> SORT_COL_ORDEN_NUMERICO;
+            default -> SORT_COL_ORDEN_NUMERICO;
         };
     }
 
@@ -62,7 +68,7 @@ public class EstadosController {
     public ResponseEntity<PageResponseDTO<EstadoDTO>> listStatesPaginated(
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size,
-        @RequestParam(defaultValue = "nombre") String sortBy,
+        @RequestParam(defaultValue = "orden") String sortBy,
         @RequestParam(defaultValue = "ASC") String sortDirection,
         @RequestParam(required = false) String searchTerm
     ) {

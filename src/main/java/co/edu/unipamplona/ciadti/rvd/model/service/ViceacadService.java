@@ -2,7 +2,7 @@
  * Aplicación: rvd
  * Archivo: ViceacadService.java
  * Paquete: co.edu.unipamplona.ciadti.rvd.model.service
- * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
+ * Autor: Leonel Perez
  * Fecha de creación: 22/12/2026
  */
 package co.edu.unipamplona.ciadti.rvd.model.service;
@@ -10,6 +10,7 @@ package co.edu.unipamplona.ciadti.rvd.model.service;
 import java.util.List;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaMasivoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.DocenteCargaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -24,7 +25,7 @@ public interface ViceacadService {
 
     TipoVinculacionListadoDTO findLinkageTypesByCall(Long idConvocatoria);
 
-    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria);
+    TipoVinculacionConDocentesListadoDTO findLinkageTypesWithProfessorsByCall(Long idConvocatoria, Long idCoordinacion);
 
     TotalCargaDTO getCoordinationLoadTotal(Long idCoordinacion, Long idConvocatoria);
 
@@ -35,4 +36,6 @@ public interface ViceacadService {
     List<EstadoDTO> listNextLoadStates(Long idEstado);
 
     void changeProfessorLoadState(CambioEstadoCargaFormularioDTO dto);
+
+    void changeProfessorLoadStateBulk(CambioEstadoCargaMasivoFormularioDTO dto);
 }

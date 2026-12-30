@@ -59,7 +59,11 @@ public interface DocenteCargaMapper {
                 projection.getSemanas(),
                 projection.getOnceMeses(),
                 projection.getTieneActividades(),
-                projection.getIdsCoordinacionesDetalle());
+                projection.getIdsCoordinacionesDetalle(),
+                null,
+                null,
+                null,
+                null);
     }
 
     private static EstadoCargaDTO toEstadoCarga(DocenteCargaProjection projection) {

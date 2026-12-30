@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.data.domain.Pageable;
 
+import co.edu.unipamplona.ciadti.rvd.model.dto.CodigoPerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PageResponseDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilDTO;
@@ -12,10 +13,15 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PermisoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ProcesoPerfilDTO;
 
 public interface PerfilService {
 
     List<PerfilDTO> listProfiles();
+
+    List<ProcesoPerfilDTO> listAvailableProcesses();
+
+    List<CodigoPerfilDTO> listAvailableCodes();
 
     PageResponseDTO<PerfilDTO> listProfilesPaginated(Pageable pageable, String searchTerm);
 

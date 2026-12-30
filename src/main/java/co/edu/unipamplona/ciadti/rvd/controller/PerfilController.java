@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestParam;
 
 
+import co.edu.unipamplona.ciadti.rvd.model.dto.CodigoPerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
@@ -26,6 +27,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilEstadoFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PerfilPersonaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PermisoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.ProcesoPerfilDTO;
 import co.edu.unipamplona.ciadti.rvd.model.service.PerfilService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,6 +45,7 @@ public class PerfilController {
     private String resolveSortColumn(String sortBy) {
         return switch (sortBy) {
             case "nombre" -> "PERF_NOMBRE";
+            case "codigo" -> "PERF_CODIGO";
             case "descripcion" -> "PERF_DESCRIPCION";
             default -> "PERF_NOMBRE";
         };
@@ -79,6 +82,24 @@ public class PerfilController {
             Sort.by(Sort.Direction.fromString(sortDirection), resolveSortColumn(sortBy))
         );
         return ResponseEntity.ok(perfilService.listProfilesPaginated(pageable, searchTerm));
+    }
+
+    @Operation(
+            summary = "Lista los procesos disponibles para perfiles de proceso",
+            description = "Obtiene el catálogo controlado de procesos definidos en el backend"
+    )
+    @GetMapping("/processes")
+    public ResponseEntity<List<ProcesoPerfilDTO>> listAvailableProcesses() {
+        return ResponseEntity.ok(perfilService.listAvailableProcesses());
+    }
+
+    @Operation(
+            summary = "Lista los códigos de perfil disponibles",
+            description = "Obtiene el catálogo controlado de códigos de perfil definidos en el backend"
+    )
+    @GetMapping("/codes")
+    public ResponseEntity<List<CodigoPerfilDTO>> listAvailableCodes() {
+        return ResponseEntity.ok(perfilService.listAvailableCodes());
     }
 
     @Operation(

@@ -20,6 +20,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import co.edu.unipamplona.ciadti.rvd.config.security.AuthUserDetails;
 import co.edu.unipamplona.ciadti.rvd.config.security.SecurityUtils;
+import co.edu.unipamplona.ciadti.rvd.config.security.docente.DocenteSecurity;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -59,6 +60,25 @@ public final class RegistradoPorUtils {
                 + "-ip:" + clientIp()
                 + "-fecha:" + now()
                 + "-metodo:" + callerMethod();
+        return truncate(raw);
+    }
+
+    public static String valueDocente(Accion accion) {
+
+        Accion resolved = accion == null
+                ? Accion.UPDATE
+                : accion;
+
+        Long idPersonaGeneral =
+                DocenteSecurity.requireIdPersonaGeneral();
+
+        String raw = "idPersona:" + idPersonaGeneral
+                + "-usuario:docente"
+                + "-accion:" + resolved.codigo()
+                + "-ip:" + clientIp()
+                + "-fecha:" + now()
+                + "-metodo:" + callerMethod();
+
         return truncate(raw);
     }
 
