@@ -14,6 +14,7 @@ import java.util.List;
 import co.edu.unipamplona.ciadti.rvd.model.dto.AsignarResolucionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.FileDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.GenerarNormaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionCatalogosDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionTipoVinculacionListadoDTO;
@@ -32,7 +33,7 @@ public interface ResolucionService {
 
     void removeResolutionNumber(Long idCargaDocente);
 
-    void generateNormDocument(GenerarNormaFormularioDTO dto);
+    FileDTO generateNormDocument(GenerarNormaFormularioDTO dto);
 
     void removeNormDocument(Long idCargaDocente);
 

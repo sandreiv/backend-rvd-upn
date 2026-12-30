@@ -35,6 +35,10 @@ file:
     root-path: ${file.storage.root-path}
     path: ${file.storage.root-path}/archivos/ptd
   
+  resolution:
+    root-path: ${file.storage.root-path}
+    path: ${file.storage.root-path}/archivos/resoluciones
+  
   resolution-signature:
     root-path: ${file.storage.root-path}
     path: ${file.storage.root-path}/archivos/resoluciones/firma-rector

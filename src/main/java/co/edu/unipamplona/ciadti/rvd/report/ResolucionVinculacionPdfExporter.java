@@ -1,11 +1,22 @@
+/**
+ * Aplicación: rvd
+ * Archivo: ResolucionVinculacionPdfExporter.java
+ * Paquete: co.edu.unipamplona.ciadti.rvd.report
+ * Autor: GRUPO DE DESARROLLO ESPECÍFICO - CIADTI - Universidad de Pamplona
+ * Fecha de creación: 30/12/2026
+ * Modificaciones:
+ * 30/12/2026 - Andrés Hernández - Creación inicial
+ */
 package co.edu.unipamplona.ciadti.rvd.report;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Base64;
 import java.util.Locale;
+import java.util.UUID;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -24,6 +35,7 @@ import com.openhtmltopdf.pdfboxout.PdfBoxRenderer;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
+import co.edu.unipamplona.ciadti.rvd.model.dto.FileDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.GenerarNormaPdfDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,20 +47,62 @@ public class ResolucionVinculacionPdfExporter {
 
     private static final String TEMPLATE = "resoluciones/masivo-ocasional";
     private static final String HEADER_IMAGE = "templates/resoluciones/img/encabezado.png";
+    private static final String RUTA_RELATIVA = "archivos/resoluciones";
 
     private final SpringTemplateEngine templateEngine;
 
     @Value("${file.resolution-signature.path}")
     private String rutaFirmas;
 
-    public byte[] export(GenerarNormaPdfDTO norma) {
+    @Value("${file.resolution.path}")
+    private String rutaResoluciones;
+
+    public FileDTO export(GenerarNormaPdfDTO datosPdf) {
         Context context = new Context(Locale.forLanguageTag("es-CO"));
-        context.setVariable("norma", norma);
+
+        context.setVariable("norma", datosPdf);
         context.setVariable("fmt", new ResolucionVinculacionPdfFormat());
         context.setVariable("headerImage", loadHeader());
-        context.setVariable("firmaRectorImagen", loadFirmaRector(norma));
+        context.setVariable("firmaRectorImagen", loadFirmaRector(datosPdf));
+
         String html = templateEngine.process(TEMPLATE, context);
-        return renderPdf(toXhtml(html));
+        byte[] pdf = renderPdf(toXhtml(html));
+
+        String ruta = guardarPdf(pdf, datosPdf.numeroNorma(), datosPdf.fechaExpedicion());
+        return new FileDTO(
+            null,
+            ruta,
+            pdf
+        );
+    }
+
+    private String guardarPdf(byte[] pdf, String numeroNorma, LocalDate fechaExpedicion) {
+        try {
+            String fecha = fechaExpedicion.toString();
+
+            Path directorio = Path.of(rutaResoluciones)
+                .toAbsolutePath()
+                .normalize()
+                .resolve(numeroNorma)
+                .resolve(fecha);
+
+            Files.createDirectories(directorio);
+            String nombreArchivo = UUID.randomUUID() + ".pdf";
+            Path archivo = directorio.resolve(nombreArchivo).normalize();
+            Files.write(archivo, pdf);
+
+            String rutaArchivo = RUTA_RELATIVA
+                + "/"
+                + numeroNorma
+                + "/"
+                + fecha
+                + "/"
+                + nombreArchivo;
+
+            return rutaArchivo;
+        } catch (IOException ex) {
+            throw error("No fue posible guardar el PDF de la resolución", ex);
+        }
     }
 
     private String loadHeader() {
@@ -60,11 +114,11 @@ public class ResolucionVinculacionPdfExporter {
         }
     }
 
-    private String loadFirmaRector(GenerarNormaPdfDTO norma) {
-        if (norma.firmas() == null || norma.firmas().isEmpty()) {
+    private String loadFirmaRector(GenerarNormaPdfDTO datosPdf) {
+        if (datosPdf.firmas() == null || datosPdf.firmas().isEmpty()) {
             return null;
         }
-        String ruta = norma.firmas().get(0).rutaArchivo();
+        String ruta = datosPdf.firmas().get(0).rutaArchivo();
         if (ruta == null || ruta.isBlank()) {
             return null;
         }

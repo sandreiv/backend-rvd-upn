@@ -1,8 +1,11 @@
 package co.edu.unipamplona.ciadti.rvd.controller;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +24,7 @@ import co.edu.unipamplona.ciadti.rvd.model.dto.AsignarResolucionFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.FileDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.GenerarNormaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionCatalogosDTO;
@@ -149,9 +153,19 @@ public class ResolucionesController {
         """
     )
     @PostMapping("/generate-norm-document")
-    public ResponseEntity<Void> generateNormDocument(@RequestBody GenerarNormaFormularioDTO dto) {
-        resolucionService.generateNormDocument(dto);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<byte[]> generateNormDocument(@RequestBody GenerarNormaFormularioDTO dto) {
+        FileDTO file = resolucionService.generateNormDocument(dto);
+
+        return ResponseEntity.ok()
+            .header(
+                HttpHeaders.CONTENT_DISPOSITION,
+                ContentDisposition.attachment()
+                    .filename(file.fileName(), StandardCharsets.UTF_8)
+                    .build()
+                    .toString()
+            )
+            .contentType(MediaType.APPLICATION_PDF)
+            .body(file.content());
     }
 
     @Operation(

@@ -11,5 +11,6 @@ package co.edu.unipamplona.ciadti.rvd.model.dto;
 
 public record FileDTO(
     String fileName,
+    String path,
     byte[] content
 ) {}
