@@ -18,10 +18,12 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -44,6 +46,9 @@ import co.edu.unipamplona.ciadti.rvd.mapper.ResolucionTipoVinculacionMapper;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadDirectaDetalleDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ActividadHorasResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.AsignarResolucionFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaMasivoFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaMasivoItemDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CatalogoAdministracionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CentroCostoResumenDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ComentarioCargaDocenteDTO;
@@ -68,6 +73,7 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PerfilEstadoEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PersonaNormaDocumentoGeneralEntity;
 import co.edu.unipamplona.ciadti.rvd.model.entity.PersonaNormaDocumentoGeneralEntityId;
+import co.edu.unipamplona.ciadti.rvd.model.enums.CodigoPerfilEnum;
 import co.edu.unipamplona.ciadti.rvd.model.enums.TipoPlantillaEnum;
 import co.edu.unipamplona.ciadti.rvd.model.repository.AdminRestriccionesRepository;
 import co.edu.unipamplona.ciadti.rvd.model.repository.CargaDocenteRepository;
@@ -100,7 +106,7 @@ public class ResolucionServiceImpl implements ResolucionService {
     private static final int ESCALA_PORCENTAJE = 2;
     private static final BigDecimal CIEN = new BigDecimal("100");
     private static final String CENTRO_SIN_NOMBRE = "Sin nombre";
-    private static final String PERFIL_ADMIN_RESOLUCIONES = "ADMIN RESOLUCIONES";
+    private static final String PERFIL_ADMIN_RESOLUCIONES = CodigoPerfilEnum.RESOLUCIONES.getCodigo();
     private static final int LONGITUD_REGISTRADOPOR = 30;
     private static final int MAX_CARGAS_RESOLUCION = 200;
     private static final String ESTADO_ACTIVO = "1";
@@ -126,6 +132,7 @@ public class ResolucionServiceImpl implements ResolucionService {
     private final DocumentoVinculacionRepository documentoVinculacionRepository;
     private final PersonaNormaDocumentoGeneralRepository personaNormaDocumentoGeneralRepository;
     private final ResolucionPdfService resolucionPdfService;
+    private final VerificacionCargaHelper verificacionCargaHelper;
     
     private record DocenteNormaContexto(
         FechasNormaResolucionDocenteDTO docente,
@@ -136,6 +143,8 @@ public class ResolucionServiceImpl implements ResolucionService {
     @Override
     @Transactional(readOnly = true)
     public ResolucionCatalogosDTO getCatalogs() {
+        verificacionCargaHelper.requireActiveProfile(PERFIL_ADMIN_RESOLUCIONES);
+
         ResolucionCatalogosDTO result = new ResolucionCatalogosDTO(
             mapCatalog(tipoNormaGeneralRepository.findAdministrationOptions()),
             mapCatalog(entidadEmisoraGeneralRepository.findAdministrationOptions())
@@ -147,6 +156,8 @@ public class ResolucionServiceImpl implements ResolucionService {
     @Override
     @Transactional(readOnly = true)
     public List<CoordinacionDTO> findParentCoordinations(Long idConvocatoria, Long idPeriodoUniversidad) {
+        verificacionCargaHelper.requireActiveProfile(PERFIL_ADMIN_RESOLUCIONES);
+
         if (idPeriodoUniversidad == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "El periodo universitario es obligatorio");
         }
@@ -160,7 +171,11 @@ public class ResolucionServiceImpl implements ResolucionService {
                         idPeriodoUniversidad, idConvocatoria));
     }
 
+    @Override
+    @Transactional(readOnly = true)
     public ResolucionTipoVinculacionListadoDTO findLinkageTypesWithProfessorsByCallAndCoordination(Long idConvocatoria, List<Long> idsCoordinacion) {
+        verificacionCargaHelper.requireActiveProfile(PERFIL_ADMIN_RESOLUCIONES);
+
         if (idConvocatoria == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La convocatoria es obligatoria");
         }
@@ -211,6 +226,8 @@ public class ResolucionServiceImpl implements ResolucionService {
     @Override
     @Transactional(readOnly = true)
     public ResumenCargaDocenteDTO getProfessorLoadSummary(Long idCargaDocente) {
+        verificacionCargaHelper.requireActiveProfile(PERFIL_ADMIN_RESOLUCIONES);
+
         if (idCargaDocente == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
         }
@@ -239,6 +256,7 @@ public class ResolucionServiceImpl implements ResolucionService {
     @Override
     @Transactional
     public void assignResolutionsNumbers(AsignarResolucionFormularioDTO dto) {
+        verificacionCargaHelper.requireActiveProfile(PERFIL_ADMIN_RESOLUCIONES);
         validarFormularioAsignacion(dto);
 
         List<Long> idsCargaDocente = dto.docentes().stream()
@@ -270,6 +288,8 @@ public class ResolucionServiceImpl implements ResolucionService {
     @Override
     @Transactional
     public void removeResolutionNumber(Long idCargaDocente) {
+        verificacionCargaHelper.requireActiveProfile(PERFIL_ADMIN_RESOLUCIONES);
+
         if (idCargaDocente == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
         }
@@ -291,7 +311,8 @@ public class ResolucionServiceImpl implements ResolucionService {
 
     @Override
     @Transactional
-    public FileDTO generateNormDocument(GenerarNormaFormularioDTO dto) {
+    public FileDTO generateNormDocument(GenerarNormaFormularioDTO dto, CambioEstadoCargaMasivoFormularioDTO cambiosEstadoDto) {
+        verificacionCargaHelper.requireActiveProfile(PERFIL_ADMIN_RESOLUCIONES);
         validarFormularioGeneracionNorma(dto);
         validarCatalogosNorma(dto);
 
@@ -335,12 +356,16 @@ public class ResolucionServiceImpl implements ResolucionService {
                 .toList()
         );
 
+        actualizarEstadosCargasMasivo(cambiosEstadoDto);
+
         return pdf;
     }
 
     @Override
     @Transactional
-    public void removeNormDocument(Long idCargaDocente) {
+    public void removeNormDocument(Long idCargaDocente, CambioEstadoCargaFormularioDTO cambioEstadoDto) {
+        verificacionCargaHelper.requireActiveProfile(PERFIL_ADMIN_RESOLUCIONES);
+
         if (idCargaDocente == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La carga docente es obligatoria.");
         }
@@ -393,23 +418,16 @@ public class ResolucionServiceImpl implements ResolucionService {
         documentoCarga.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
 
         documentoContratoCargaDocenteRepository.save(documentoCarga);
+
+        transicionCargaService.changeLoadState(cambioEstadoDto, PERFIL_ADMIN_RESOLUCIONES, null);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<EstadoDTO> listNextLoadStates(Long idEstado) {
+        verificacionCargaHelper.requireActiveProfile(PERFIL_ADMIN_RESOLUCIONES);
         return transicionCargaService.listNextStates(idEstado, PERFIL_ADMIN_RESOLUCIONES);
     }
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -586,23 +604,24 @@ public class ResolucionServiceImpl implements ResolucionService {
         return LocalDateTime.ofInstant(fecha.toInstant(), ZoneId.systemDefault());
     }
 
-    private List<Long> idsEstadosActivosDelPerfil(String nombrePerfil) {
-        PerfilEntity perfil = perfilRepository.findByNombreIgnoreCase(nombrePerfil)
-                .orElseThrow(() -> new ApiException(
-                        HttpStatus.NOT_FOUND,
-                        "No existe el perfil con nombre " + nombrePerfil));
-
+    private List<Long> idsEstadosActivosDelPerfil(String codigoPerfil) {
+        PerfilEntity perfil = findPerfilByCodigo(codigoPerfil);
         return perfilEstadoRepository.findAllByIdPerfil(perfil.getId()).stream()
-                .filter(this::isPerfilEstadoActivo)
-                .map(PerfilEstadoEntity::getIdEstado)
-                .filter(idEstado -> idEstado != null)
-                .distinct()
-                .toList();
+            .filter(this::isPerfilEstadoActivo)
+            .map(PerfilEstadoEntity::getIdEstado)
+            .filter(idEstado -> idEstado != null)
+            .distinct()
+            .toList();
+    }
+
+    private PerfilEntity findPerfilByCodigo(String codigoPerfil) {
+        return perfilRepository.findByCodigoIgnoreCase(codigoPerfil)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No existe el perfil con código " + codigoPerfil + "."));
     }
 
     private boolean isPerfilEstadoActivo(PerfilEstadoEntity relacion) {
         return relacion != null
-                && (relacion.getEstado() == null || "1".equals(relacion.getEstado()));
+            && (relacion.getEstado() == null || ESTADO_ACTIVO.equals(relacion.getEstado()));
     }
 
     private static final class ActividadHorasAcumulado {
@@ -1283,6 +1302,31 @@ public class ResolucionServiceImpl implements ResolucionService {
         }
 
         destino.set(propiedadDestino, valor.deepCopy());
+    }
+
+    private void actualizarEstadosCargasMasivo(CambioEstadoCargaMasivoFormularioDTO cambiosEstadoDto) {
+        Set<Long> procesadas = new HashSet<>();
+
+        for (CambioEstadoCargaMasivoItemDTO item : cambiosEstadoDto.cargas()) {
+            if (item == null || item.idCargaDocente() == null || item.idEstado() == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Cada carga docente seleccionada debe incluir su identificador y estado actual.");
+            }
+
+            if (!procesadas.add(item.idCargaDocente())) {
+                continue;
+            }
+
+            transicionCargaService.changeLoadState(
+                new CambioEstadoCargaFormularioDTO(
+                    item.idCargaDocente(),
+                    item.idEstado(),
+                    cambiosEstadoDto.idEstadoDestino(),
+                    cambiosEstadoDto.comentario()
+                ),
+                PERFIL_ADMIN_RESOLUCIONES,
+                null
+            );
+        }
     }
 
 

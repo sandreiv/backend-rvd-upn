@@ -69,7 +69,7 @@ public interface AdminRestriccionesRepository extends JpaRepository<Coordinacion
                 CADO.COOR_ID AS idCoordinacion,
                 UNID.UNID_NOMBRE AS nombreCoordinacion,
                 CADO.ESTA_ID AS idEstadoCarga,
-                CADO.ESTA_ID AS idEstado,               -- Solo dejar CADO de estado en pruebas, el flujo normal deberia llevar ESTA correctamente
+                ESTA.ESTA_ID AS idEstado,
                 ESTA.ESTA_NOMBRE AS nombreEstado,
                 ESTA.ESTA_DESCRIPCION AS descripcionEstado,
                 ESTA.ESTA_ORDEN AS ordenEstado,

@@ -21,11 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import co.edu.unipamplona.ciadti.rvd.model.dto.AsignarResolucionFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.CambioEstadoCargaFormularioDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ConvocatoriaDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.CoordinacionDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.EstadoDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.FileDTO;
-import co.edu.unipamplona.ciadti.rvd.model.dto.GenerarNormaFormularioDTO;
+import co.edu.unipamplona.ciadti.rvd.model.dto.GenerateResolutionDocumentRequestDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.PeriodoUniversidadDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionCatalogosDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.ResolucionTipoVinculacionListadoDTO;
@@ -153,8 +154,8 @@ public class ResolucionesController {
         """
     )
     @PostMapping("/generate-norm-document")
-    public ResponseEntity<byte[]> generateNormDocument(@RequestBody GenerarNormaFormularioDTO dto) {
-        FileDTO file = resolucionService.generateNormDocument(dto);
+    public ResponseEntity<byte[]> generateNormDocument(@RequestBody GenerateResolutionDocumentRequestDTO dto) {
+        FileDTO file = resolucionService.generateNormDocument(dto.norma(), dto.cambioEstado());
 
         return ResponseEntity.ok()
             .header(
@@ -176,8 +177,8 @@ public class ResolucionesController {
         """
     )
     @PutMapping("/remove-norm-document/{idCargaDocente}")
-    public ResponseEntity<Void> removeNormDocument(@PathVariable Long idCargaDocente) {
-        resolucionService.removeNormDocument(idCargaDocente);
+    public ResponseEntity<Void> removeNormDocument(@PathVariable Long idCargaDocente, @RequestBody CambioEstadoCargaFormularioDTO cambioEstadoDto) {
+        resolucionService.removeNormDocument(idCargaDocente, cambioEstadoDto);
         return ResponseEntity.ok().build();
     }
 
