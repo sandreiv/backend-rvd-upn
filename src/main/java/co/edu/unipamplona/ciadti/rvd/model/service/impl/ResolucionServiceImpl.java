@@ -319,13 +319,21 @@ public class ResolucionServiceImpl implements ResolucionService {
         actualizarDocumentosCargas(dto, contextos, vinculacion);
 
         // Generar el archivo pdf
-        FileDTO pdf = resolucionPdfService.generateNormPdf(
+        FileDTO pdf = resolucionPdfService.generateNormPdf(contextos
+            .stream()
+            .map(DocenteNormaContexto::documento)
+            .toList()
+        );
+
+        actualizarRutaDocumento(contextos, pdf.path());
+
+        // Hacer el guardado final con la ubicacion en el JSON
+        documentoContratoCargaDocenteRepository.saveAll(
             contextos.stream()
                 .map(DocenteNormaContexto::documento)
                 .toList()
         );
 
-        actualizarRutaDocumento(contextos, pdf.path());
         return pdf;
     }
 
@@ -949,8 +957,6 @@ public class ResolucionServiceImpl implements ResolucionService {
         List<DocenteNormaContexto> contextos,
         DocumentoVinculacionEntity vinculacion
     ) {
-        List<DocumentoContratoCargaDocenteEntity> documentosActualizados = new ArrayList<>();
-
         for (DocenteNormaContexto contexto : contextos) {
             DocumentoContratoCargaDocenteEntity documento = contexto.documento();
 
@@ -964,10 +970,7 @@ public class ResolucionServiceImpl implements ResolucionService {
 
             documento.setFechaCambio(new Date());
             documento.setRegistradoPor(RegistradoPorUtils.value(Accion.UPDATE));
-            documentosActualizados.add(documento);
         }
-
-        documentoContratoCargaDocenteRepository.saveAll(documentosActualizados);
     }
 
     private String actualizarDataResolucion(
@@ -1121,8 +1124,6 @@ public class ResolucionServiceImpl implements ResolucionService {
     }
 
     private void actualizarRutaDocumento(List<DocenteNormaContexto> contextos, String ruta) {
-        List<DocumentoContratoCargaDocenteEntity> documentos = new ArrayList<>();
-
         for (DocenteNormaContexto contexto : contextos) {
             DocumentoContratoCargaDocenteEntity documento = contexto.documento();
 
@@ -1132,14 +1133,11 @@ public class ResolucionServiceImpl implements ResolucionService {
                 raiz.put("ubicacion", ruta);
 
                 documento.setData(JSON.writeValueAsString(raiz));
-                documentos.add(documento);
 
             } catch (JsonProcessingException ex) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "No se pudo actualizar la ruta del documento de la norma.");
             }
         }
-
-        documentoContratoCargaDocenteRepository.saveAll(documentos);
     }
 
     private void eliminarRelacionPersonaNormaDocumentoGeneral(Long idPersonaGeneral, Long idNormaGeneral) {
