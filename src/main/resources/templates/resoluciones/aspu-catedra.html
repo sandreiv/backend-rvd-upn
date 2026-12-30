@@ -198,7 +198,7 @@
         <!-- Demás firmas, en el orden de la lista -->
         <th:block th:each="firma, f : ${norma.firmas()}">
             <div class="revision" th:if="${!f.first}"
-                 th:text="${firma.rol() + ': ' + firma.nombre() + ' – ' + firma.funcion()}">Aprobó: Nombre – Cargo</div>
+                 th:text="${firma.funcion() + ': ' + firma.nombre() + ' – ' + firma.rol()}">Aprobó: Nombre – Cargo</div>
         </th:block>
     </div>
 </th:block>
