@@ -2152,7 +2152,7 @@ public class CargaServiceImpl implements CargaService {
             // Validar si todos los documentos de la categoría
             // ya fueron aprobados por Talento Humano.
 
-            List<CargaDocumentoEntity> documentosCategoria =
+            List<CargaDocumentoEntity> documentosVigentesCategoria =
                     cargaDocumentoRepository
                             .findAllByIdCargaDocenteOrderByIdAsc(idCargaDocente)
                             .stream()
@@ -2162,11 +2162,14 @@ public class CargaServiceImpl implements CargaService {
                             .filter(doc ->
                                     doc.getAdjunto() != null
                                     && !doc.getAdjunto().isBlank())
+                            .filter(doc ->
+                                    EstadoDocumentoEnum.desdeCodigo(doc.getEstado())
+                                            != EstadoDocumentoEnum.RECHAZADO)
                             .toList();
 
             boolean categoriaAprobada =
-                    !documentosCategoria.isEmpty()
-                    && documentosCategoria.stream()
+                    !documentosVigentesCategoria.isEmpty()
+                    && documentosVigentesCategoria.stream()
                             .allMatch(doc ->
                                     esDocumentoAprobado(doc.getEstado()));
 
@@ -2334,11 +2337,16 @@ public class CargaServiceImpl implements CargaService {
                                 HttpStatus.NOT_FOUND,
                                 "No existe el documento solicitado"));
 
-        if (esDocumentoAprobado(documento.getEstado())) {
-
+        EstadoDocumentoEnum estadoDocumento = EstadoDocumentoEnum.desdeCodigo(documento.getEstado());
+        if (estadoDocumento == EstadoDocumentoEnum.APROBADO) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
-                    "El documento ya fue aprobado y no puede eliminarse");
+                    "El documento ya fue aprobado y no puede eliminarse.");
+        }
+        if (estadoDocumento == EstadoDocumentoEnum.RECHAZADO) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "El documento rechazado hace parte del historial de revisión y no puede eliminarse. Adjunte un nuevo archivo corregido.");
         }
 
         try {

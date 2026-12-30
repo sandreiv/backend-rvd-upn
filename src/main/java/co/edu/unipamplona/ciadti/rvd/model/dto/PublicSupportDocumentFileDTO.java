@@ -1,5 +1,7 @@
 package co.edu.unipamplona.ciadti.rvd.model.dto;
 
+import java.util.Date;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import co.edu.unipamplona.ciadti.rvd.model.enums.EstadoDocumentoEnum;
@@ -10,7 +12,8 @@ public record PublicSupportDocumentFileDTO(
         String nombre,
         String extension,
         Long tamano,
-        String estado
+        String estado,
+        Date fechaCambio
 
 ) {
 
