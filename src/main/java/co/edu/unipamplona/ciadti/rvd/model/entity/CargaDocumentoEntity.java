@@ -49,6 +49,9 @@ public class CargaDocumentoEntity implements Serializable, Cloneable {
     @Column(name = "CDOC_ESTADO")
     private String estado;
 
+    @Column(name = "CDOC_OBSERVACION", length = 4000)
+    private String observacion;
+
     @Column(name = "CDOC_REGISTRADOPOR")
     private String registradoPor;
 

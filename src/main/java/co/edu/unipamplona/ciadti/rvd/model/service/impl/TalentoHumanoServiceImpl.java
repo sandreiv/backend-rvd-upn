@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -178,21 +180,54 @@ public class TalentoHumanoServiceImpl implements TalentoHumanoService {
                 .filter(doc -> doc.getAdjunto() != null && !doc.getAdjunto().isBlank())
                 .toList();
 
-        Set<Long> idsDocumentosRegistrados = documentosRegistrados.stream()
-                .map(CargaDocumentoEntity::getId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+        Set<Long> pendientes = documentosRegistrados.stream()
+        .filter(doc ->
+                EstadoDocumentoEnum.desdeCodigo(doc.getEstado())
+                        == EstadoDocumentoEnum.EN_REVISION)
+        .map(CargaDocumentoEntity::getId)
+        .collect(Collectors.toSet());
 
-        Set<Long> idsAprobadosSolicitados = dto.idsDocumentosAprobados() == null
-                ? Set.of()
-                : dto.idsDocumentosAprobados().stream()
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toSet());
+        Set<Long> idsAprobadosSolicitados = new HashSet<>();
 
-        if (!idsDocumentosRegistrados.containsAll(idsAprobadosSolicitados)) {
-            throw new ApiException(
-                    HttpStatus.BAD_REQUEST,
-                    "Uno o más documentos seleccionados no pertenecen a la carga docente.");
+        if (dto.idsDocumentosAprobados() != null) {
+
+        for (Long id : dto.idsDocumentosAprobados()) {
+
+                if (id == null
+                        || !pendientes.contains(id)
+                        || !idsAprobadosSolicitados.add(id)) {
+
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "Selección inválida. Actualice la revisión.");
+                }
+        }
+        }
+
+        Map<Long, String> notas = new HashMap<>();
+
+        if (dto.observacionesDocumentos() != null) {
+
+        for (var nota : dto.observacionesDocumentos()) {
+
+                if (nota == null
+                        || nota.idDocumento() == null
+                        || !pendientes.contains(nota.idDocumento())
+                        || notas.containsKey(nota.idDocumento())) {
+
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        "Observación duplicada o archivo no pendiente.");
+                }
+
+                String texto = nota.observacion() == null
+                        ? ""
+                        : nota.observacion().strip();
+
+                notas.put(
+                        nota.idDocumento(),
+                        texto.isEmpty() ? null : texto);
+        }
         }
 
         List<CargaDocumentoEntity> pendientesAprobados = new ArrayList<>();
@@ -221,9 +256,23 @@ public class TalentoHumanoServiceImpl implements TalentoHumanoService {
                 .map(tipo -> tipo.getNombre())
                 .toList();
 
-        validarReglasRevision(esDevolucion, dto.comentario(), pendientesRechazados, obligatoriosSinAprobar);
+        validarReglasRevision(
+                esDevolucion,
+                notas,
+                pendientesRechazados,
+                obligatoriosSinAprobar);
 
-        actualizarEstadosDocumentos(pendientesAprobados, pendientesRechazados);
+        pendientesAprobados.forEach(
+                doc -> doc.setObservacion(
+                        notas.get(doc.getId())));
+
+        pendientesRechazados.forEach(
+                doc -> doc.setObservacion(
+                        notas.get(doc.getId())));
+
+        actualizarEstadosDocumentos(
+                pendientesAprobados,
+                pendientesRechazados);
 
         transicionCargaService.changeLoadState(
                 new CambioEstadoCargaFormularioDTO(
@@ -243,36 +292,53 @@ public class TalentoHumanoServiceImpl implements TalentoHumanoService {
     }
 
     private void validarReglasRevision(
-            boolean esDevolucion,
-            String comentario,
-            List<CargaDocumentoEntity> pendientesRechazados,
-            List<String> obligatoriosSinAprobar) {
+                boolean esDevolucion,
+                Map<Long, String> notas,
+                List<CargaDocumentoEntity> pendientesRechazados,
+                List<String> obligatoriosSinAprobar) {
+
         if (esDevolucion) {
-            if (!StringUtils.hasText(comentario)) {
-                throw new ApiException(
-                        HttpStatus.BAD_REQUEST,
-                        "La observación es obligatoria para devolver o rechazar documentos.");
-            }
-            if (pendientesRechazados.isEmpty() && obligatoriosSinAprobar.isEmpty()) {
+
+                for (CargaDocumentoEntity doc : pendientesRechazados) {
+
+                if (!StringUtils.hasText(notas.get(doc.getId()))) {
+
+                        throw new ApiException(
+                                HttpStatus.BAD_REQUEST,
+                                "Registre una observación para cada archivo que va a rechazar.");
+                }
+                }
+
+                if (pendientesRechazados.isEmpty()
+                        && obligatoriosSinAprobar.isEmpty()) {
+
                 throw new ApiException(
                         HttpStatus.CONFLICT,
-                        "Para devolver documentos debe dejar al menos un archivo sin aprobar o existir requisitos obligatorios pendientes.");
-            }
-            return;
+                        "Para devolver documentos debe dejar al menos "
+                                + "un archivo sin aprobar o existir "
+                                + "requisitos obligatorios pendientes.");
+                }
+
+                return;
         }
 
         if (!pendientesRechazados.isEmpty()) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "Para aprobar la verificación debe seleccionar todos los documentos en revisión.");
+
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "Para aprobar la verificación debe seleccionar "
+                                + "todos los documentos en revisión.");
         }
+
         if (!obligatoriosSinAprobar.isEmpty()) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    "No es posible aprobar porque faltan documentos obligatorios aprobados: "
-                            + String.join(", ", obligatoriosSinAprobar));
+
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        "No es posible aprobar porque faltan documentos "
+                                + "obligatorios aprobados: "
+                                + String.join(", ", obligatoriosSinAprobar));
         }
-    }
+        }
 
     private void actualizarEstadosDocumentos(
             List<CargaDocumentoEntity> pendientesAprobados,

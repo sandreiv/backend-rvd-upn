@@ -13,6 +13,13 @@ public record RevisionDocumentosThFormularioDTO(
         Long idEstado,
         Long idEstadoDestino,
         List<Long> idsDocumentosAprobados,
-        String comentario
+        String comentario,
+        List<ObservacionDocumento> observacionesDocumentos
 ) {
+
+    public record ObservacionDocumento(
+            Long idDocumento,
+            String observacion
+    ) {
+    }
 }

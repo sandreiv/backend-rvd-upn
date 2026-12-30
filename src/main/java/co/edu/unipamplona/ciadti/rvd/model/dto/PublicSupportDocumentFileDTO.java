@@ -13,7 +13,8 @@ public record PublicSupportDocumentFileDTO(
         String extension,
         Long tamano,
         String estado,
-        Date fechaCambio
+        Date fechaCambio,
+        String observacion
 
 ) {
 
