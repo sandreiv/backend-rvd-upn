@@ -252,7 +252,8 @@ class DocumentosContratacionHelper {
                     adjunto.nombre(),
                     adjunto.extension(),
                     adjunto.tamano(),
-                    documento.getEstado());
+                    documento.getEstado(),
+                    documento.getObservacion());
         } catch (JsonProcessingException ex) {
             throw new ApiException(
                     HttpStatus.INTERNAL_SERVER_ERROR,

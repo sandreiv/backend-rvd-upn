@@ -10,7 +10,8 @@ public record PublicSupportDocumentFileDTO(
         String nombre,
         String extension,
         Long tamano,
-        String estado
+        String estado,
+        String observacion
 
 ) {
 
