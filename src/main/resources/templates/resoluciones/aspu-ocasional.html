@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Resolución de vinculación docente</title>
+    <style type="text/css">
+        /* Mismo tamaño y márgenes del Word (oficio 216 x 330 mm) */
+        @page {
+            size: 216mm 330mm;
+            margin: 55mm 12mm 20mm 12mm;
+            @top-center {
+                content: element(encabezado);
+                vertical-align: top;
+            }
+            @bottom-center {
+                content: counter(page);
+                font-family: Arial, Helvetica, sans-serif;
+                font-size: 8pt;
+            }
+        }
+        body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.15; margin: 0; color: #000; }
+        p { margin: 0 0 11pt 0; text-align: justify; }
+        p.centro { text-align: center; }
+        p.titulo { text-align: center; font-weight: bold; }
+        .cita { font-style: italic; }
+
+        /* Encabezado: se repite en el margen superior de cada página */
+        .encabezado { position: running(encabezado); width: 192mm; text-align: center; font-size: 11pt; }
+        .logo { display: block; width: 184mm; margin: 0 auto; }
+        .numero { margin-top: 1mm; }
+        .numero .valor { font-size: 12pt; font-weight: bold; }
+        .asunto { margin-top: 4mm; font-style: italic; }
+
+        table.docentes {
+            width: 100%; border-collapse: collapse; table-layout: fixed;
+            margin: 0 0 11pt 0; -fs-table-paginate: paginate;
+        }
+        table.docentes thead { display: table-header-group; }
+        table.docentes tfoot { display: table-footer-group; }
+        table.docentes tbody, table.docentes tr { page-break-inside: avoid; }
+        table.docentes th, table.docentes td {
+            border: 0.75px solid #000; padding: 3px 2px; text-align: center;
+            vertical-align: middle; overflow-wrap: normal; word-wrap: normal; font-weight: bold;
+        }
+        table.docentes th { font-size: 9.5pt; }
+        table.docentes td { font-size: 9pt; }
+        /* Facultad y departamento: parecen unidas porque no llevan líneas internas */
+        table.docentes td.agrupada { border-top: none; border-bottom: none; vertical-align: middle; padding: 3px 2px; }
+        table.docentes td.agrupada.inicio { border-top: 0.75px solid #000; }
+        table.docentes td.agrupada.fin { border-bottom: 0.75px solid #000; }
+        /* Pie vacío que se repite y cierra la tabla en cada hoja */
+        table.docentes tfoot td {
+            border: none; border-top: 0.75px solid #000;
+            height: 0; padding: 0; font-size: 0; line-height: 0;
+        }
+
+        .cierre { page-break-inside: avoid; }
+        .cierre .valor { font-size: 12pt; font-weight: bold; }
+        .cierre .fecha { margin-top: 15pt; }
+        .rector { margin-top: 8mm; margin-bottom: 11pt; }
+        .rector img { display: block; max-width: 60mm; max-height: 22mm; }
+        .rector .nombre { font-weight: bold; }
+        .revision { font-size: 8pt; font-style: italic; }
+    </style>
+</head>
+<body th:with="pl=${norma.esPlural()},
+               cat=${#strings.startsWith(#strings.toUpperCase(norma.tipoVinculacion()), 'CAT')},
+               fExp=${norma.fechaExpedicion()}">
+<th:block th:with="tipo=${cat ? (pl ? 'Catedráticos' : 'Catedrático') : (pl ? 'Ocasionales' : 'Ocasional')},
+                   fExp=${norma.fechaExpedicion()}">
+
+    <div class="encabezado">
+    <img class="logo" th:src="${headerImage}" alt="Universidad Pedagógica Nacional"/>
+    <div class="numero">
+        RESOLUCIÓN N° <span class="valor"><u th:text="${norma.numeroNorma()}">0000</u></span> DE
+        <span class="valor" th:text="${fmt.dateHeader(fExp)}">01 ENE. 2027</span>
+    </div>
+    <div class="asunto"
+         th:text="${'Por la cual ' + (pl ? 'se vinculan unos Docentes ' : 'se vincula un Docente ') + tipo + ' a la Universidad Pedagógica Nacional'}">
+        Por la cual se vincula un Docente a la Universidad Pedagógica Nacional
+    </div>
+    </div>
+
+    <p class="titulo" style="margin-bottom: 11pt">EL RECTOR DE LA UNIVERSIDAD PEDAGÓGICA NACIONAL</p>
+    <p class="centro">En ejercicio de sus facultades constitucionales (Artículo 69° de la Constitución Política de Colombia), legales (Ley 30 de 1992) y estatutarias (Artículo 25° del Acuerdo No. 035 del 2005 del Consejo Superior)</p>
+    <p class="titulo">CONSIDERANDO:</p>
+
+    <p>Que, la Constitución Política de Colombia en su artículo 69, dispone: <span class="cita">“Se garantiza la autonomía universitaria. Las universidades podrán darse sus directivas y regirse por sus propios estatutos, de acuerdo con la ley. La ley establecerá un régimen especial para las universidades del Estado. El Estado fortalecerá la investigación científica en las universidades oficiales y privadas y ofrecerá las condiciones especiales para su desarrollo. El Estado facilitará mecanismos financieros que hagan posible el acceso de todas las personas aptas a la educación superior”.</span></p>
+    <p>Que, la Ley 30 de 1992, Capítulo III, señala en su artículo 70: “Para ser nombrado profesor de universidad estatal u oficial se requiere como mínimo poseer título profesional universitario. Su incorporación se efectuará previo concurso público de méritos cuya reglamentación corresponde al Consejo Superior Universitario. El Consejo Superior Universitario reglamentará los casos en que se pueda eximir del título a las personas que demuestren haber realizado aportes significativos en el campo de la técnica, el arte o las humanidades” y en su artículo 74: “serán profesores ocasionales aquellos con dedicación de tiempo completo o de medio tiempo, que sean requeridos transitoriamente por la entidad para un período inferior a un año”.</p>
+    <p>Que, la Corte Constitucional en fallo C-006/96, la inexequibilidad del aparte del inciso segundo del artículo 74 de la Ley 30 de 1992, mantuvo el siguiente texto: “Los docentes ocasionales no son empleados públicos ni trabajadores oficiales”.</p>
+    <p>Que, la Ley 489 de 1998 en su artículo 40, dispone: <span class="cita">“Entidades y organismos estatales sujetos a régimen especial. El Banco de la República, los entes universitarios autónomos, las corporaciones autónomas regionales, la Comisión Nacional de Televisión y los demás organismos y entidades con régimen especial otorgado por la Constitución Política se sujetan a las disposiciones que para ellos establezcan las respectivas leyes</span>”.</p>
+    <p>Que, el Acuerdo 038 de 2002, Estatuto del Profesor Universitario, emanado del Consejo Superior de la Universidad Pedagógica Nacional, señala en su Capítulo III artículo 13: <span class="cita">“La vinculación de profesores catedráticos y ocasionales obedecerá a criterios académicos, orientados al logro de la misión institucional, se hará conforme con el procedimiento de selección por méritos descrito en el presente Estatuto y atenderá criterios de objetividad, rigor y transparencia, previo el cumplimiento de los requisitos establecidos por la ley”</span> y en su artículo 15: <span class="cita">“Una vez recibidas las hojas de vida debidamente soportadas según las especificaciones de la Vicerrectoría Académica y con la asistencia técnica del Comité Interno de Asignación y Reconocimiento de Puntaje, se procederá a hacer la evaluación de méritos de los inscritos para conformar una lista de aspirantes a profesor. De esta lista, en la cual se incluirán los resultados obtenidos en la evaluación de méritos, se seleccionarán los profesores ocasionales y de cátedra para atender las necesidades específicas de las unidades académicas</span>”.</p>
+    <p>Que, el Acuerdo 038 de 2002, Estatuto del Profesor Universitario, emanado del Consejo Superior de la Universidad Pedagógica Nacional, señala en su Capítulo VI artículos 26 y 29 la forma como se efectúa la remuneración básica para los profesores ocasionales y en su Capítulo VII artículo 33, las causales de desvinculación para el caso de los profesores de cátedra y ocasionales.</p>
+    <p>Que, el Acuerdo 004 de 2003, emanado del Consejo Académico de la Universidad Pedagógica Nacional, establece que, los servicios que los profesores se comprometen a desarrollar, deberán quedar especificados en los planes de trabajo de los profesores universitarios, concertado con los Directores de Departamento y los Decanos.</p>
+    <p>Que, el Acuerdo No. 011 de 29 de junio de 2017 del Consejo Superior “Por el cual se establece el Estatuto de Protección de la Propiedad Intelectual de la Universidad Pedagógica Nacional”, consagró la política institucional para proporcionar una adecuada y efectiva protección de los titulares de derechos de propiedad intelectual, sobre las creaciones producto del ingenio del talento humano de las personas vinculadas a la actividad institucional.</p>
+    <p>Que, se hace necesario garantizar el normal desarrollo académico de la Universidad, de conformidad con las facultades conferidas mediante Acuerdo 035 de 2005, emanado del Consejo Superior de la Universidad Pedagógica Nacional, en su Capítulo III, Artículo 25, el cual establece las funciones del Rector.</p>
+    <p>Que, mediante Resolución Rectoral No. <span th:text="${norma.numeroRectoral()}">000</span> del <span th:text="${fmt.dateLong(norma.fechaRectoral())}">fecha</span>, <span th:text="${norma.adicionalRectoral()}">XXX</span> entre la UPN y ASPU-UPN, relativas a las condiciones de trabajo de los profesores de la Universidad Pedagógica Nacional.</p>
+    <p>Que, en cumplimiento de las negociaciones colectivas, mediante comunicación con fecha del <span th:text="${fmt.dateLong(norma.fechaNegociaciones())}">fecha</span>, la Asociación Sindical de Docentes Universitarios – ASPU-UPN, presentó los aforados(as), miembros de la nueva junta directiva y comisión de reclamos, delegados(as) ASPU-UPN a comités institucionales y a comisiones estatutarias.</p>
+    <p>Que, <span th:text="${pl ? 'los docentes que se vincularán' : 'el docente que se vinculará'}">el docente que se vinculará</span> con la presente Resolución, <span th:text="${pl ? 'fueron requeridos' : 'fue requerido'}">fue requerido</span> por el Equipo de Trabajo del Comité Interno de Asignación y Reconocimiento de Puntaje – CIARP a la Dirección de Talento Humano, según solicitud <b>CIARP-<span th:text="${norma.numeroCiarp()}">000</span> del <span th:text="${fmt.dateLong(norma.fechaCiarp())}">fecha</span></b></p>
+    <p style="margin-bottom: 0">Que, en mérito de lo expuesto,</p>
+    <p class="titulo">RESUELVE:</p>
+
+    <!-- ARTÍCULO 1: un párrafo y una tabla por cada grupo de fechas -->
+    <th:block th:each="grupo, g : ${norma.fechas()}" th:with="gp=${grupo.docentes().size() > 1}">
+        <p>
+            <b th:if="${g.first}">ARTÍCULO 1°.</b>
+            Vincular como <span th:text="${(gp ? 'docentes ' : 'docente ') + (cat ? (gp ? 'Catedráticos' : 'Catedrático') : (gp ? 'Ocasionales' : 'Ocasional'))}">docente</span>, a partir del <span th:text="${fmt.dateLong(grupo.fechaInicio())}">inicio</span> y hasta el <span th:text="${fmt.dateLong(grupo.fechaFin())}">fin</span> <span th:text="${gp ? 'a los profesores relacionados' : 'al profesor relacionado'}">a los profesores relacionados</span> a continuación.
+        </p>
+        <table class="docentes" th:with="filas=${grupo.filas()}">
+            <colgroup>
+                <col style="width: 16%"/><col style="width: 16%"/><col style="width: 14%"/><col style="width: 15%"/>
+                <col style="width: 14%"/><col style="width: 9%"/><col style="width: 8%"/><col style="width: 8%"/>
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>FACULTAD</th><th>DEPARTAMENTO</th><th>DOCUMENTO</th><th>APELLIDOS Y NOMBRES</th>
+                    <th>CATEGORÍA</th><th>CENTRO COSTOS</th><th>HORAS CC</th><th>TOTAL HORAS</th>
+                </tr>
+            </thead>
+            <tfoot><tr><td colspan="8"></td></tr></tfoot>
+            <!-- Un tbody por docente para que no se parta entre hojas -->
+            <tbody th:each="primera, st : ${filas}" th:if="${primera.filasDocente() > 0}">
+                <tr th:each="i : ${#numbers.sequence(0, primera.filasDocente() - 1)}"
+                    th:with="fila=${filas[st.index + i]}">
+
+                    <td th:if="${i == 0}"
+                        th:rowspan="${fila.filasDocente()}"
+                        class="agrupada"
+                        th:classappend="${fila.filasFacultad() > 0 ? ' inicio' : ''}
+                            + ${fila.finFacultad() ? ' fin' : ''}"
+                        th:text="${fila.filasFacultad() > 0
+                            ? fila.docente().facultad() : ''}">
+                    </td>
+
+                    <td th:if="${i == 0}"
+                        th:rowspan="${fila.filasDocente()}"
+                        class="agrupada"
+                        th:classappend="${fila.filasDepartamento() > 0 ? ' inicio' : ''}
+                            + ${fila.finDepartamento() ? ' fin' : ''}"
+                        th:text="${fila.filasDepartamento() > 0
+                            ? fila.docente().departamento() : ''}">
+                    </td>
+
+                    <td th:if="${i == 0}"
+                        th:rowspan="${fila.filasDocente()}"
+                        th:text="${fila.docente().documentoIdentidad()}">
+                    </td>
+
+                    <td th:if="${i == 0}"
+                        th:rowspan="${fila.filasDocente()}"
+                        th:text="${fila.docente().nombreCompleto()}">
+                    </td>
+
+                    <td th:if="${i == 0}"
+                        th:rowspan="${fila.filasDocente()}"
+                        th:text="${fila.docente().categoria()}">
+                    </td>
+
+                    <td th:text="${fila.centro()?.codigo()}"></td>
+
+                    <td th:text="${fmt.number(fila.centro()?.totalHoras())}"></td>
+
+                    <td th:if="${i == 0}"
+                        th:rowspan="${fila.filasDocente()}"
+                        th:text="${fmt.number(fila.docente().totalHoras())}">
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </th:block>
+
+    <p><b>PARÁGRAFO.</b> El valor mensual será cancelado de conformidad con la asignación básica mensual fijada para los docentes, con base en lo previsto en el Acuerdo 038 de 2002 del Consejo Superior y el Decreto que expida el Gobierno Nacional con efectos para la vigencia <span th:text="${norma.anioVigencia()}">2027</span></p>
+    <p><b>ARTÍCULO 2°.</b> El pago de los servicios prestados por los docentes ocasionales, se efectuará por mensualidades vencidas, previo informe del Director y Decano, quienes deberán reportar a la Subdirección de Personal las horas efectivamente desarrolladas por cada docente.</p>
+    <p><b>ARTÍCULO 3°.</b> El horario programado institucionalmente para cada actividad académica no podrá ser modificado por los docentes y debe coincidir con su plan de trabajo.</p>
+    <p><b>ARTÍCULO 4°.</b> Una vez aprobado el plan de trabajo de los docentes y de haber iniciado el período académico, los directores, decanos y los docentes vinculados, deberán tener en cuenta que para mantener activo un espacio académico electivo, el número de cancelaciones autorizadas no podrá ser superior al 25% del cupo mínimo del curso; en caso contrario, se deberá proceder a la cancelación del espacio académico electivo, de conformidad con lo establecido en el artículo 7° del Acuerdo 017 de 2005, emanado del Consejo Superior, caso en el cual se deberá modificar el plan de trabajo del docente, si es posible, o dar por terminada la vinculación sin indemnización, condición que conocen y aceptan los profesores al comunicárseles del presente Acto Administrativo.</p>
+    <p><b>ARTÍCULO 5°.</b> En todos los casos en que los docentes, en ejecución de las actividades a su cargo, propias de su vínculo con la Universidad en docencia, investigación y extensión establecidas en el respectivo Plan de Trabajo, genere creaciones intelectuales, incluyendo las elaboradas en el marco de creación y parametrización de cursos y módulos virtuales, los derechos patrimoniales de propiedad intelectual sobre dichas creaciones serán de titularidad de la Universidad Pedagógica Nacional, en cumplimiento de los artículos 29 y 59 del Acuerdo No. 11 de 29 de junio de 2017 del Consejo Superior “Por el cual se establece el Estatuto de Protección de la Propiedad Intelectual de la Universidad Pedagógica Nacional”.</p>
+    <p><b>PARÁGRAFO.</b> Los derechos morales siempre pertenecerán a los autores personas naturales. Por su parte, en cuanto a los derechos patrimoniales, se aplicará la presunción legal de titularidad derivada a favor de la Universidad. Adicionalmente, se suscribirá un contrato de cesión de derechos patrimoniales de autor por parte del docente a favor de la Universidad Pedagógica Nacional, sin limitaciones temporales o territoriales, individualizando la obra protegida (software, libro, artículo, guía, monografía, imágenes, conferencias, contenidos multimedia para entornos virtuales, obras artísticas, audiovisuales o literarias, etc.), e incluyendo la información pertinente sobre la misma. En ningún caso la ausencia de dicho contrato podrá alegarse para no reconocer la referida titularidad en cabeza de la Universidad</p>
+    <p><b>ARTÍCULO 6°.</b> Cuando, en desarrollo del programa y/o actividad académica, se requiera el desplazamiento de los docentes fuera de la sede habitual del desarrollo de sus actividades, la Universidad les reconocerá los viáticos y gastos de viaje que se ocasionen de conformidad con las normas y procedimientos establecidos para su pago y legalización, siempre que exista apropiación presupuestal para cubrir dicho pago.</p>
+    <p><b>ARTÍCULO 7°.</b> <span th:text="${pl ? 'Los docentes relacionados' : 'El docente relacionado'}">El docente relacionado</span> en la presente Resolución, <span th:text="${pl ? 'declaran' : 'declara'}">declara</span> bajo la gravedad del juramento que no se <span th:text="${pl ? 'encuentran incursos' : 'encuentra incurso'}">encuentra incurso</span> en causal alguna de inhabilidad o incompatibilidad para vincularse con la UNIVERSIDAD y que la información y documentación que <span th:text="${pl ? 'suministraron' : 'suministró'}">suministró</span> para efectos de la misma es precisa y veraz.</p>
+    <p><b>ARTÍCULO 8°.</b> <span th:text="${pl ? 'Los docentes relacionados' : 'El docente relacionado'}">El docente relacionado</span> en la presente Resolución <span th:text="${pl ? 'declaran conocer, y por ende se obligan' : 'declara conocer, y por ende se obliga'}">declara conocer, y por ende se obliga</span> a dar cumplimiento al Protocolo para la Prevención, Atención y Sanción de las Violencias Basadas en Género, adoptado por la Universidad mediante la Resolución No. 0127 de 21 de febrero de 2023.</p>
+    <p><b>ARTÍCULO 9°.</b> Conforme a lo establecido en el artículo 20 del Acuerdo No. 038 de 2002, en el plan de trabajo se establecerá el compromiso que adquiere el profesor para realizar actividades de docencia y simultánea o alternativamente actividades de investigación, extensión o gestión institucional, previo acuerdo con el jefe inmediato; para el caso de los profesores ocasionales y catedráticos, éste será acordado con el jefe departamento respectivo o quien haga sus veces, de conformidad con su categoría, periodo y tipo de vinculación.</p>
+    <p><b>ARTÍCULO 10°.</b> La Dirección del Talento Humano publicará en su mini sitio Web el presente Acto Administrativo para su correspondiente comunicación.</p>
+    <p><b>ARTÍCULO 11°.</b> <span th:text="${pl ? 'Los docentes relacionados' : 'El docente relacionado'}">El docente relacionado</span> en la presente Resolución <span th:text="${pl ? 'deben' : 'debe'}">debe</span> dar estricto cumplimiento a los deberes, obligaciones y prohibiciones establecidos, de acuerdo con la Constitución Política Nacional, Leyes, normas de orden nacional y de orden interno de la Universidad.</p>
+    <p><b>ARTÍCULO 12°.</b> El gasto que ocasione la presente Resolución se hará con cargo al presupuesto de la actual vigencia, según Certificados de Disponibilidad Presupuestal No. <span th:text="${norma.numeroCdp()}">000</span> del <span th:text="${fmt.dateLong(norma.fechaCdp())}">fecha</span></p>
+    <p><b>ARTÍCULO 13°.</b> La presente Resolución rige a partir de lo manifestado en el Artículo 1°.</p>
+
+    <div class="cierre">
+        <p class="titulo" style="margin-bottom: 0">COMUNÍQUESE Y CÚMPLASE</p>
+        <p class="fecha">Dada en Bogotá, D. C., a los <span class="valor" th:text="${fmt.dateHeader(fExp)}"> días</span></p>
+
+        <!-- Primera firma: rector -->
+        <div class="rector" th:if="${norma.firmas() != null and !norma.firmas().isEmpty()}"
+             th:with="rector=${norma.firmas()[0]}">
+            <img th:if="${firmaRectorImagen != null}" th:src="${firmaRectorImagen}" alt="Firma del rector"/>
+            <div class="nombre" th:text="${rector.nombre()}">Nombre</div>
+            <div th:text="${rector.rol()}"></div>
+        </div>
+
+        <!-- Demás firmas, en el orden de la lista -->
+        <th:block th:each="firma, f : ${norma.firmas()}">
+            <div class="revision" th:if="${!f.first}"
+                 th:text="${firma.rol() + ': ' + firma.nombre() + ' – ' + firma.funcion()}">Aprobó: Nombre – Cargo</div>
+        </th:block>
+    </div>
+</th:block>
+</body>
+</html>

@@ -719,6 +719,15 @@ public class ResolucionServiceImpl implements ResolucionService {
         plantilla.put("fechaFin", dto.fechaFin().toString());
         plantilla.put("fechaExpedicion", dto.fechaExpedicion().toString());
 
+        plantilla.putNull("numeroRectoral");
+        plantilla.putNull("fechaRectoral");
+        plantilla.putNull("adicionalRectoral");
+        plantilla.putNull("fechaNegociaciones");
+
+        plantilla.putNull("fechaVinculoInvestigadores");
+        plantilla.putNull("numeroVinculoInvestigadores");
+        plantilla.putNull("fechaVinculacionInvestigadores");
+
         plantilla.putNull("numeroCiarp");
         plantilla.putNull("fechaCiarp");
         plantilla.putNull("numeroCdp");
@@ -1001,6 +1010,48 @@ public class ResolucionServiceImpl implements ResolucionService {
             plantilla.put("fechaInicio", contexto.docente.fechaInicio().toString());
             plantilla.put("fechaFin", contexto.docente.fechaFin().toString());
 
+            if (StringUtils.hasText(dto.numeroRectoral())) {
+                plantilla.put("numeroRectoral", dto.numeroRectoral().trim());
+            } else {
+                plantilla.putNull("numeroRectoral");
+            }
+
+            if (dto.fechaRectoral() != null) {
+                plantilla.put("fechaRectoral", dto.fechaRectoral().toString());
+            } else {
+                plantilla.putNull("fechaRectoral");
+            }
+
+            if (StringUtils.hasText(dto.adicionalRectoral())) {
+                plantilla.put("adicionalRectoral", dto.adicionalRectoral().trim());
+            } else {
+                plantilla.putNull("adicionalRectoral");
+            }
+
+            if (dto.fechaNegociaciones() != null) {
+                plantilla.put("fechaNegociaciones", dto.fechaNegociaciones().toString());
+            } else {
+                plantilla.putNull("fechaNegociaciones");
+            }
+
+            if (dto.fechaVinculoInvestigadores() != null) {
+                plantilla.put("fechaVinculoInvestigadores", dto.fechaVinculoInvestigadores().toString());
+            } else {
+                plantilla.putNull("fechaVinculoInvestigadores");
+            }
+
+            if (StringUtils.hasText(dto.numeroVinculoInvestigadores())) {
+                plantilla.put("numeroVinculoInvestigadores", dto.numeroVinculoInvestigadores().trim());
+            } else {
+                plantilla.putNull("numeroVinculoInvestigadores");
+            }
+
+            if (dto.fechaVinculacionInvestigadores() != null) {
+                plantilla.put("fechaVinculacionInvestigadores", dto.fechaVinculacionInvestigadores().toString());
+            } else {
+                plantilla.putNull("fechaVinculacionInvestigadores");
+            }
+
             plantilla.put("numeroCiarp", dto.numeroCiarp().trim());
             plantilla.put("fechaCiarp", dto.fechaCiarp().toString());
 
@@ -1192,6 +1243,15 @@ public class ResolucionServiceImpl implements ResolucionService {
             copiarPropiedad(resolucion, plantilla, "fechaInicio", "fechaInicio");
             copiarPropiedad(resolucion, plantilla, "fechaFin", "fechaFin");
             copiarPropiedad(resolucion, plantilla, "fechaExpedicion", "fechaExpedicion");
+
+            plantilla.putNull("numeroRectoral");
+            plantilla.putNull("fechaRectoral");
+            plantilla.putNull("adicionalRectoral");
+            plantilla.putNull("fechaNegociaciones");
+
+            plantilla.putNull("fechaVinculoInvestigadores");
+            plantilla.putNull("numeroVinculoInvestigadores");
+            plantilla.putNull("fechaVinculacionInvestigadores");
 
             plantilla.putNull("numeroCiarp");
             plantilla.putNull("fechaCiarp");

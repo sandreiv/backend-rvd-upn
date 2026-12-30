@@ -11,6 +11,13 @@ import java.util.Objects;
 public record GenerarNormaPdfDTO(
     Integer anioVigencia,
     String tipoVinculacion,
+    LocalDate fechaRectoral,
+    String numeroRectoral,
+    String adicionalRectoral,
+    LocalDate fechaNegociaciones,
+    LocalDate fechaVinculoInvestigadores,
+    String numeroVinculoInvestigadores,
+    LocalDate fechaVinculacionInvestigadores,
     LocalDate fechaCiarp,
     String numeroCiarp,
     LocalDate fechaCdp,

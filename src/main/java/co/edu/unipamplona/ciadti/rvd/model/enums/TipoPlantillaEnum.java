@@ -40,6 +40,18 @@ public enum TipoPlantillaEnum {
     COORDINADOR_OCASIONAL(
         "coordinador-ocasional",
         "Ocasional"
+    ),
+    ASPU_CATEDRA(
+        "aspu-catedra",
+        "Catedrático"
+    ),
+    ASPU_OCASIONAL(
+        "aspu-ocasional",
+        "Ocasional"
+    ),
+    CIUP_OCASIONAL(
+        "continua-ciup-oca",
+        "Ocasional"
     );
 
     private final String value;

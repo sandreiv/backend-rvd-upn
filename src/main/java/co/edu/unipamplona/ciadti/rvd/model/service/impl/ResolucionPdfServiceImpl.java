@@ -103,6 +103,13 @@ public class ResolucionPdfServiceImpl implements ResolucionPdfService {
         return new GenerarNormaPdfDTO(
             plantillaBase.path("anioVigencia").asInt(),
             texto(plantillaBase, "tipoVinculacion"),
+            fecha(plantillaBase, "fechaRectoral"),
+            texto(plantillaBase, "numeroRectoral"),
+            texto(plantillaBase, "adicionalRectoral"),
+            fecha(plantillaBase, "fechaNegociaciones"),
+            fecha(plantillaBase, "fechaVinculoInvestigadores"),
+            texto(plantillaBase, "numeroVinculoInvestigadores"),
+            fecha(plantillaBase, "fechaVinculacionInvestigadores"),
             fecha(plantillaBase, "fechaCiarp"),
             texto(plantillaBase, "numeroCiarp"),
             fecha(plantillaBase, "fechaCdp"),

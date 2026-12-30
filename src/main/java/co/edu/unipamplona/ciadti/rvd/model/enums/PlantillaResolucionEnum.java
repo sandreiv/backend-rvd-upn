@@ -40,6 +40,18 @@ public enum PlantillaResolucionEnum {
     COORDINADOR_OCASIONAL(
         "coordinador-ocasional",
         "resoluciones/coordinador-ocasional"
+    ),
+    ASPU_CATEDRA(
+        "aspu-catedra",
+        "resoluciones/aspu-catedra"
+    ),
+    ASPU_OCASIONAL(
+        "aspu-ocasional",
+        "resoluciones/aspu-ocasional"
+    ),
+    CIUP_OCASIONAL(
+        "continua-ciup-oca",
+        "resoluciones/ciup-ocasional"
     );
 
     private final String value;
