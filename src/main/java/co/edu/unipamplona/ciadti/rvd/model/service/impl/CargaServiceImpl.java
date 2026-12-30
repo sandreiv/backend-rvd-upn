@@ -101,7 +101,7 @@ public class CargaServiceImpl implements CargaService {
     private static final String TITULAR = "TITULAR";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CDOC_RELATIVE_ROOT = "archivos/cdoc";
-    private static final int MAX_ARCHIVOS_POR_CARGA = 10;
+    private static final int MAX_ARCHIVOS_VIGENTES_POR_TIPO = 1;
     private static final int HEADER_BYTES_VALIDACION = 8;
     private static final ZoneId ZONA_HORARIA_COLOMBIA = ZoneId.of("America/Bogota");
 
@@ -2115,10 +2115,11 @@ public class CargaServiceImpl implements CargaService {
                     "Debe seleccionar al menos un archivo");
         }
 
-        if (archivos.size() > MAX_ARCHIVOS_POR_CARGA) {
+        if (archivos.size() > MAX_ARCHIVOS_VIGENTES_POR_TIPO) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
-                    "Solo se permiten " + MAX_ARCHIVOS_POR_CARGA + " archivos por solicitud");
+                    "Solo se permite cargar un archivo por tipo documental. "
+                            + "Si cuenta con varios soportes, unifíquelos en un solo documento.");
         }
 
         CargaDocenteEntity carga =
@@ -2149,38 +2150,9 @@ public class CargaServiceImpl implements CargaService {
                                 HttpStatus.BAD_REQUEST,
                                 "El tipo de documento no existe o está inactivo"));
             
-            // Validar si todos los documentos de la categoría
-            // ya fueron aprobados por Talento Humano.
-
-            List<CargaDocumentoEntity> documentosVigentesCategoria =
-                    cargaDocumentoRepository
-                            .findAllByIdCargaDocenteOrderByIdAsc(idCargaDocente)
-                            .stream()
-                            .filter(doc -> Objects.equals(
-                                    doc.getIdTipoDocumentoContratacion(),
-                                    idTipoDocumentoContratacion))
-                            .filter(doc ->
-                                    doc.getAdjunto() != null
-                                    && !doc.getAdjunto().isBlank())
-                            .filter(doc ->
-                                    EstadoDocumentoEnum.desdeCodigo(doc.getEstado())
-                                            != EstadoDocumentoEnum.RECHAZADO)
-                            .toList();
-
-            boolean categoriaAprobada =
-                    !documentosVigentesCategoria.isEmpty()
-                    && documentosVigentesCategoria.stream()
-                            .allMatch(doc ->
-                                    esDocumentoAprobado(doc.getEstado()));
-
-            if (categoriaAprobada) {
-
-                throw new ApiException(
-                        HttpStatus.CONFLICT,
-                        "Todos los archivos de este tipo documental "
-                        + "ya fueron aprobados por Talento Humano. "
-                        + "No es posible agregar archivos adicionales.");
-            }                    
+        validateSingleActiveSupportDocument(
+                idCargaDocente,
+                idTipoDocumentoContratacion);
 
         List<Path> archivosCreados = new ArrayList<>();
 
@@ -2570,6 +2542,42 @@ public class CargaServiceImpl implements CargaService {
                                                 .anyMatch(CargaServiceImpl::esArchivoValidoParaCumplimiento)))
                 .map(PublicSupportDocumentCategoryDTO::nombre)
                 .toList();
+    }
+
+    private void validateSingleActiveSupportDocument(
+            Long idCargaDocente,
+            Long idTipoDocumentoContratacion) {
+        List<CargaDocumentoEntity> documentosVigentesCategoria =
+                cargaDocumentoRepository
+                        .findAllByIdCargaDocenteOrderByIdAsc(idCargaDocente)
+                        .stream()
+                        .filter(doc -> Objects.equals(
+                                doc.getIdTipoDocumentoContratacion(),
+                                idTipoDocumentoContratacion))
+                        .filter(doc -> doc.getAdjunto() != null && !doc.getAdjunto().isBlank())
+                        .filter(doc -> EstadoDocumentoEnum.desdeCodigo(doc.getEstado())
+                                != EstadoDocumentoEnum.RECHAZADO)
+                        .toList();
+
+        if (documentosVigentesCategoria.isEmpty()) {
+            return;
+        }
+
+        boolean tieneAprobado = documentosVigentesCategoria.stream()
+                .anyMatch(doc -> esDocumentoAprobado(doc.getEstado()));
+
+        if (tieneAprobado) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Este tipo documental ya fue aprobado por Talento Humano y no permite cargar archivos adicionales.");
+        }
+
+        if (documentosVigentesCategoria.size() >= MAX_ARCHIVOS_VIGENTES_POR_TIPO) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "Ya existe un soporte vigente para este tipo documental. "
+                            + "Elimine el archivo en revisión si necesita reemplazarlo.");
+        }
     }
 
     private static boolean esDocumentoAprobado(String estado) {
