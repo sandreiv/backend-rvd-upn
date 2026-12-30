@@ -21,6 +21,7 @@ public record PublicHiringRecordDTO(
         Date fechaFin,
         String estadoCategorizacion,
         String nombreEstado,
+        String ordenEstado,
         String ultimoComentario,
 
         boolean puedeGestionar

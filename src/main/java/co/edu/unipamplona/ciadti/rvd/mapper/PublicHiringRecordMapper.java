@@ -35,6 +35,7 @@ public interface PublicHiringRecordMapper {
                 projection.getFechaFin(),
                 projection.getEstadoCategorizacion(),
                 projection.getNombreEstado(),
+                projection.getOrdenEstado(),
                 projection.getUltimoComentario() != null && !projection.getUltimoComentario().isBlank()
                         ? projection.getUltimoComentario().trim()
                         : null,

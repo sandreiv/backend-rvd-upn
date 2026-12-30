@@ -2150,7 +2150,7 @@ public class CargaServiceImpl implements CargaService {
                                 HttpStatus.BAD_REQUEST,
                                 "El tipo de documento no existe o está inactivo"));
             
-        validateSingleActiveSupportDocument(
+        validarSoporteUnicoVigente(
                 idCargaDocente,
                 idTipoDocumentoContratacion);
 
@@ -2544,7 +2544,7 @@ public class CargaServiceImpl implements CargaService {
                 .toList();
     }
 
-    private void validateSingleActiveSupportDocument(
+    private void validarSoporteUnicoVigente(
             Long idCargaDocente,
             Long idTipoDocumentoContratacion) {
         List<CargaDocumentoEntity> documentosVigentesCategoria =

@@ -524,6 +524,7 @@ public interface CargaDocenteRepository extends JpaRepository<CargaDocenteEntity
                 END AS estadoCategorizacion,
 
                 ESTA.ESTA_NOMBRE AS nombreEstado,
+                ESTA.ESTA_ORDEN AS ordenEstado,
                 TRIM(ESCA.ESCA_COMENTARIO) AS ultimoComentario
 
             FROM RVDIES.CARGADOCENTE CADO

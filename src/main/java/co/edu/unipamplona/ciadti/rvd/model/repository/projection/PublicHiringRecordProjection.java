@@ -34,5 +34,7 @@ public interface PublicHiringRecordProjection {
 
     String getNombreEstado();
 
+    String getOrdenEstado();
+
     String getUltimoComentario();
 }
