@@ -47,10 +47,10 @@ public class ResolucionPdfServiceImpl implements ResolucionPdfService {
 
     @Override
     @Transactional
-    public FileDTO generateNormPdf(List<DocumentoContratoCargaDocenteEntity> documentos) {
+    public FileDTO generateNormPdf(List<DocumentoContratoCargaDocenteEntity> documentos, String nombrePlantilla) {
         GenerarNormaPdfDTO datosPdf = construirDatosPdf(documentos);
 
-        FileDTO pdf = resolucionVinculacionPdfExporter.export(datosPdf);
+        FileDTO pdf = resolucionVinculacionPdfExporter.export(datosPdf, nombrePlantilla);
 
         String fileName = "Resolucion-" + datosPdf.numeroNorma() + ".pdf";
 

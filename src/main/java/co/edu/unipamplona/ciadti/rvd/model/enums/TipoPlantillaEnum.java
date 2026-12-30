@@ -36,6 +36,10 @@ public enum TipoPlantillaEnum {
     MASIVO_OCASIONAL(
         "masivo-ocasional",
         "Ocasional"
+    ),
+    COORDINADOR_OCASIONAL(
+        "coordinador-ocasional",
+        "Ocasional"
     );
 
     private final String value;

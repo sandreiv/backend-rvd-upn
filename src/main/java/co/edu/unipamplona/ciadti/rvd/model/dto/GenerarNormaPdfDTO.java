@@ -54,30 +54,53 @@ public record GenerarNormaPdfDTO(
                     .thenComparing(DocenteVinculadoDTO::departamento, orden))
                 .toList();
             List<FilaTablaDTO> filas = new ArrayList<>();
-            DocenteVinculadoDTO anterior = null;
-            for (DocenteVinculadoDTO d : ordenados) {
-                boolean nuevaFacultad = anterior == null
-                    || !Objects.equals(anterior.facultad(), d.facultad());
-                boolean nuevoDepartamento = nuevaFacultad
-                    || !Objects.equals(anterior.departamento(), d.departamento());
-                int porFacultad = nuevaFacultad ? ordenados.stream()
-                    .filter(x -> Objects.equals(x.facultad(), d.facultad()))
-                    .mapToInt(x -> x.centros().size())
-                    .sum() : 0;
-                int porDepartamento = nuevoDepartamento ? ordenados.stream()
-                    .filter(x -> Objects.equals(x.facultad(), d.facultad())
-                        && Objects.equals(x.departamento(), d.departamento()))
-                    .mapToInt(x -> x.centros().size())
-                    .sum() : 0;
-            List<CentroCostoVinculacionDTO> centros = d.centros();
+            
+            for (int j = 0; j < ordenados.size(); j++) {
+                DocenteVinculadoDTO d = ordenados.get(j);
+                DocenteVinculadoDTO anterior = j > 0
+                    ? ordenados.get(j - 1) : null;
+
+                DocenteVinculadoDTO siguiente = j + 1 < ordenados.size()
+                    ? ordenados.get(j + 1) : null;
+
+                boolean nuevaFacultad = anterior == null || !Objects.equals(anterior.facultad(), d.facultad());
+
+                boolean nuevoDepartamento = nuevaFacultad || !Objects.equals(anterior.departamento(), d.departamento());
+
+                boolean finFacultad = siguiente == null || !Objects.equals(siguiente.facultad(), d.facultad());
+
+                boolean finDepartamento = finFacultad || !Objects.equals(siguiente.departamento(), d.departamento());
+
+                int porFacultad = nuevaFacultad
+                    ? ordenados.stream()
+                        .filter(x -> Objects.equals(x.facultad(), d.facultad()))
+                        .mapToInt(x -> x.centros().size())
+                        .sum()
+                    : 0;
+
+                int porDepartamento = nuevoDepartamento
+                    ? ordenados.stream()
+                        .filter(x -> Objects.equals(x.facultad(), d.facultad())
+                            && Objects.equals(x.departamento(), d.departamento()))
+                        .mapToInt(x -> x.centros().size())
+                        .sum()
+                    : 0;
+
+                List<CentroCostoVinculacionDTO> centros = d.centros();
+
                 for (int i = 0; i < centros.size(); i++) {
                     boolean primera = i == 0;
-                    filas.add(new FilaTablaDTO(d, centros.get(i),
+
+                    filas.add(new FilaTablaDTO(
+                        d,
+                        centros.get(i),
                         primera ? centros.size() : 0,
-                        primera ? porDepartamento : 0,
-                        primera ? porFacultad : 0));
+                        primera && nuevoDepartamento ? porDepartamento : 0,
+                        primera && nuevaFacultad ? porFacultad : 0,
+                        primera && finDepartamento,
+                        primera && finFacultad
+                    ));
                 }
-                anterior = d;
             }
             return filas;
         }
@@ -104,7 +127,9 @@ public record GenerarNormaPdfDTO(
         CentroCostoVinculacionDTO centro,
         int filasDocente,
         int filasDepartamento,
-        int filasFacultad
+        int filasFacultad,
+        boolean finDepartamento,
+        boolean finFacultad
     ) { }
 
     public record CentroCostoVinculacionDTO(

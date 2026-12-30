@@ -16,5 +16,5 @@ import co.edu.unipamplona.ciadti.rvd.model.entity.DocumentoContratoCargaDocenteE
 
 public interface ResolucionPdfService {
 
-    FileDTO generateNormPdf(List<DocumentoContratoCargaDocenteEntity> documentos);
+    FileDTO generateNormPdf(List<DocumentoContratoCargaDocenteEntity> documentos, String nombrePlantilla);
 }

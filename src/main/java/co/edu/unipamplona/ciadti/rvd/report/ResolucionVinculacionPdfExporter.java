@@ -37,6 +37,7 @@ import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import co.edu.unipamplona.ciadti.rvd.exception.ApiException;
 import co.edu.unipamplona.ciadti.rvd.model.dto.FileDTO;
 import co.edu.unipamplona.ciadti.rvd.model.dto.GenerarNormaPdfDTO;
+import co.edu.unipamplona.ciadti.rvd.model.enums.PlantillaResolucionEnum;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -45,7 +46,6 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class ResolucionVinculacionPdfExporter {
 
-    private static final String TEMPLATE = "resoluciones/masivo-ocasional";
     private static final String HEADER_IMAGE = "templates/resoluciones/img/encabezado.png";
     private static final String RUTA_RELATIVA = "archivos/resoluciones";
 
@@ -57,7 +57,7 @@ public class ResolucionVinculacionPdfExporter {
     @Value("${file.resolution.path}")
     private String rutaResoluciones;
 
-    public FileDTO export(GenerarNormaPdfDTO datosPdf) {
+    public FileDTO export(GenerarNormaPdfDTO datosPdf, String nombrePlantilla) {
         Context context = new Context(Locale.forLanguageTag("es-CO"));
 
         context.setVariable("norma", datosPdf);
@@ -65,7 +65,9 @@ public class ResolucionVinculacionPdfExporter {
         context.setVariable("headerImage", loadHeader());
         context.setVariable("firmaRectorImagen", loadFirmaRector(datosPdf));
 
-        String html = templateEngine.process(TEMPLATE, context);
+        PlantillaResolucionEnum plantilla = PlantillaResolucionEnum.fromValue(nombrePlantilla);
+
+        String html = templateEngine.process(plantilla.getTemplatePath(), context);
         byte[] pdf = renderPdf(toXhtml(html));
 
         String ruta = guardarPdf(pdf, datosPdf.numeroNorma(), datosPdf.fechaExpedicion());

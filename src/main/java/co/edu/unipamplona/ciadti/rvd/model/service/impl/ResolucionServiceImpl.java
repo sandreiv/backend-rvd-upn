@@ -322,7 +322,8 @@ public class ResolucionServiceImpl implements ResolucionService {
         FileDTO pdf = resolucionPdfService.generateNormPdf(contextos
             .stream()
             .map(DocenteNormaContexto::documento)
-            .toList()
+            .toList(),
+            dto.nombrePlantilla()
         );
 
         actualizarRutaDocumento(contextos, pdf.path());
